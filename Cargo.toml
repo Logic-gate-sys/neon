@@ -1,16 +1,13 @@
- [workspace]
+[workspace]
 resolver = "2"
 members = [
-  "crates/harness",
-  "crates/executor",
-  "crates/perception",
-  "crates/surface",
-  "crates/platform",
+  "harness",
+  "executor",
+  "surface",
 ]
 
 [workspace.package]
 edition = "2024"
-license = "UNLICENSED"
 rust-version = "1.85"
 
 [workspace.dependencies]
