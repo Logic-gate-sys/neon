@@ -1,5 +1,31 @@
 //! Native overlay, Layer Dock and interactive visual experiences.
 //!
-//! Surfaces are contextual and support direct manipulation, previews,
-//! observable progress and rich generated artifacts. Conversation is not the
-//! default workspace.
+//! This component exposes a platform-neutral approval surface contract.
+//! Native overlays and other UI implementations can implement this contract.
+
+use neon_proto::v1::{ApprovalResponse, TaskPlan};
+use thiserror::Error;
+
+/// Failure to present a plan or obtain a user decision.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("{message}")]
+pub struct SurfaceError {
+    pub message: String,
+}
+
+impl SurfaceError {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self { message: message.into() }
+    }
+}
+
+/// Presents a proposed plan and returns the user's explicit decision.
+///
+/// Implementations must not infer approval from dismissal, timeout or lack of
+/// response. They should return an explicit approved/rejected decision.
+pub trait ApprovalPresenter {
+    fn request_approval(
+        &mut self,
+        plan: &TaskPlan,
+    ) -> Result<ApprovalResponse, SurfaceError>;
+}
