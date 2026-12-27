@@ -14,6 +14,9 @@
 - [x] Add structured tracing and typed error conventions.
 
 ## Milestone 2 — First vertical slice
+- [x] Define platform-neutral perception, interaction, verification, planning and approval ports.
+- [x] Implement harness orchestration across the five component boundaries.
+- [x] Add deterministic integration tests for approved and rejected workflows.
 - [ ] Perceive a user-selected target through `executor/`.
 - [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
 - [ ] Require user approval before the first state-changing action.
