@@ -1,0 +1,160 @@
+//! Version 1 of Neon's cross-component contracts.
+
+use serde::{Deserialize, Serialize};
+
+/// Stable identifier assigned to one user task.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct TaskId(pub String);
+
+impl TaskId {
+    pub fn new(value: impl Into<String>) -> Result<Self, ContractError> {
+        let value = value.into();
+        if value.trim().is_empty() {
+            return Err(ContractError::EmptyTaskId);
+        }
+        Ok(Self(value))
+    }
+}
+
+/// A reference to a user-selected target, without embedding platform handles.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContextTarget {
+    pub target_id: String,
+    pub application: Option<String>,
+    pub description: String,
+}
+
+/// Bounded context supplied to the harness for a task.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskContext {
+    #[serde(default)]
+    pub selected_targets: Vec<ContextTarget>,
+    #[serde(default)]
+    pub constraints: Vec<String>,
+}
+
+/// A task request entering the harness.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskRequest {
+    pub protocol_version: String,
+    pub task_id: TaskId,
+    pub goal: String,
+    pub context: TaskContext,
+    pub created_at_unix_ms: u64,
+}
+
+/// Coarse-grained lifecycle state exposed across component boundaries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskStatus {
+    Draft,
+    Ready,
+    AwaitingApproval,
+    Running,
+    Paused,
+    Completed,
+    Failed,
+    Cancelled,
+    HandedBack,
+}
+
+/// Relative impact classification used to communicate action risk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RiskLevel {
+    Low,
+    Moderate,
+    High,
+}
+
+/// One bounded action proposed by an intelligence capability.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActionStep {
+    pub step_id: String,
+    pub description: String,
+    pub expected_outcome: String,
+    pub risk: RiskLevel,
+    pub requires_approval: bool,
+}
+
+/// A plan is a proposal; it is not permission to execute its steps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskPlan {
+    pub protocol_version: String,
+    pub task_id: TaskId,
+    pub revision: u32,
+    pub summary: String,
+    pub steps: Vec<ActionStep>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApprovalDecision {
+    Approved,
+    Rejected,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ApprovalResponse {
+    pub task_id: TaskId,
+    pub plan_revision: u32,
+    pub decision: ApprovalDecision,
+    pub decided_at_unix_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActionOutcome {
+    pub task_id: TaskId,
+    pub step_id: String,
+    pub description: String,
+    pub succeeded: bool,
+    pub observed_at_unix_ms: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VerificationStatus {
+    Verified,
+    NotVerified,
+    Inconclusive,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VerificationResult {
+    pub task_id: TaskId,
+    pub step_id: String,
+    pub status: VerificationStatus,
+    pub evidence_summary: String,
+    pub checked_at_unix_ms: u64,
+}
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum ContractError {
+    #[error("task identifier cannot be empty")]
+    EmptyTaskId,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn task_id_rejects_blank_values() {
+        assert_eq!(TaskId::new("  "), Err(ContractError::EmptyTaskId));
+    }
+
+    #[test]
+    fn task_request_round_trips_as_json() {
+        let request = TaskRequest {
+            protocol_version: "v1".into(),
+            task_id: TaskId::new("task-01").unwrap(),
+            goal: "Summarize the selected document".into(),
+            context: TaskContext::default(),
+            created_at_unix_ms: 1,
+        };
+        let json = serde_json::to_string(&request).unwrap();
+        let decoded: TaskRequest = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded, request);
+    }
+}
