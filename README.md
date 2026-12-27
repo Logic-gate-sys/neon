@@ -34,7 +34,7 @@ These are the architectural boundaries. Internal implementation details may be o
 
 ## Development status
 
-Neon is at the project-bootstrap stage. The first engineering milestone is to define stable contracts and build a narrow vertical slice that can observe a user-selected context, propose a plan, request approval, execute a bounded action and verify the result.
+Neon has its shared contracts and task lifecycle in place. The first vertical slice now defines and tests the end-to-end orchestration across perception, planning, approval, execution and verification using deterministic simulated adapters. Real desktop, model and native-surface adapters are not implemented yet. See [the vertical slice design](docs/architecture/vertical-slice.md).
 
 See [docs/architecture/overview.md](docs/architecture/overview.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
