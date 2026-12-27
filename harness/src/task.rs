@@ -232,7 +232,11 @@ mod tests {
     fn approve_task(task: &mut TaskLifecycle, plan: &TaskPlan) {
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
-        let response = approval(plan.task_id.clone(), plan.revision, ApprovalDecision::Approved);
+        let response = approval(
+            plan.task_id.clone(),
+            plan.revision,
+            ApprovalDecision::Approved,
+        );
         task.apply_approval(plan, &response).unwrap();
     }
 
