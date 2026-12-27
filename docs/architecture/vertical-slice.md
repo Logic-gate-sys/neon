@@ -26,7 +26,8 @@ between the five components with deterministic test adapters.
 - Integration tests using deterministic in-memory adapters.
 
 The tests prove that approval leads to execution and verification, while
-rejection results in zero executor calls.
+rejection results in zero executor calls. They run with in-memory fakes and do
+not require an installed desktop application.
 
 ## Deliberate limitations
 
