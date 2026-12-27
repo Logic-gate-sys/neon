@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neon.dev/proto/v1/approval-response.schema.json",
+  "title": "Neon Approval Response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "plan_revision", "decision", "decided_at_unix_ms"],
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "plan_revision": { "type": "integer", "minimum": 1 },
+    "decision": { "enum": ["approved", "rejected"] },
+    "decided_at_unix_ms": { "type": "integer", "minimum": 0 }
+  }
+}
