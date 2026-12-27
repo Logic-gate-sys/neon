@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neon.dev/proto/v1/task-request.schema.json",
+  "title": "Neon Task Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "task_id", "goal", "context", "created_at_unix_ms"],
+  "properties": {
+    "protocol_version": { "const": "v1" },
+    "task_id": { "type": "string", "minLength": 1 },
+    "goal": { "type": "string", "minLength": 1 },
+    "created_at_unix_ms": { "type": "integer", "minimum": 0 },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selected_targets", "constraints"],
+      "properties": {
+        "selected_targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target_id", "application", "description"],
+            "properties": {
+              "target_id": { "type": "string", "minLength": 1 },
+              "application": { "type": ["string", "null"] },
+              "description": { "type": "string" }
+            }
+          }
+        },
+        "constraints": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
