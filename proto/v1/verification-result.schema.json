@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neon.dev/proto/v1/verification-result.schema.json",
+  "title": "Neon Verification Result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "step_id", "status", "evidence_summary", "checked_at_unix_ms"],
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "step_id": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["verified", "not_verified", "inconclusive"] },
+    "evidence_summary": { "type": "string" },
+    "checked_at_unix_ms": { "type": "integer", "minimum": 0 }
+  }
+}
