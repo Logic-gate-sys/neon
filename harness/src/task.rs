@@ -163,11 +163,7 @@ mod tests {
         (TaskLifecycle::new(task_id), plan)
     }
 
-    fn approval(
-        task_id: TaskId,
-        revision: u32,
-        decision: ApprovalDecision,
-    ) -> ApprovalResponse {
+    fn approval(task_id: TaskId, revision: u32, decision: ApprovalDecision) -> ApprovalResponse {
         ApprovalResponse {
             task_id,
             plan_revision: revision,
@@ -216,11 +212,7 @@ mod tests {
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
 
-        let response = approval(
-            plan.task_id.clone(),
-            1,
-            ApprovalDecision::Approved,
-        );
+        let response = approval(plan.task_id.clone(), 1, ApprovalDecision::Approved);
 
         assert_eq!(
             task.apply_approval(&plan, &response),
@@ -237,11 +229,7 @@ mod tests {
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
 
-        let response = approval(
-            plan.task_id.clone(),
-            2,
-            ApprovalDecision::Rejected,
-        );
+        let response = approval(plan.task_id.clone(), 2, ApprovalDecision::Rejected);
         task.apply_approval(&plan, &response).unwrap();
 
         assert_eq!(task.status(), TaskStatus::Ready);
