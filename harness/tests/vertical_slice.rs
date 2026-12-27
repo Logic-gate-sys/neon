@@ -1,7 +1,5 @@
 use neon_executor::{
-    ExecutorError,
-    interaction::InteractionAdapter,
-    perception::PerceptionAdapter,
+    ExecutorError, interaction::InteractionAdapter, perception::PerceptionAdapter,
     verification::VerificationAdapter,
 };
 use neon_harness::{PlanningError, PlanningProvider, run_workflow};
@@ -91,10 +89,7 @@ struct DemoSurface {
 }
 
 impl ApprovalPresenter for DemoSurface {
-    fn request_approval(
-        &mut self,
-        plan: &TaskPlan,
-    ) -> Result<ApprovalResponse, SurfaceError> {
+    fn request_approval(&mut self, plan: &TaskPlan) -> Result<ApprovalResponse, SurfaceError> {
         Ok(ApprovalResponse {
             task_id: plan.task_id.clone(),
             plan_revision: plan.revision,
