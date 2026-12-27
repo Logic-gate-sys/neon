@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+  "proto",
   "harness",
   "executor",
   "surface",
@@ -11,5 +12,7 @@ edition = "2024"
 rust-version = "1.85"
 
 [workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
