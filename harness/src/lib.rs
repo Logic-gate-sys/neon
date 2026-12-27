@@ -5,7 +5,7 @@
 
 pub mod task;
 
-pub use task::{TaskLifecycle, TransitionError};
+pub use task::{ApprovalError, TaskLifecycle, TransitionError};
 
 /// Current bootstrap version of the harness crate.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
