@@ -5,9 +5,7 @@
 
 use crate::{ApprovalError, CompletionError, TaskLifecycle, TransitionError};
 use neon_executor::{
-    ExecutorError,
-    interaction::InteractionAdapter,
-    perception::PerceptionAdapter,
+    ExecutorError, interaction::InteractionAdapter, perception::PerceptionAdapter,
     verification::VerificationAdapter,
 };
 use neon_proto::v1::{
@@ -36,7 +34,9 @@ pub struct PlanningError {
 
 impl PlanningError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into() }
+        Self {
+            message: message.into(),
+        }
     }
 }
 
