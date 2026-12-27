@@ -8,9 +8,9 @@
 - [ ] Select and document the project license.
 
 ## Milestone 1 — Contracts and task lifecycle
-- [ ] Define shared task, context, action, approval and verification types in `proto/`.
-- [ ] Define versioned communication between the five components.
-- [ ] Implement task state transitions and cancellation in `harness/`.
+- [x] Define shared task, context, action, approval and verification types in `proto/`.
+- [x] Define versioned communication contracts and JSON Schemas in `proto/v1/`.
+- [x] Implement validated task state transitions, including cancellation, in `harness/`.
 - [ ] Add structured tracing and error conventions.
 
 ## Milestone 2 — First vertical slice
