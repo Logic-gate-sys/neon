@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://neon.dev/proto/v1/approval-response.schema.json",
+  "$id": "urn:neon:proto:v1:approval-response.schema.json",
   "title": "Neon Approval Response v1",
   "type": "object",
   "additionalProperties": false,
