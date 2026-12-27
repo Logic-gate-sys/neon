@@ -13,6 +13,7 @@ jobs:
   rust:
     name: Rust components
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -29,6 +30,7 @@ jobs:
   ai:
     name: AI component
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: ai
