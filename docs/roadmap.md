@@ -1,36 +1,35 @@
 # Roadmap
 
 ## Milestone 0 — Repository foundation
-- [x] Establish project identity and initial repository structure.
-- [x] Define platform-neutral architectural boundaries.
-- [ ] Add CI for Rust formatting, linting and tests.
-- [ ] Add Python linting and test checks.
+- [x] Establish project identity and the five agreed architecture directories.
+- [x] Document component responsibilities and boundaries.
+- [x] Add CI for Rust formatting, linting and tests.
+- [x] Add AI component linting and test checks.
 - [ ] Select and document the project license.
 
 ## Milestone 1 — Contracts and task lifecycle
-- [ ] Define shared task, context, action, approval and verification types.
-- [ ] Define versioned runtime/service protocol.
-- [ ] Implement task state transitions and cancellation.
+- [ ] Define shared task, context, action, approval and verification types in `proto/`.
+- [ ] Define versioned communication between the five components.
+- [ ] Implement task state transitions and cancellation in `harness/`.
 - [ ] Add structured tracing and error conventions.
 
 ## Milestone 2 — First vertical slice
-- [ ] Select a target application/window explicitly.
-- [ ] Capture a bounded observation through a platform adapter.
-- [ ] Produce a structured plan and preview.
+- [ ] Perceive a user-selected target through `executor/`.
+- [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
 - [ ] Require user approval before the first state-changing action.
-- [ ] Execute one bounded action and verify its outcome.
+- [ ] Execute one bounded action and verify its outcome through `executor/`.
 - [ ] Support interruption and user hand-back.
 
 ## Milestone 3 — Interaction surface
-- [ ] Prototype the system-wide entry surface.
+- [ ] Prototype the native overlay and Layer Dock.
 - [ ] Add contextual overlays and direct-manipulation controls.
 - [ ] Show execution state, per-step outcomes and recovery controls.
 - [ ] Keep voice, interact and conversation as peer entry modes.
 
 ## Milestone 4 — Learning and extensibility
 - [ ] Define an application knowledge representation.
-- [ ] Add documentation-grounded app learning.
-- [ ] Add optional application-specific integration interfaces.
-- [ ] Define capability and model provider extension points.
+- [ ] Add documentation-grounded app learning under `ai/`.
+- [ ] Add optional application-specific integration interfaces under `executor/`.
+- [ ] Define capability and model provider extension points under `ai/`.
 
-Milestones are intentionally outcome-based. Avoid implementing speculative modules before the vertical slice validates the architecture.
+Milestones are outcome-based. Avoid implementing speculative modules before the vertical slice validates the architecture.
