@@ -22,6 +22,8 @@ Neon is an intelligent harness operating across the user's computing environment
 6. The executor verifies results against expected outcomes.
 7. The harness updates task state and coordinates recovery or user hand-back.
 
+The harness enforces the approval boundary: execution cannot begin from the approval-waiting state without an approval response matching both the task ID and the exact plan revision. Rejection returns the task to the ready state; stale or cross-task approvals are rejected.
+
 ## Boundary constraints
 
 - Keep the architecture to the five components above; do not promote internal capabilities such as perception into additional top-level components.
