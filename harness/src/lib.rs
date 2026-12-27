@@ -4,8 +4,10 @@
 //! execution and user-facing surfaces through the shared protocol contracts.
 
 pub mod task;
+pub mod workflow;
 
 pub use task::{ApprovalError, CompletionError, TaskLifecycle, TransitionError};
+pub use workflow::{PlanningError, PlanningProvider, WorkflowError, WorkflowResult, run_workflow};
 
 /// Current bootstrap version of the harness crate.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
