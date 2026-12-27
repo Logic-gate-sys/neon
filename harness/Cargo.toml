@@ -5,5 +5,7 @@ edition.workspace = true
 
 [dependencies]
 neon-proto = { path = "../proto" }
+neon-executor = { path = "../executor" }
+neon-surface = { path = "../surface" }
 thiserror.workspace = true
 tracing.workspace = true
