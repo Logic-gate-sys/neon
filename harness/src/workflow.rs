@@ -57,7 +57,7 @@ impl WorkflowResult {
 }
 
 /// Coordinates perception, AI planning, surface approval, execution and verification.
-pub fn run_workflow<P, C, S, E>(
+pub fn run_workflow<P, C, S>(
     request: &TaskRequest,
     planner: &mut P,
     computer: &mut C,
