@@ -4,12 +4,23 @@ use serde::{Deserialize, Serialize};
 
 /// Stable identifier assigned to one user task.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct TaskId(pub String);
+#[serde(try_from = "String")]
+pub struct TaskId(String);
 
 impl TaskId {
     pub fn new(value: impl Into<String>) -> Result<Self, ContractError> {
-        let value = value.into();
+        Self::try_from(value.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for TaskId {
+    type Error = ContractError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
         if value.trim().is_empty() {
             return Err(ContractError::EmptyTaskId);
         }
