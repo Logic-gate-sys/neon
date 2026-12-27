@@ -91,7 +91,11 @@ impl TaskLifecycle {
             });
         }
 
-        let expected: HashSet<&str> = plan.steps.iter().map(|step| step.step_id.as_str()).collect();
+        let expected: HashSet<&str> = plan
+            .steps
+            .iter()
+            .map(|step| step.step_id.as_str())
+            .collect();
         let verified: HashSet<&str> = verification
             .verified_step_ids
             .iter()
@@ -228,11 +232,7 @@ mod tests {
     fn approve_task(task: &mut TaskLifecycle, plan: &TaskPlan) {
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
-        let response = approval(
-            plan.task_id.clone(),
-            plan.revision,
-            ApprovalDecision::Approved,
-        );
+        let response = approval(plan.task_id.clone(), plan.revision, ApprovalDecision::Approved);
         task.apply_approval(plan, &response).unwrap();
     }
 
@@ -338,9 +338,20 @@ mod tests {
 
     #[test]
     fn invalid_transition_does_not_mutate_state() {
-        let (mut task, _) = fixture();
+        let (mut task, plan) = fixture();
+        let verification = TaskVerificationSummary {
+            task_id: plan.task_id.clone(),
+            plan_revision: plan.revision,
+            verified_step_ids: vec!["step-01".into()],
+            all_steps_verified: true,
+            evidence_summary: "The expected outcome was observed".into(),
+            checked_at_unix_ms: 20,
+        };
 
-        assert!(task.complete().is_err());
+        assert!(matches!(
+            task.complete(&plan, &verification),
+            Err(CompletionError::InvalidTransition(_))
+        ));
         assert_eq!(task.status(), TaskStatus::Draft);
     }
 }
