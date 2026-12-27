@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neon:proto:v1:task-verification-summary",
+  "title": "Neon Task Verification Summary v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "plan_revision", "verified_step_ids", "all_steps_verified", "evidence_summary", "checked_at_unix_ms"],
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "plan_revision": { "type": "integer", "minimum": 1 },
+    "verified_step_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "all_steps_verified": { "type": "boolean" },
+    "evidence_summary": { "type": "string" },
+    "checked_at_unix_ms": { "type": "integer", "minimum": 0 }
+  }
+}
