@@ -1,6 +1,9 @@
 //! Task lifecycle state machine owned by the central harness.
 
-use neon_proto::v1::{ApprovalDecision, ApprovalResponse, TaskId, TaskPlan, TaskStatus};
+use neon_proto::v1::{
+    ApprovalDecision, ApprovalResponse, TaskId, TaskPlan, TaskStatus, TaskVerificationSummary,
+};
+use std::collections::HashSet;
 use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,8 +69,46 @@ impl TaskLifecycle {
         self.transition(TaskStatus::Running)
     }
 
-    pub fn complete(&mut self) -> Result<(), TransitionError> {
+    /// Completes only when verification covers every step in the approved plan.
+    pub fn complete(
+        &mut self,
+        plan: &TaskPlan,
+        verification: &TaskVerificationSummary,
+    ) -> Result<(), CompletionError> {
+        if self.status != TaskStatus::Running {
+            return Err(CompletionError::InvalidTransition(TransitionError {
+                from: self.status,
+                to: TaskStatus::Completed,
+            }));
+        }
+        if plan.task_id != self.task_id || verification.task_id != self.task_id {
+            return Err(CompletionError::TaskMismatch);
+        }
+        if verification.plan_revision != plan.revision {
+            return Err(CompletionError::PlanRevisionMismatch {
+                expected: plan.revision,
+                received: verification.plan_revision,
+            });
+        }
+
+        let expected: HashSet<&str> = plan.steps.iter().map(|step| step.step_id.as_str()).collect();
+        let verified: HashSet<&str> = verification
+            .verified_step_ids
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let every_step_verified = verification.all_steps_verified
+            && !plan.steps.is_empty()
+            && expected.len() == plan.steps.len()
+            && verified.len() == verification.verified_step_ids.len()
+            && expected == verified;
+
+        if !every_step_verified {
+            return Err(CompletionError::IncompleteVerification);
+        }
+
         self.transition(TaskStatus::Completed)
+            .map_err(CompletionError::InvalidTransition)
     }
 
     pub fn fail(&mut self) -> Result<(), TransitionError> {
@@ -135,6 +176,18 @@ pub enum ApprovalError {
     TaskMismatch,
     #[error("approval is for plan revision {received}, expected {expected}")]
     PlanRevisionMismatch { expected: u32, received: u32 },
+    #[error(transparent)]
+    InvalidTransition(#[from] TransitionError),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum CompletionError {
+    #[error("verification belongs to a different task")]
+    TaskMismatch,
+    #[error("verification is for plan revision {received}, expected {expected}")]
+    PlanRevisionMismatch { expected: u32, received: u32 },
+    #[error("not every planned step has been verified")]
+    IncompleteVerification,
     #[error(transparent)]
     InvalidTransition(#[from] TransitionError),
 }
@@ -250,9 +303,37 @@ mod tests {
     fn completed_task_is_terminal() {
         let (mut task, plan) = fixture();
         approve_task(&mut task, &plan);
-        task.complete().unwrap();
+        let verification = TaskVerificationSummary {
+            task_id: plan.task_id.clone(),
+            plan_revision: plan.revision,
+            verified_step_ids: vec!["step-01".into()],
+            all_steps_verified: true,
+            evidence_summary: "The expected outcome was observed".into(),
+            checked_at_unix_ms: 20,
+        };
+        task.complete(&plan, &verification).unwrap();
 
         assert!(task.resume().is_err());
+    }
+
+    #[test]
+    fn incomplete_verification_cannot_complete_task() {
+        let (mut task, plan) = fixture();
+        approve_task(&mut task, &plan);
+        let verification = TaskVerificationSummary {
+            task_id: plan.task_id.clone(),
+            plan_revision: plan.revision,
+            verified_step_ids: vec![],
+            all_steps_verified: false,
+            evidence_summary: "The expected outcome is not yet verified".into(),
+            checked_at_unix_ms: 20,
+        };
+
+        assert_eq!(
+            task.complete(&plan, &verification),
+            Err(CompletionError::IncompleteVerification)
+        );
+        assert_eq!(task.status(), TaskStatus::Running);
     }
 
     #[test]
