@@ -138,7 +138,7 @@ impl TaskLifecycle {
             (self.status, next),
             (S::Draft, S::Ready | S::Cancelled)
                 | (S::Ready, S::AwaitingApproval | S::Cancelled)
-                | (S::AwaitingApproval, S::Ready | S::Cancelled)
+                | (S::AwaitingApproval, S::Running | S::Ready | S::Cancelled)
                 | (
                     S::Running,
                     S::Paused | S::Completed | S::Failed | S::Cancelled | S::HandedBack
