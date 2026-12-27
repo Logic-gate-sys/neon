@@ -11,7 +11,7 @@
 - [x] Define shared task, context, action, approval and verification types in `proto/`.
 - [x] Define versioned communication contracts and JSON Schemas in `proto/v1/`.
 - [x] Implement validated task state transitions, including cancellation, in `harness/`.
-- [ ] Add structured tracing and error conventions.
+- [x] Add structured tracing and typed error conventions.
 
 ## Milestone 2 — First vertical slice
 - [ ] Perceive a user-selected target through `executor/`.
