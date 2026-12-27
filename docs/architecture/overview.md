@@ -2,49 +2,37 @@
 
 ## System model
 
-Neon is an intelligent harness operating across the user's computing
-environment. It coordinates specialized components; it is not one monolithic
-agent and it is not coupled to a particular operating system.
+Neon is an intelligent harness operating across the user's computing environment. It coordinates specialized components; it is not one monolithic agent and it is not coupled to a particular operating system.
 
-## Architectural boundaries
+## The five components
 
-- **Harness:** owns task lifecycle, shared context, orchestration and policy.
-- **Perception:** converts available observations into structured context.
-- **Executor:** executes bounded actions and verifies observable outcomes.
-- **Surface:** presents contextual controls, plans, progress and generated
-  interactive artifacts.
-- **Platform adapters:** provide OS-specific capabilities behind stable
-  interfaces.
-- **Intelligence service:** hosts replaceable model-backed capabilities.
-- **Application integrations:** optional deeper integrations where an app
-  exposes useful APIs. General computer interaction remains the baseline.
+- **`harness/` — Central coordinator, context, state and orchestration.** Owns task lifecycle and coordinates the other components.
+- **`executor/` — Computer perception, application interaction and verification.** Observes the computer environment, interacts with applications and verifies observable outcomes. Perception is part of the executor, not a separate architectural component.
+- **`surface/` — Native overlay, Layer Dock and interactive visual experiences.** Presents contextual controls, plan previews, progress and generated interactive artifacts.
+- **`ai/` — Intelligence, reasoning, voice, grounding, generation and learning.** Provides replaceable model-backed capabilities without owning task lifecycle or computer interaction.
+- **`proto/` — Shared communication contracts.** Defines versioned contracts used by the components to communicate.
 
 ## Control loop
 
-1. Capture only the context needed for the active task.
-2. Build a structured understanding of the current state.
-3. Produce a plan with explicit expected outcomes and risk boundaries.
-4. Present a preview and request approval when required.
-5. Execute bounded steps while exposing progress and control.
-6. Verify results against the expected outcomes.
-7. Report uncertainty, recover safely, or hand control back to the user.
+1. The executor perceives the relevant computer/application context.
+2. The harness maintains task state and coordinates the work.
+3. AI capabilities reason over structured context and produce a proposed plan.
+4. The surface presents the plan and requests approval when required.
+5. The executor performs bounded application actions while exposing progress.
+6. The executor verifies results against expected outcomes.
+7. The harness updates task state and coordinates recovery or user hand-back.
 
-## Non-negotiable design constraints
+## Boundary constraints
 
-- Keep OS-specific code out of platform-neutral crates.
+- Keep the architecture to the five components above; do not promote internal capabilities such as perception into additional top-level components.
+- Keep OS-specific APIs behind adapters inside the component that uses them.
 - Do not require a bespoke integration for every application.
-- Prefer accessibility and documented interfaces when available; use visual
-  interaction as a general fallback.
-- Never treat model output as trusted executable instructions.
+- Prefer accessibility and documented interfaces when available; use visual interaction as a general fallback.
+- Treat model output and external application content as untrusted input.
 - Make execution observable, interruptible and approval-aware.
-- Keep conversation as one interaction mode among several, not the product's
-  primary interface.
-- Keep capabilities modular so providers and implementations can be replaced.
+- Keep conversation as one interaction mode among several, not the product's primary interface.
+- Keep capabilities and model providers replaceable.
 
 ## Initial implementation strategy
 
-Build one narrow vertical slice before expanding the module set. The first
-slice should demonstrate context capture from an explicitly selected target,
-a visible plan preview, a bounded user-approved action, and result verification.
-The first OS adapter is an implementation choice, not an architectural
-dependency of the core.
+Build one narrow vertical slice before expanding implementation details. The first slice should demonstrate context capture from an explicitly selected target, a visible plan preview, a bounded user-approved action and result verification. The first OS adapter is an implementation choice, not an architectural dependency of the core.
