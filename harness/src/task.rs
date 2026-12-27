@@ -98,6 +98,12 @@ impl TaskLifecycle {
         if !allowed {
             return Err(TransitionError { from: self.status, to: next });
         }
+        tracing::debug!(
+            task_id = %self.task_id.as_str(),
+            from = ?self.status,
+            to = ?next,
+            "task lifecycle transition"
+        );
         self.status = next;
         Ok(())
     }
