@@ -11,7 +11,10 @@ pub struct TaskLifecycle {
 
 impl TaskLifecycle {
     pub fn new(task_id: TaskId) -> Self {
-        Self { task_id, status: TaskStatus::Draft }
+        Self {
+            task_id,
+            status: TaskStatus::Draft,
+        }
     }
 
     pub const fn status(&self) -> TaskStatus {
@@ -26,7 +29,7 @@ impl TaskLifecycle {
         self.transition(TaskStatus::AwaitingApproval)
     }
 
-    /// Starts execution only when an approval matches this task and the exact plan revision.
+    /// Starts execution only when approval matches this task and exact plan revision.
     pub fn apply_approval(
         &mut self,
         plan: &TaskPlan,
@@ -85,19 +88,27 @@ impl TaskLifecycle {
 
     fn transition(&mut self, next: TaskStatus) -> Result<(), TransitionError> {
         use TaskStatus as S;
+
         let allowed = matches!(
             (self.status, next),
             (S::Draft, S::Ready | S::Cancelled)
                 | (S::Ready, S::AwaitingApproval | S::Cancelled)
                 | (S::AwaitingApproval, S::Ready | S::Cancelled)
-                | (S::Running, S::Paused | S::Completed | S::Failed | S::Cancelled | S::HandedBack)
+                | (
+                    S::Running,
+                    S::Paused | S::Completed | S::Failed | S::Cancelled | S::HandedBack
+                )
                 | (S::Paused, S::Running | S::Cancelled | S::HandedBack)
                 | (S::Failed, S::Ready | S::Cancelled | S::HandedBack)
         );
 
         if !allowed {
-            return Err(TransitionError { from: self.status, to: next });
+            return Err(TransitionError {
+                from: self.status,
+                to: next,
+            });
         }
+
         tracing::debug!(
             task_id = %self.task_id.as_str(),
             from = ?self.status,
@@ -148,20 +159,38 @@ mod tests {
                 requires_approval: true,
             }],
         };
+
         (TaskLifecycle::new(task_id), plan)
     }
 
-    fn approval(task_id: TaskId, revision: u32, decision: ApprovalDecision) -> ApprovalResponse {
-        ApprovalResponse { task_id, plan_revision: revision, decision, decided_at_unix_ms: 10 }
+    fn approval(
+        task_id: TaskId,
+        revision: u32,
+        decision: ApprovalDecision,
+    ) -> ApprovalResponse {
+        ApprovalResponse {
+            task_id,
+            plan_revision: revision,
+            decision,
+            decided_at_unix_ms: 10,
+        }
+    }
+
+    fn approve_task(task: &mut TaskLifecycle, plan: &TaskPlan) {
+        task.mark_ready().unwrap();
+        task.request_approval().unwrap();
+        let response = approval(
+            plan.task_id.clone(),
+            plan.revision,
+            ApprovalDecision::Approved,
+        );
+        task.apply_approval(plan, &response).unwrap();
     }
 
     #[test]
     fn execution_requires_matching_explicit_approval() {
         let (mut task, plan) = fixture();
-        task.mark_ready().unwrap();
-        task.request_approval().unwrap();
-        assert_eq!(task.status(), TaskStatus::AwaitingApproval);
-        task.apply_approval(&plan, &approval(plan.task_id.clone(), 2, ApprovalDecision::Approved)).unwrap();
+        approve_task(&mut task, &plan);
         assert_eq!(task.status(), TaskStatus::Running);
     }
 
@@ -170,9 +199,12 @@ mod tests {
         let (mut task, plan) = fixture();
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
+
         let other_id = TaskId::new("task-02").unwrap();
+        let response = approval(other_id, 2, ApprovalDecision::Approved);
+
         assert_eq!(
-            task.apply_approval(&plan, &approval(other_id, 2, ApprovalDecision::Approved)),
+            task.apply_approval(&plan, &response),
             Err(ApprovalError::TaskMismatch)
         );
         assert_eq!(task.status(), TaskStatus::AwaitingApproval);
@@ -183,9 +215,19 @@ mod tests {
         let (mut task, plan) = fixture();
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
+
+        let response = approval(
+            plan.task_id.clone(),
+            1,
+            ApprovalDecision::Approved,
+        );
+
         assert_eq!(
-            task.apply_approval(&plan, &approval(plan.task_id.clone(), 1, ApprovalDecision::Approved)),
-            Err(ApprovalError::PlanRevisionMismatch { expected: 2, received: 1 })
+            task.apply_approval(&plan, &response),
+            Err(ApprovalError::PlanRevisionMismatch {
+                expected: 2,
+                received: 1,
+            })
         );
     }
 
@@ -194,34 +236,41 @@ mod tests {
         let (mut task, plan) = fixture();
         task.mark_ready().unwrap();
         task.request_approval().unwrap();
-        task.apply_approval(&plan, &approval(plan.task_id.clone(), 2, ApprovalDecision::Rejected)).unwrap();
+
+        let response = approval(
+            plan.task_id.clone(),
+            2,
+            ApprovalDecision::Rejected,
+        );
+        task.apply_approval(&plan, &response).unwrap();
+
         assert_eq!(task.status(), TaskStatus::Ready);
     }
 
     #[test]
     fn task_can_be_paused_and_resumed() {
         let (mut task, plan) = fixture();
-        task.mark_ready().unwrap();
-        task.request_approval().unwrap();
-        task.apply_approval(&plan, &approval(plan.task_id.clone(), 2, ApprovalDecision::Approved)).unwrap();
+        approve_task(&mut task, &plan);
+
         task.pause().unwrap();
         task.resume().unwrap();
+
         assert_eq!(task.status(), TaskStatus::Running);
     }
 
     #[test]
     fn completed_task_is_terminal() {
         let (mut task, plan) = fixture();
-        task.mark_ready().unwrap();
-        task.request_approval().unwrap();
-        task.apply_approval(&plan, &approval(plan.task_id.clone(), 2, ApprovalDecision::Approved)).unwrap();
+        approve_task(&mut task, &plan);
         task.complete().unwrap();
+
         assert!(task.resume().is_err());
     }
 
     #[test]
     fn invalid_transition_does_not_mutate_state() {
         let (mut task, _) = fixture();
+
         assert!(task.complete().is_err());
         assert_eq!(task.status(), TaskStatus::Draft);
     }
