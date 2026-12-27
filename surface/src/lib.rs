@@ -15,7 +15,9 @@ pub struct SurfaceError {
 
 impl SurfaceError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into() }
+        Self {
+            message: message.into(),
+        }
     }
 }
 
@@ -24,8 +26,5 @@ impl SurfaceError {
 /// Implementations must not infer approval from dismissal, timeout or lack of
 /// response. They should return an explicit approved/rejected decision.
 pub trait ApprovalPresenter {
-    fn request_approval(
-        &mut self,
-        plan: &TaskPlan,
-    ) -> Result<ApprovalResponse, SurfaceError>;
+    fn request_approval(&mut self, plan: &TaskPlan) -> Result<ApprovalResponse, SurfaceError>;
 }
