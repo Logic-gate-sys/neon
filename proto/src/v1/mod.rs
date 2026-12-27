@@ -153,6 +153,7 @@ mod tests {
     #[test]
     fn task_id_rejects_blank_values() {
         assert_eq!(TaskId::new("  "), Err(ContractError::EmptyTaskId));
+        assert!(serde_json::from_str::<TaskId>("\\\"  \\\"").is_err());
     }
 
     #[test]
