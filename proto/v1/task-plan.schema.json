@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://neon.dev/proto/v1/task-plan.schema.json",
+  "$id": "urn:neon:proto:v1:task-plan.schema.json",
   "title": "Neon Task Plan v1",
   "type": "object",
   "additionalProperties": false,
