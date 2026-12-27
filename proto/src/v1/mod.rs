@@ -140,6 +140,17 @@ pub struct VerificationResult {
     pub checked_at_unix_ms: u64,
 }
 
+/// Task-level evidence that every planned step reached its expected outcome.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TaskVerificationSummary {
+    pub task_id: TaskId,
+    pub plan_revision: u32,
+    pub verified_step_ids: Vec<String>,
+    pub all_steps_verified: bool,
+    pub evidence_summary: String,
+    pub checked_at_unix_ms: u64,
+}
+
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum ContractError {
     #[error("task identifier cannot be empty")]
