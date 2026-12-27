@@ -36,5 +36,10 @@ and whose plan revision matches the exact plan awaiting review. A rejection
 returns the task to `ready`; an approval for another task or an outdated plan
 is rejected without changing state.
 
+Completion has a second guard: the harness requires a task-level verification
+summary for the same task and plan revision. The verified step IDs must match
+the plan's step IDs exactly; missing, duplicate or unrelated step evidence
+cannot complete the task.
+
 This is a lifecycle-level guardrail. The executor must still enforce its own
 action-level authorization and safety checks before performing each operation.
