@@ -6,12 +6,13 @@ compile_error!("The Neon bootstrap desktop executable currently targets Windows.
 #[cfg(target_os = "windows")]
 use neon_executor::{perception::TargetDiscoveryAdapter, windows::WindowsDesktopAdapter};
 #[cfg(target_os = "windows")]
-use neon_harness::{PythonPlanningProvider, run_workflow};
+use neon_harness::{PythonModelManager, PythonPlanningProvider, run_workflow};
 #[cfg(target_os = "windows")]
 use neon_proto::v1::{ApprovalDecision, ContextTarget, TaskContext, TaskId, TaskRequest};
 #[cfg(target_os = "windows")]
 use neon_surface::{
-    DockMode, ResultPresenter, WindowsApprovalPresenter, WindowsLayerDock, WindowsResultPresenter,
+    DockAction, DockMode, ResultPresenter, WindowsApprovalPresenter, WindowsLayerDock,
+    WindowsModelManager, WindowsResultPresenter,
 };
 #[cfg(target_os = "windows")]
 use std::{
@@ -36,9 +37,37 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut planner = PythonPlanningProvider::from_env();
 
     loop {
-        let Some(mode) = dock.select_mode()? else {
+        let Some(action) = dock.select_mode()? else {
             println!("Neon Layer Dock closed.");
             break;
+        };
+        if action == DockAction::ManageModels {
+            let manager = PythonModelManager::from_env();
+            let mut model_surface = WindowsModelManager;
+            loop {
+                let snapshot = manager.list_models()?;
+                let Some(selection) = model_surface.select_artifact(&snapshot)? else {
+                    break;
+                };
+                println!(
+                    "Starting explicit model download: {} / {}",
+                    selection.model_id, selection.artifact_filename
+                );
+                let mut download = manager.start_download(
+                    &selection.model_id,
+                    &selection.artifact_filename,
+                )?;
+                let status = download.wait()?;
+                if status.success() {
+                    println!("Model artifact download and registration completed.");
+                } else {
+                    eprintln!("Model artifact download exited with status {status}.");
+                }
+            }
+            continue;
+        }
+        let DockAction::Mode(mode) = action else {
+            continue;
         };
         if mode != DockMode::Interact {
             println!(
