@@ -90,12 +90,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 
         let mut approval_surface = WindowsApprovalPresenter;
         println!("\nNeon is preparing a bounded plan for your review...");
-        let result = run_workflow(
-            &request,
-            &mut planner,
-            &mut computer,
-            &mut approval_surface,
-        )?;
+        let result = run_workflow(&request, &mut planner, &mut computer, &mut approval_surface)?;
 
         let mut result_surface = WindowsResultPresenter;
         result_surface.present_result(
