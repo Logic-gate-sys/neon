@@ -36,7 +36,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
 
     println!("NEON · Select a window");
-    println!("This bootstrap build can focus one selected window. It will not read its contents.\n");
+    println!("This bootstrap build can focus one selected window. It will not read its contents.");
+    println!();
     for (index, target) in targets.iter().enumerate() {
         println!(
             "{:>2}. {} — {}",
@@ -56,9 +57,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     })?;
     let target = targets
         .get(selected_index)
-        .ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number")
-        })?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number"))?
         .clone();
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
