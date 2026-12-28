@@ -70,6 +70,12 @@ inspect the operating system, or call a model endpoint. Platform adapters
 supply a point-in-time hardware snapshot; the catalogue supplies measured or
 conservatively estimated model requirements.
 
+The `capabilities.py` module also defines model-neutral typed contracts for
+reasoning, vision, speech recognition, speech generation and embeddings. These
+interfaces describe the work Neon needs done; provider adapters translate them
+to model-specific APIs. The existing text-completion adapter remains an
+implementation detail for the current planning slice, not the universal AI API.
+
 The router filters candidates by capability, explicitly permitted execution
 locations, memory budget, CPU/GPU requirements, battery policy and foreground
 resource pressure. It then selects the highest-quality eligible candidate.
