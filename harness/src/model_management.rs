@@ -23,6 +23,8 @@ pub enum ModelManagementError {
     CommandFailed(String),
     #[error("Neon model catalogue response exceeded the 1 MiB limit")]
     ResponseTooLarge,
+    #[error("Invalid Python package search path: {0}")]
+    InvalidPackagePath(String),
     #[error("Neon model manager returned invalid JSON: {0}")]
     InvalidJson(#[from] serde_json::Error),
     #[error("Neon model catalogue is invalid: {0}")]
@@ -54,7 +56,7 @@ impl PythonModelManager {
     /// Creates a manager with an explicit Python executable and package path.
     pub fn new(
         executable: impl Into<OsString>,
-        package_dir: Option<impl Into<OsString>>,
+        package_dir: Option<OsString>,
     ) -> Self {
         Self {
             executable: executable.into(),
@@ -99,7 +101,7 @@ impl PythonModelManager {
             });
         }
 
-        self.command()
+        self.command()?
             .args(["download", model_id, artifact_filename])
             .stdin(Stdio::null())
             .stdout(Stdio::inherit())
@@ -114,7 +116,7 @@ impl PythonModelManager {
         if !snapshot.models.iter().any(|model| model.id == model_id) {
             return Err(ModelManagementError::UnknownModel(model_id.into()));
         }
-        let output = self.command().args(["verify", model_id]).output()
+        let output = self.command()?.args(["verify", model_id]).output()
             .map_err(ModelManagementError::Spawn)?;
         if !output.status.success() {
             return Err(ModelManagementError::CommandFailed(
@@ -130,7 +132,7 @@ impl PythonModelManager {
         if !snapshot.models.iter().any(|model| model.id == model_id) {
             return Err(ModelManagementError::UnknownModel(model_id.into()));
         }
-        let output = self.command().args(["unregister", model_id]).output()
+        let output = self.command()?.args(["unregister", model_id]).output()
             .map_err(ModelManagementError::Spawn)?;
         if !output.status.success() {
             return Err(ModelManagementError::CommandFailed(
@@ -140,7 +142,7 @@ impl PythonModelManager {
         Ok(output)
     }
 
-    fn command(&self) -> Command {
+    fn command(&self) -> Result<Command, ModelManagementError> {
         let mut command = Command::new(&self.executable);
         command.args(["-u", "-m", "neon_ai.model_cli"]);
         if let Some(package_dir) = &self.package_dir {
@@ -148,11 +150,11 @@ impl PythonModelManager {
             if let Some(existing) = env::var_os("PYTHONPATH") {
                 paths.extend(env::split_paths(&existing));
             }
-            if let Ok(joined) = env::join_paths(paths) {
-                command.env("PYTHONPATH", joined);
-            }
+            let joined = env::join_paths(paths)
+                .map_err(|error| ModelManagementError::InvalidPackagePath(error.to_string()))?;
+            command.env("PYTHONPATH", joined);
         }
-        command
+        Ok(command)
     }
 }
 
@@ -176,7 +178,10 @@ mod tests {
 
     #[test]
     fn manager_uses_same_python_configuration_as_planner_bridge() {
-        let manager = PythonModelManager::new("python-test", Some("C:/neon/ai"));
+        let manager = PythonModelManager::new(
+            "python-test",
+            Some(OsString::from("C:/neon/ai")),
+        );
         assert_eq!(manager.executable, OsString::from("python-test"));
         assert_eq!(manager.package_dir, Some(OsString::from("C:/neon/ai")));
     }
