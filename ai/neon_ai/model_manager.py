@@ -70,14 +70,12 @@ class ModelManager:
                 if artifact.filename not in installed_files
             )
             verified = bool(
-                matching_revision
-                and not missing_artifacts
-                and self.registry.verify(model.profile.model_id)
+                matching_revision and self.registry.verify(model.profile.model_id)
             )
             results.append(
                 ModelAvailability(
                     model=model,
-                    installed=verified,
+                    installed=verified and not missing_artifacts,
                     verified=verified,
                     installed_artifacts=tuple(sorted(installed_files)),
                     missing_artifacts=missing_artifacts,
