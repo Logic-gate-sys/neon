@@ -34,13 +34,7 @@ not require an installed desktop application.
 
 ## Deliberate limitations
 
-The current test adapters simulate an application. They do not capture a real
-screen, inspect a real accessibility tree, control a real application, or
-verify a real UI state. The planning provider is an interface; no model provider
-is wired into the runtime yet. The approval presenter is an interface; no
+The current Windows adapter supports one real, narrow interaction: focusing an explicitly selected visible window. It does not capture a real screen, inspect an accessibility tree, read document content, or perform arbitrary keyboard/mouse input. Windows may deny foreground activation; in that case the action reports failure rather than claiming success. The planning provider is still an interface; the Python model planner is not wired into the Rust runtime yet. The approval presenter is an interface; no
 native overlay is implemented yet.
 
-These are the next implementation tasks. Real adapters must preserve the
-platform-independent interfaces and live under the existing five component
-boundaries. Do not treat successful simulation tests as evidence of desktop
-automation capability.
+The next implementation tasks are model-to-Rust plan integration and a native plan-preview/approval surface. Expand interaction only through typed, bounded commands with independent verification. Real adapters must preserve the platform-independent interfaces and live under the existing five component boundaries.
