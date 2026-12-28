@@ -151,9 +151,10 @@ This is not yet a complete model manager. The checked-in catalogue is empty,
 so local reasoning becomes usable after curated entries and user-initiated
 downloads are implemented. The current runtime supports only one local
 reasoning model at a time. Hardware snapshots currently cover system RAM, CPU
-cores, battery state on Windows/Linux and a low-memory pressure signal; GPU
-memory telemetry and dynamic process-level resource monitoring remain
-outstanding.
+cores, CPU load pressure, battery state on Windows/Linux and low available
+memory. Larger local models are deferred under resource pressure, and the
+runtime leaves at least one CPU core available by default. GPU memory telemetry
+and dynamic process-level resource monitoring remain outstanding.
 
 
 ## Versioned model catalogue
