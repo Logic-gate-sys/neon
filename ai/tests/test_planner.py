@@ -109,3 +109,51 @@ def test_provider_errors_are_not_reported_as_valid_plans():
 
     with pytest.raises(ModelProviderError, match="Planning provider failed"):
         create_plan(context(), BrokenProvider())
+
+
+def test_focus_command_must_reference_a_user_selected_target():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Focus the selected window",
+                "steps": [
+                    {
+                        "step_id": "step-1",
+                        "description": "Bring the selected window forward",
+                        "expected_outcome": "The selected window is foreground",
+                        "risk": "low",
+                        "command": {"kind": "focus_window", "target_id": "other-window"},
+                    }
+                ],
+            }
+        )
+    )
+
+    with pytest.raises(PlanningError, match="not selected by the user"):
+        create_plan(context(), provider)
+
+
+def test_supported_focus_command_is_preserved_in_protocol_plan():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Focus the selected window",
+                "steps": [
+                    {
+                        "step_id": "step-1",
+                        "description": "Bring the selected window forward",
+                        "expected_outcome": "The selected window is foreground",
+                        "risk": "low",
+                        "command": {"kind": "focus_window", "target_id": "window-1"},
+                    }
+                ],
+            }
+        )
+    )
+
+    plan = create_plan(context(), provider)
+
+    assert plan.to_dict()["steps"][0]["command"] == {
+        "kind": "focus_window",
+        "target_id": "window-1",
+    }
