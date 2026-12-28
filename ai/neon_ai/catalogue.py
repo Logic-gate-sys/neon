@@ -33,8 +33,14 @@ class ModelArtifact:
 
     def __post_init__(self) -> None:
         parsed = urlparse(self.url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            raise CatalogueError("Model artifacts must use an absolute HTTPS URL.")
+        if (
+            parsed.scheme != "https"
+            or not parsed.netloc
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.fragment
+        ):
+            raise CatalogueError("Model artifacts must use a credential-free absolute HTTPS URL.")
         if not _FILENAME.fullmatch(self.filename):
             raise CatalogueError("Artifact filename contains unsupported or unsafe characters.")
         if self.size_bytes <= 0:
