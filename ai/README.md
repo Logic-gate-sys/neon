@@ -125,3 +125,33 @@ This is the selection foundation, not yet a complete model manager. The current
 live planner still uses its configured OpenAI-compatible provider. Catalogue
 distribution, verified downloads, local runtime lifecycle, live hardware
 telemetry and UI model selection remain subsequent implementation work.
+
+
+## Versioned model catalogue
+
+The catalogue is a separate, versioned metadata document at
+`ai/catalogue/models.json`, validated against
+`ai/catalogue/model-catalogue-v1.schema.json`. Load it with
+`neon_ai.catalogue.load_catalogue(path)`. The loader exposes model metadata
+and indexes entries by capability; it does not download weights or initialize
+a runtime.
+
+Each entry must identify its source repository and immutable revision, license,
+runtime, capability set, resource estimates, and one or more downloadable
+artifacts. Every artifact requires an HTTPS URL, plain filename, declared size
+and SHA-256 digest. The loader rejects non-HTTPS sources, path-like filenames,
+invalid digests, duplicate IDs, unsupported capability names and catalogues
+with more than three entries for any one capability.
+
+The checked-in catalogue is intentionally empty for now. We should not ship
+models based on a model name and approximate parameter count alone: before
+adding an entry, verify the exact artifact revision, quantization, license,
+file size, checksum, runtime compatibility and performance on ordinary
+hardware. This avoids presenting unverified or un-installable model choices as
+supported downloads. The catalogue schema and loader are ready for those
+curated entries.
+
+A catalogue entry is descriptive metadata, not permission to download or run
+anything. A future model manager must require an explicit user action, verify
+the downloaded bytes against the declared size and digest, and register the
+installed model only after verification. No model is installed automatically.
