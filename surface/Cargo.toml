@@ -6,6 +6,7 @@ rust-version.workspace = true
 
 [dependencies]
 neon-proto = { path = "../proto" }
+serde.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
