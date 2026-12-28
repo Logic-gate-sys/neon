@@ -232,7 +232,6 @@ mod tests {
     }
 }
 
-
 impl crate::interaction::InteractionAdapter for WindowsDesktopAdapter {
     fn execute(
         &mut self,
