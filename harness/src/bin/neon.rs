@@ -8,7 +8,7 @@ use neon_executor::{perception::TargetDiscoveryAdapter, windows::WindowsDesktopA
 #[cfg(target_os = "windows")]
 use neon_harness::{PythonPlanningProvider, run_workflow};
 #[cfg(target_os = "windows")]
-use neon_proto::v1::{ContextTarget, TaskContext, TaskId, TaskRequest};
+use neon_proto::v1::{ApprovalDecision, ContextTarget, TaskContext, TaskId, TaskRequest};
 #[cfg(target_os = "windows")]
 use neon_surface::WindowsApprovalPresenter;
 #[cfg(target_os = "windows")]
