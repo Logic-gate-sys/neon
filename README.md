@@ -12,7 +12,8 @@ It is not an operating system, a chatbot or a single-purpose automation tool. Ne
 - **Platform-independent core:** operating-system-specific behavior stays behind adapters within the relevant component.
 - **Outcome-oriented:** organize around tasks, artifacts and verified outcomes—not chat threads.
 - **Human control:** preview actions, make execution observable, support interruption and hand-back, and keep actions reversible where possible.
-- **Composable:** capabilities, models, app integrations and experience surfaces are modular.
+- **Composable and model-agnostic:** capabilities, models, app integrations and experience surfaces are replaceable; no single model or provider is a core dependency.
+- **Resource-respectful:** deliver capable intelligence on ordinary computers without monopolizing memory, CPU, GPU, battery or foreground responsiveness.
 - **Contextual:** present intelligence alongside the work and content it relates to.
 
 ## Architecture
