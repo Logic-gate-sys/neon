@@ -61,7 +61,8 @@
 - [x] Keep the local inference process warm across planning requests and release it when the persistent worker shuts down.
 - [x] Add basic system RAM/CPU telemetry, CPU-load pressure and battery signals where supported.
 - [x] Add an optional local llama.cpp reasoning runtime adapter for verified GGUF installations, loopback-only serving and explicit lifecycle control.
-- [ ] Generalize runtime lifecycle management across capabilities, including live resource telemetry and adaptive load/unload.
+- [x] Add configurable idle unloading for the local reasoning runtime with in-flight request protection.
+- [ ] Generalize runtime lifecycle management across capabilities, including process-level resource telemetry and adaptive GPU/CPU budgeting.
 - [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
 - [x] Add the first curated local reasoning entry with a pinned revision, declared license, artifact size and SHA-256.
 - [ ] Benchmark its peak memory and latency on ordinary hardware before finalizing its resource estimate or adding more reasoning candidates.
@@ -71,7 +72,8 @@
 - [x] Add an early-access `neon-models` CLI for explicit list, download, verify and unregister operations.
 - [ ] Add the native model-management surface with progress, cancellation and explicit install confirmation.
 - [x] Add a UI-facing model manager API for read-only catalogue state and explicit download-plus-registration operations.
-- [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
+- [x] Add local reasoning runtime load/unload lifecycle, idle timeout and active-request protection.
+- [ ] Add process-level resource telemetry and cross-capability concurrency controls.
 - [ ] Add live platform hardware telemetry and enforce user-configurable resource budgets.
 
 Milestones are outcome-based. Avoid implementing speculative modules before
