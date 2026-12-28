@@ -190,3 +190,25 @@ models whose exact catalogue revision and declared runtime/license/capabilities
 match the installed record and whose registered files still pass integrity
 verification. Uninstalled, stale or modified models are not offered as local
 runtime candidates.
+
+
+## Optional local llama.cpp runtime
+
+`LlamaCppRuntime` is the first concrete runtime adapter. It is deliberately
+separate from the model catalogue and the router. It does not install llama.cpp
+or download weights: the user must install the runtime separately, and the
+model must already be registered and pass integrity verification.
+
+The initial adapter supports local reasoning models with one registered GGUF
+file. It starts the configured `llama-server` executable without a shell,
+binds only to `127.0.0.1`, waits for its health endpoint, and returns an
+OpenAI-compatible base URL that can be passed to
+`OpenAICompatibleProvider`. Only one local server is active per adapter
+instance; callers must stop it before starting another model. GPU offload,
+context size and CPU thread count are explicit runtime settings rather than
+automatic assumptions.
+
+This is the first executable local-runtime path, not yet a complete local
+inference manager. Runtime telemetry, adaptive thread/GPU budgeting, idle
+unloading, vision projector support, speech runtimes, and runtime installation
+remain outstanding.
