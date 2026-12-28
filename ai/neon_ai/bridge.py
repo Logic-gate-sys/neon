@@ -98,9 +98,13 @@ def main() -> int:
                 print(f"Neon AI planning failed: {exc}", file=sys.stderr)
                 response = {"error": str(exc)}
 
-        sys.stdout.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")))
-        sys.stdout.write("\\n")
-        sys.stdout.flush()
+        encoded = json.dumps(response, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(encoded) > _MAX_INPUT_BYTES:
+            encoded = json.dumps({
+                "error": "Neon AI worker response exceeded the 1 MiB limit."
+            }).encode("utf-8")
+        sys.stdout.buffer.write(encoded + b"\\n")
+        sys.stdout.buffer.flush()
 
     if provider is not None:
         shutdown = getattr(provider, "shutdown", None)
