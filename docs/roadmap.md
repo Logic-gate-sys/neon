@@ -27,7 +27,7 @@
 - [x] Connect the Rust harness to the Python planner through a JSON process bridge.
 - [x] Validate model-proposed typed commands against explicitly selected targets.
 - [x] Require explicit user approval before execution through the harness approval boundary.
-- [x] Execute the first bounded Windows action (`focus_window`) only against a discovered, explicitly selected target.
+- [x] Execute bounded Windows `focus_window` and reversible `minimize_window` actions only against discovered, explicitly selected targets, with independent state verification.
 - [x] Verify foreground-window state independently after the action.
 - [x] Add a bounded plan-review renderer and native Windows plan-review window with explicit approval/rejection controls.
 - [x] Add a runnable Windows bootstrap executable connecting selection, planning, approval, execution and verification.
