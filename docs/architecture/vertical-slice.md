@@ -50,6 +50,24 @@ is not installed in that Python environment. The Rust harness constructs
 `PythonPlanningProvider::from_env()` and supplies the task request and
 perception snapshot; model credentials stay in the child process environment.
 
+## Running the Windows bootstrap
+
+On a Windows development machine, install the AI package into the Python
+environment that Neon will launch:
+
+```powershell
+python -m pip install -e ai
+$env:NEON_MODEL = "your-model-id"
+# Set NEON_BASE_URL and NEON_API_KEY when your endpoint requires them.
+cargo run -p neon-harness --features windows-desktop --bin neon
+```
+
+The bootstrap lists visible windows, asks the user to select one, requests a
+plan for focusing that window, shows the native approval dialog, and verifies
+the foreground window after approval. The dialog defaults to No; closing it
+rejects the plan. This is a deliberately narrow end-to-end demonstration, not
+the finished Neon interaction model.
+
 ## Deliberate limitations
 
 The current Windows adapter supports one real interaction: focusing an
