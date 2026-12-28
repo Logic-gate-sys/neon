@@ -31,7 +31,7 @@ flowchart TD
     Cancel(["Close without selection"])
     Unsupported["Voice / Conversation\nnot connected in this bootstrap"]
     Discover["Discover visible windows\n(metadata only)"]
-    Select["User selects one window"]
+    Select["Native target picker\nUser selects one window"]
     Observe["Executor observes selected metadata"]
     Plan["AI planner proposes typed focus_window plan"]
     Review["Native plan review\nNo is the default"]
@@ -63,6 +63,7 @@ flowchart TD
 - A bounded plan-review renderer that limits model-provided text before display.
 - A native Windows plan-review window that displays the bounded plan in a read-only scrollable view. Reject is focused by default; closing the window rejects the plan.
 - A compact, always-on-top Windows Layer Dock entry selector with equal-sized Voice, Interact and Conversation choices. Interact enters the connected desktop workflow; Voice and Conversation are selectable but not yet wired to capabilities.
+- A native application-window picker that displays discovered application names and titles, lets the user select one target, and passes only that target into the task context.
 - Explicit approval and task/plan-revision validation in the harness.
 - Deterministic integration tests using in-memory adapters for approved and rejected workflows.
 
@@ -95,10 +96,10 @@ cargo run -p neon-harness --features windows-desktop --bin neon
 
 The bootstrap first opens the native Layer Dock. Select Interact to continue;
 Voice and Conversation are visible peer entry modes but currently return an
-explicit not-yet-connected notice. The Interact flow lists visible windows,
-asks the user to select one, requests a plan for focusing that window, shows
-the native plan-review window, and verifies the foreground window after
-approval. Reject is focused by default; closing the review window rejects the
+explicit not-yet-connected notice. The Interact flow discovers visible windows and opens a native target picker.
+The selected target is passed into the planning context; Neon then requests a
+plan for focusing that window, shows the native plan-review window, and verifies
+the foreground window after approval. Reject is focused by default; closing the review window rejects the
 plan. This is a deliberately narrow end-to-end demonstration, not
 the finished Neon interaction model.
 
