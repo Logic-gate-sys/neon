@@ -10,7 +10,7 @@ use neon_executor::{
 };
 use neon_proto::v1::{
     ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy, PerceptionSnapshot,
-    TaskContext, TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
+    TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
@@ -282,7 +282,7 @@ pub enum WorkflowError {
 #[cfg(test)]
 mod perception_validation_tests {
     use super::*;
-    use neon_proto::v1::{ContextTarget, ObservedTarget, PerceptionSnapshot, TaskId};
+    use neon_proto::v1::{ContextTarget, ObservedTarget, PerceptionSnapshot, TaskContext, TaskId};
 
     fn request() -> TaskRequest {
         TaskRequest {
