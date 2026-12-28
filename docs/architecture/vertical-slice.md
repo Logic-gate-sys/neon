@@ -6,20 +6,23 @@ between the five components with deterministic test adapters.
 
 ## Flow
 
-1. The request identifies a user-selected target and a bounded goal.
-2. `executor/` observes the selected context through `PerceptionAdapter`.
-3. An AI implementation supplies a structured `TaskPlan` through
-   `PlanningProvider`.
-4. `surface/` presents the plan through `ApprovalPresenter` and returns an
+1. The executor discovers candidate target descriptors without reading their contents.
+2. The user explicitly selects one or more targets; the task request contains only those selections.
+3. `executor/` observes selected targets through `PerceptionAdapter`, applying a bounded `PerceptionPolicy`.
+4. The harness validates that observations contain only selected, non-duplicate targets and respect the requested content limits.
+5. An AI implementation supplies a structured `TaskPlan` through `PlanningProvider`, using the resulting `PerceptionSnapshot`.
+6. `surface/` presents the plan through `ApprovalPresenter` and returns an
    explicit decision tied to the task ID and plan revision.
-5. `harness/` validates that decision before calling the executor.
-6. `executor/` performs the bounded steps and verifies their outcomes.
-7. The harness marks the task complete only if verification covers every
+7. `harness/` validates that decision before calling the executor.
+8. `executor/` performs the bounded steps and verifies their outcomes.
+9. The harness marks the task complete only if verification covers every
    planned step exactly.
 
 ## Current implementation
 
-- Platform-neutral perception, interaction and verification adapter traits.
+- Platform-neutral target discovery, perception, interaction and verification adapter traits.
+- Explicit target-selection and bounded-perception contracts with JSON Schemas.
+- Harness validation rejects observations of unselected/duplicate targets and over-limit content.
 - A replaceable planning-provider interface.
 - A surface approval interface that requires an explicit approved/rejected result.
 - Harness orchestration with request/plan validation and lifecycle enforcement.
