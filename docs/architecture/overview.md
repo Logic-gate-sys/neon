@@ -156,3 +156,24 @@ flowchart LR
 The first catalogue loader is implemented, but the checked-in catalogue is
 empty until exact model revisions, artifacts, licenses and device performance
 are verified. Model weights are never downloaded or installed automatically.
+
+
+### Local model registry boundary
+
+The local registry records verified files already placed in a managed model
+directory. It does not download or execute model artifacts. Registration is
+accepted only when the file path remains inside the managed directory and the
+file's exact size and SHA-256 match an artifact declared by the selected
+catalogue revision. Re-verification detects files modified after registration.
+Unregistration removes metadata only and never deletes model files.
+
+\`\`\`mermaid
+flowchart TD
+    Selected["User-selected catalogue model"] --> UserDownload["Future explicit download manager"]
+    UserDownload --> ManagedFile["Artifact stored in managed model directory"]
+    ManagedFile --> Register["Registry verifies containment, size and SHA-256"]
+    Register -->|Verified| Record["Atomic registry metadata update"]
+    Register -->|Mismatch| Refuse["Reject registration"]
+    Record --> VerifyLater["Re-verify before runtime load"]
+    VerifyLater --> Runtime["Future runtime adapter"]
+\`\`\`
