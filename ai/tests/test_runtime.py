@@ -4,8 +4,8 @@ import pytest
 
 from neon_ai.catalogue import CatalogueModel, ModelArtifact
 from neon_ai.model_routing import Capability, ExecutionLocation, ModelProfile
-from neon_ai.registry import InstalledModelRegistry
 from neon_ai.process_metrics import ProcessResourceUsage
+from neon_ai.registry import InstalledModelRegistry
 from neon_ai.runtime import LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError
 
 
