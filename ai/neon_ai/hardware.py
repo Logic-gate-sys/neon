@@ -13,10 +13,10 @@ _MIB = 1024 * 1024
 
 
 def current_hardware_snapshot() -> HardwareSnapshot:
-    """Read system RAM and CPU availability without installing telemetry agents.
+    """Read system RAM, CPU capacity/load and battery state without telemetry agents.
 
     GPU memory remains zero until a platform-specific GPU probe is implemented;
-    callers should therefore keep GPU admission disabled by default.
+    callers should therefore keep GPU-required model admission disabled by default.
     """
     if os.name == "nt":
         total_memory, available_memory = _windows_memory()
