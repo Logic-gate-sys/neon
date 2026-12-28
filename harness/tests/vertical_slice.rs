@@ -5,7 +5,8 @@ use neon_executor::{
 use neon_harness::{PlanningError, PlanningProvider, run_workflow};
 use neon_proto::v1::{
     ActionOutcome, ActionStep, ApprovalDecision, ApprovalResponse, ContextTarget, RiskLevel,
-    TaskContext, TaskId, TaskPlan, TaskRequest, TaskVerificationSummary,
+    ObservedTarget, PerceptionPolicy, PerceptionSnapshot, TaskContext, TaskId, TaskPlan,
+    TaskRequest, TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 
@@ -15,7 +16,7 @@ impl PlanningProvider for DemoPlanner {
     fn create_plan(
         &mut self,
         request: &TaskRequest,
-        _observed_context: &TaskContext,
+        _observed_context: &PerceptionSnapshot,
     ) -> Result<TaskPlan, PlanningError> {
         Ok(TaskPlan {
             protocol_version: "v1".into(),
@@ -38,8 +39,25 @@ struct DemoComputer {
 }
 
 impl PerceptionAdapter for DemoComputer {
-    fn observe(&mut self, selected: &TaskContext) -> Result<TaskContext, ExecutorError> {
-        Ok(selected.clone())
+    fn observe(
+        &mut self,
+        selected: &TaskContext,
+        _policy: PerceptionPolicy,
+    ) -> Result<PerceptionSnapshot, ExecutorError> {
+        Ok(PerceptionSnapshot {
+            targets: selected
+                .selected_targets
+                .iter()
+                .map(|target| ObservedTarget {
+                    target_id: target.target_id.clone(),
+                    application: target.application.clone(),
+                    title: Some(target.description.clone()),
+                    content_excerpt: None,
+                    observed_at_unix_ms: 10,
+                })
+                .collect(),
+            warnings: Vec::new(),
+        })
     }
 }
 
