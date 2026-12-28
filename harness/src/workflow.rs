@@ -15,7 +15,7 @@ use neon_proto::v1::{
     MAX_ACCESSIBILITY_LABEL_CHARS,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use thiserror::Error;
 
 /// Replaceable planning boundary implemented by an AI capability or service.
@@ -204,6 +204,7 @@ fn validate_snapshot(
         .map(|target| target.target_id.as_str())
         .collect();
     let mut observed_ids = HashSet::with_capacity(snapshot.targets.len());
+    let mut total_text_bytes = 0_usize;
 
     for target in &snapshot.targets {
         if !selected_ids.contains(target.target_id.as_str())
@@ -215,6 +216,7 @@ fn validate_snapshot(
             if !policy.include_content || excerpt.len() > policy.max_excerpt_bytes {
                 return Err(WorkflowError::PerceptionLimitExceeded);
             }
+            total_text_bytes = total_text_bytes.saturating_add(excerpt.len());
         }
     }
 
@@ -225,7 +227,7 @@ fn validate_snapshot(
     }
 
     let mut element_ids = HashSet::with_capacity(snapshot.accessibility_elements.len());
-    let mut label_bytes = 0_usize;
+    let mut element_depths = HashMap::with_capacity(snapshot.accessibility_elements.len());
     for element in &snapshot.accessibility_elements {
         if !selected_ids.contains(element.target_id.as_str())
             || element.element_id.trim().is_empty()
@@ -244,23 +246,26 @@ fn validate_snapshot(
             if label.chars().count() > MAX_ACCESSIBILITY_LABEL_CHARS {
                 return Err(WorkflowError::PerceptionLimitExceeded);
             }
-            label_bytes = label_bytes.saturating_add(label.len());
+            total_text_bytes = total_text_bytes.saturating_add(label.len());
         }
+        element_depths.insert(
+            (element.target_id.as_str(), element.element_id.as_str()),
+            element.depth,
+        );
     }
-    if label_bytes > policy.max_excerpt_bytes {
+    if total_text_bytes > policy.max_excerpt_bytes {
         return Err(WorkflowError::PerceptionLimitExceeded);
     }
     for element in &snapshot.accessibility_elements {
         match &element.parent_element_id {
-            Some(parent_id)
-                if !element_ids.contains(&(element.target_id.as_str(), parent_id.as_str())) =>
-            {
-                return Err(WorkflowError::UnexpectedObservedTarget);
+            Some(parent_id) => {
+                let parent_depth = element_depths
+                    .get(&(element.target_id.as_str(), parent_id.as_str()));
+                if parent_depth.is_none_or(|depth| depth + 1 != element.depth) {
+                    return Err(WorkflowError::UnexpectedObservedTarget);
+                }
             }
             None if element.depth != 1 => {
-                return Err(WorkflowError::UnexpectedObservedTarget);
-            }
-            Some(_) if element.depth == 1 => {
                 return Err(WorkflowError::UnexpectedObservedTarget);
             }
             _ => {}
