@@ -52,7 +52,8 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     };
     let target = targets
-        .get(selection.target_index)
+        .iter()
+        .find(|target| target.target_id == selection.target_id)
         .ok_or_else(|| std::io::Error::other("The selected window is no longer available"))?
         .clone();
 
