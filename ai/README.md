@@ -295,3 +295,13 @@ after both the downloader and registry verify the bytes. Multi-artifact models
 remain unavailable to the router until every declared artifact is present and
 verified. `remove_registration` removes metadata only and never deletes model
 files.
+
+
+## Early-access model management CLI
+
+The `neon-models` command is an early-access management surface backed by
+`ModelManager`. It supports read-only catalogue listing, explicit
+`download <model-id> <artifact-filename>`, integrity verification, and
+metadata-only unregistration. Listing never downloads weights. A model is
+reported as runnable only after all declared artifacts are registered and
+verified. The native model-management surface is still to be built.
