@@ -292,12 +292,14 @@ mod perception_validation_tests {
 
     #[test]
     fn accepts_an_observation_for_a_selected_target() {
-        assert!(validate_snapshot(
-            &request(),
-            &observed("selected-window", None),
-            PerceptionPolicy::default(),
-        )
-        .is_ok());
+        assert!(
+            validate_snapshot(
+                &request(),
+                &observed("selected-window", None),
+                PerceptionPolicy::default(),
+            )
+            .is_ok()
+        );
     }
 
     #[test]
