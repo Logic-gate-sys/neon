@@ -18,7 +18,10 @@ impl PlanningProvider for DemoPlanner {
         request: &TaskRequest,
         observed_context: &ObservedContext,
     ) -> Result<TaskPlan, PlanningError> {
-        assert_eq!(observed_context.targets[0].elements[0].value.as_deref(), Some("Quarterly notes"));
+        assert_eq!(
+            observed_context.targets[0].elements[0].value.as_deref(),
+            Some("Quarterly notes")
+        );
         assert_eq!(observed_context.targets[0].elements[1].value, None);
         Ok(TaskPlan {
             protocol_version: "v1".into(),
