@@ -54,10 +54,7 @@ impl PythonModelManager {
     }
 
     /// Creates a manager with an explicit Python executable and package path.
-    pub fn new(
-        executable: impl Into<OsString>,
-        package_dir: Option<OsString>,
-    ) -> Self {
+    pub fn new(executable: impl Into<OsString>, package_dir: Option<OsString>) -> Self {
         Self {
             executable: executable.into(),
             package_dir: package_dir.map(Into::into),
@@ -66,7 +63,10 @@ impl PythonModelManager {
 
     /// Reads catalogue and install state. This command never downloads weights.
     pub fn list_models(&self) -> Result<ModelCatalogueSnapshot, ModelManagementError> {
-        let output = self.command()?.args(["list", "--json"]).output()
+        let output = self
+            .command()?
+            .args(["list", "--json"])
+            .output()
             .map_err(ModelManagementError::Spawn)?;
         let snapshot = parse_catalogue_output(output)?;
         snapshot
@@ -94,7 +94,11 @@ impl PythonModelManager {
         if model.location != "local" {
             return Err(ModelManagementError::NotLocal(model_id.into()));
         }
-        if !model.artifacts.iter().any(|artifact| artifact.filename == artifact_filename) {
+        if !model
+            .artifacts
+            .iter()
+            .any(|artifact| artifact.filename == artifact_filename)
+        {
             return Err(ModelManagementError::UnknownArtifact {
                 model: model_id.into(),
                 artifact: artifact_filename.into(),
@@ -116,7 +120,10 @@ impl PythonModelManager {
         if !snapshot.models.iter().any(|model| model.id == model_id) {
             return Err(ModelManagementError::UnknownModel(model_id.into()));
         }
-        let output = self.command()?.args(["verify", model_id]).output()
+        let output = self
+            .command()?
+            .args(["verify", model_id])
+            .output()
             .map_err(ModelManagementError::Spawn)?;
         if !output.status.success() {
             return Err(ModelManagementError::CommandFailed(
@@ -132,7 +139,10 @@ impl PythonModelManager {
         if !snapshot.models.iter().any(|model| model.id == model_id) {
             return Err(ModelManagementError::UnknownModel(model_id.into()));
         }
-        let output = self.command()?.args(["unregister", model_id]).output()
+        let output = self
+            .command()?
+            .args(["unregister", model_id])
+            .output()
             .map_err(ModelManagementError::Spawn)?;
         if !output.status.success() {
             return Err(ModelManagementError::CommandFailed(
@@ -158,9 +168,7 @@ impl PythonModelManager {
     }
 }
 
-fn parse_catalogue_output(
-    output: Output,
-) -> Result<ModelCatalogueSnapshot, ModelManagementError> {
+fn parse_catalogue_output(output: Output) -> Result<ModelCatalogueSnapshot, ModelManagementError> {
     if !output.status.success() {
         return Err(ModelManagementError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -178,10 +186,7 @@ mod tests {
 
     #[test]
     fn manager_uses_same_python_configuration_as_planner_bridge() {
-        let manager = PythonModelManager::new(
-            "python-test",
-            Some(OsString::from("C:/neon/ai")),
-        );
+        let manager = PythonModelManager::new("python-test", Some(OsString::from("C:/neon/ai")));
         assert_eq!(manager.executable, OsString::from("python-test"));
         assert_eq!(manager.package_dir, Some(OsString::from("C:/neon/ai")));
     }
