@@ -66,7 +66,8 @@
 - [ ] Curate verified model entries with pinned revisions, licenses, artifact sizes, checksums and ordinary-hardware measurements.
 - [x] Add a local registry for explicitly installed model artifacts, verifying managed-directory containment, exact size and SHA-256 before registration.
 - [x] Expose only installed, integrity-verified models matching the current catalogue revision to capability selection.
-- [ ] Add verified, user-initiated model downloads with progress, cancellation, resume and disk-space checks.
+- [x] Add explicit HTTPS model artifact downloads with progress callbacks, cancellation, resume, disk-space checks, exact size/SHA-256 verification and atomic placement.
+- [ ] Add a user-facing catalogue/download surface with progress, cancellation and explicit install confirmation.
 - [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
 - [ ] Add live platform hardware telemetry and enforce user-configurable resource budgets.
 
