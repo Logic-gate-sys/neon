@@ -131,3 +131,28 @@ sequenceDiagram
     end
     P-->>H: Validated plan or failure
 ```
+
+
+## Catalogue and installation trust boundary
+
+The model catalogue is versioned data, not executable plugin code. The loader
+validates source revisions, declared licenses, runtime requirements, capability
+limits and artifact integrity metadata before a model can be considered for
+installation. Catalogue entries must use immutable source commit identifiers;
+floating branch names such as main are not acceptable for reproducible installs.
+
+\`\`\`mermaid
+flowchart LR
+    Catalogue["Versioned catalogue\nmetadata only"] --> Validate["Schema and policy validation"]
+    Validate --> User["User selects a model"]
+    User --> Download["Explicit HTTPS download"]
+    Download --> Verify["Verify size and SHA-256"]
+    Verify --> Install["Atomic local registration"]
+    Verify -->|Mismatch| Reject["Discard incomplete artifact"]
+    Install --> Router["Hardware-aware model router"]
+    Router --> Runtime["Capability-specific runtime adapter"]
+\`\`\`
+
+The first catalogue loader is implemented, but the checked-in catalogue is
+empty until exact model revisions, artifacts, licenses and device performance
+are verified. Model weights are never downloaded or installed automatically.
