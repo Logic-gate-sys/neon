@@ -204,4 +204,4 @@ def _write_models_json(entries) -> None:
         ],
     }
     json.dump(payload, sys.stdout, ensure_ascii=False, separators=(",", ":"))
-    sys.stdout.write("\\n")
+    sys.stdout.write("\n")
