@@ -47,3 +47,14 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest
+
+  windows:
+    name: Windows desktop adapter
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compile Windows adapter and workspace
+        run: cargo check --workspace --all-targets
