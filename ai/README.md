@@ -182,9 +182,16 @@ supported downloads. The catalogue schema and loader are ready for those
 curated entries.
 
 A catalogue entry is descriptive metadata, not permission to download or run
-anything. A future model manager must require an explicit user action, verify
-the downloaded bytes against the declared size and digest, and register the
-installed model only after verification. No model is installed automatically.
+anything. `ModelDownloadManager` provides an explicit download operation for
+one artifact declared by a selected catalogue model. It streams over HTTPS,
+rejects HTTPS-to-HTTP redirects, supports HTTP range resumption, checks free
+disk space, enforces the declared byte size and SHA-256, and atomically moves a
+verified artifact into the managed model directory. Cancellation retains the
+partial file so a later explicit call can resume it.
+
+Downloading does not register or execute the model. The caller must separately
+call `InstalledModelRegistry.register_verified_artifact` after the download
+succeeds. Neon never downloads or installs models automatically.
 
 
 ## Installed model registry
@@ -209,9 +216,10 @@ leaves files untouched so that deleting metadata cannot unexpectedly destroy
 user data. The registry refuses to replace a registered model with a different
 revision without an explicit removal first.
 
-This is a registry foundation, not yet a complete installer: the explicit
-download flow, cancellation/resume, progress reporting, disk-space checks and
-runtime integration remain separate work.
+The verified download manager and local registry foundations are implemented.
+The remaining installation work is a user-facing catalogue/download surface,
+clear progress and cancellation controls, and connecting successful
+registration to model selection in the Layer Dock.
 
 
 The registry's `available_models(catalogue, capability)` method is the
@@ -254,3 +262,19 @@ Windows bootstrap returns to the Layer Dock after each task and reuses the same
 planner. When the application exits, Rust closes the worker's stdin; the Python
 worker then shuts down its local runtime. This avoids reloading model weights
 for every task while still releasing the model when Neon closes.
+
+
+## Explicit model artifact downloads
+
+`ModelDownloadManager.download_artifact(model, artifact, ...)` is an explicit
+operation; constructing the manager or loading the catalogue performs no
+network requests. It accepts only artifacts declared by the selected model,
+uses HTTPS-only redirects, supports resumable partial downloads, checks the
+available disk reserve, and verifies both the exact size and SHA-256 before
+atomically placing the completed file. A cancelled download retains its
+partial data for a later resume.
+
+After a successful download, the caller separately registers the file with
+`InstalledModelRegistry.register_verified_artifact`. This separation prevents
+a downloaded file from being treated as an installed or runnable model before
+the registry verifies it.
