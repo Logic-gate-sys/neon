@@ -145,11 +145,14 @@ fn validate_request(request: &TaskRequest) -> Result<(), WorkflowError> {
     if request.context.selected_targets.is_empty() {
         return Err(WorkflowError::NoSelectedTarget);
     }
-    if request
+    let selected_ids: HashSet<&str> = request
         .context
         .selected_targets
         .iter()
-        .any(|target| target.target_id.trim().is_empty())
+        .map(|target| target.target_id.as_str())
+        .collect();
+    if selected_ids.len() != request.context.selected_targets.len()
+        || selected_ids.iter().any(|target_id| target_id.trim().is_empty())
     {
         return Err(WorkflowError::InvalidSelectedTarget);
     }
