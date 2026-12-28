@@ -103,7 +103,8 @@ The first distributable MVP is intentionally a narrow, verified desktop control 
 - [ ] Validate installation, model download, inference and one complete approved task on a clean Windows 10/11 machine.
 - [ ] Replace console-only model download progress with native progress, cancellation and completion feedback.
 - [ ] Connect at least one useful Voice capability and one useful Conversation capability before presenting those modes as functional.
-- [ ] Expand beyond focus_window only after each new typed action has an explicit approval representation and independent verification.
+- [x] Add a reversible minimize_window action with explicit approval, selected-target validation and independent IsIconic state verification.
+- [ ] Expand beyond focus/minimize only after each new typed action has an explicit approval representation and independent verification.
 - [ ] Benchmark idle and active CPU/RAM impact on ordinary hardware and finalize the initial model catalogue based on measured results.
 
 A package build passing CI is not equivalent to a user-validated desktop MVP. Do not mark the live-machine acceptance items complete based only on compilation.
