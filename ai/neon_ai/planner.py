@@ -1,0 +1,117 @@
+"""Turns a user's goal and observed desktop context into an actionable plan."""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from .contracts import (
+    PlannedAction,
+    PlanningContext,
+    RiskLevel,
+    TaskPlan,
+)
+from .providers import ModelProvider, ModelProviderError
+
+
+_SYSTEM = """You are Neon's task-planning capability, not a conversational assistant.
+Convert the user's goal and the supplied observed application context into a
+small, concrete, ordered action plan. Do not claim actions have already happened.
+Use only supplied context; distinguish facts from assumptions. Prefer reversible
+steps and preserve user data. Never invent application capabilities or target
+content. If context is insufficient, return a single clarification step that
+explains what is missing. Every state-changing step must require approval.
+Return only a JSON object with this exact shape:
+{"summary":"...", "steps":[{"step_id":"step-1","description":"...",
+"expected_outcome":"...", "risk":"low|moderate|high",
+"requires_approval":true}]}.
+Use 1-8 steps. Each step must have a measurable expected outcome."""
+
+
+class PlanningError(ValueError):
+    """The model could not produce a valid plan."""
+
+
+def _context_payload(context: PlanningContext) -> dict[str, Any]:
+    return {
+        "task_id": context.task_id,
+        "goal": context.goal,
+        "constraints": list(context.constraints),
+        "selected_targets": [
+            {
+                "target_id": target.target_id,
+                "application": target.application,
+                "title": target.title,
+                "content_excerpt": target.content_excerpt,
+            }
+            for target in context.targets
+        ],
+    }
+
+
+def _extract_json(raw: str) -> dict[str, Any]:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", text)
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise PlanningError("The model did not return valid JSON.") from exc
+    if not isinstance(value, dict):
+        raise PlanningError("The model response must be a JSON object.")
+    return value
+
+
+def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
+    """Create a validated, approval-aware plan using the configured model."""
+    if not context.task_id.strip() or not context.goal.strip():
+        raise PlanningError("A task ID and goal are required.")
+    if not context.targets:
+        raise PlanningError("At least one explicitly selected target is required.")
+
+    try:
+        raw = provider.complete(
+            system=_SYSTEM,
+            prompt=json.dumps(_context_payload(context), ensure_ascii=False),
+        )
+    except ModelProviderError:
+        raise
+    except Exception as exc:
+        raise ModelProviderError(f"Planning provider failed: {exc}") from exc
+
+    payload = _extract_json(raw)
+    summary = payload.get("summary")
+    raw_steps = payload.get("steps")
+    if not isinstance(summary, str) or not summary.strip():
+        raise PlanningError("The plan needs a concise summary.")
+    if not isinstance(raw_steps, list) or not 1 <= len(raw_steps) <= 8:
+        raise PlanningError("A plan must contain between one and eight steps.")
+
+    steps: list[PlannedAction] = []
+    seen_ids: set[str] = set()
+    for index, item in enumerate(raw_steps, start=1):
+        if not isinstance(item, dict):
+            raise PlanningError(f"Step {index} must be an object.")
+        step_id = item.get("step_id")
+        description = item.get("description")
+        expected = item.get("expected_outcome")
+        if not all(isinstance(value, str) and value.strip()
+                   for value in (step_id, description, expected)):
+            raise PlanningError(f"Step {index} is missing required text.")
+        if step_id in seen_ids:
+            raise PlanningError(f"Duplicate step ID: {step_id}")
+        seen_ids.add(step_id)
+        try:
+            risk = RiskLevel(item.get("risk", "moderate"))
+        except ValueError as exc:
+            raise PlanningError(f"Step {index} has an invalid risk level.") from exc
+        steps.append(PlannedAction(
+            step_id=step_id,
+            description=description,
+            expected_outcome=expected,
+            risk=risk,
+            # Never allow a model to bypass the approval boundary.
+            requires_approval=True,
+        ))
+
+    return TaskPlan(task_id=context.task_id, summary=summary, steps=tuple(steps))
