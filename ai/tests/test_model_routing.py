@@ -180,3 +180,53 @@ def test_rejects_non_finite_quality_scores():
             estimated_memory_mb=1024,
             quality_score=float("nan"),
         )
+
+
+
+def test_resource_pressure_defers_models_above_one_gib():
+    hardware = HardwareSnapshot(
+        total_memory_mb=16_384,
+        available_memory_mb=10_000,
+        cpu_cores=8,
+        foreground_pressure=True,
+    )
+    model = ModelProfile(
+        model_id="medium-reasoner",
+        capabilities=frozenset({Capability.REASONING}),
+        location=ExecutionLocation.LOCAL,
+        estimated_memory_mb=2_048,
+        quality_score=0.9,
+    )
+
+    decision = ModelRouter(ResourcePolicy(max_memory_mb=4_000)).select(
+        Capability.REASONING,
+        (model,),
+        hardware,
+    )
+
+    assert decision.selected is None
+    assert decision.rejected == (("medium-reasoner", "deferred_under_foreground_pressure"),)
+
+
+def test_small_model_remains_eligible_under_resource_pressure():
+    hardware = HardwareSnapshot(
+        total_memory_mb=16_384,
+        available_memory_mb=10_000,
+        cpu_cores=8,
+        foreground_pressure=True,
+    )
+    model = ModelProfile(
+        model_id="tiny-reasoner",
+        capabilities=frozenset({Capability.REASONING}),
+        location=ExecutionLocation.LOCAL,
+        estimated_memory_mb=1_024,
+        quality_score=0.7,
+    )
+
+    decision = ModelRouter(ResourcePolicy(max_memory_mb=4_000)).select(
+        Capability.REASONING,
+        (model,),
+        hardware,
+    )
+
+    assert decision.selected == model
