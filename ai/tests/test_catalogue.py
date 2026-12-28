@@ -162,3 +162,12 @@ def test_rejects_duplicate_capability_values(tmp_path):
 
     with pytest.raises(CatalogueError, match="must not contain duplicates"):
         load_catalogue(write_catalogue(tmp_path, [entry]))
+
+
+
+def test_rejects_artifact_filename_with_nonportable_characters(tmp_path):
+    entry = model_entry()
+    entry["artifacts"][0]["filename"] = "model:stream.gguf"
+
+    with pytest.raises(CatalogueError, match="unsupported or unsafe"):
+        load_catalogue(write_catalogue(tmp_path, [entry]))
