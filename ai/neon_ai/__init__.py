@@ -1,5 +1,6 @@
 """Neon's modular intelligence capabilities."""
 
+from .catalogue import CatalogueError, CatalogueModel, ModelCatalogue, load_catalogue
 from .capabilities import (
     EmbeddingCapability,
     EmbeddingRequest,
@@ -22,6 +23,10 @@ from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvid
 from .routed_provider import RoutedModelProvider
 
 __all__ = [
+    "CatalogueError",
+    "CatalogueModel",
+    "ModelCatalogue",
+    "load_catalogue",
     "EmbeddingCapability",
     "EmbeddingRequest",
     "EmbeddingResult",
