@@ -43,7 +43,7 @@ flowchart TB
 - **`harness/` — Central coordinator, context, state and orchestration.** Owns task lifecycle and coordinates the other components.
 - **`executor/` — Computer perception, application interaction and verification.** Observes the computer environment, interacts with applications and verifies observable outcomes. Perception is part of the executor, not a separate architectural component.
 - **`surface/` — Native overlay, Layer Dock and interactive visual experiences.** Presents contextual controls, plan previews, progress and generated interactive artifacts.
-- **`ai/` — Intelligence, reasoning, voice, grounding, generation and learning.** Provides replaceable model-backed capabilities without owning task lifecycle or computer interaction.
+- **`ai/` — Intelligence, reasoning, voice, grounding, generation and learning.** Provides replaceable model-backed capabilities without owning task lifecycle or computer interaction. Internal capability contracts, model routing, provider adapters and runtime management remain model-agnostic.
 - **`proto/` — Shared communication contracts.** Defines versioned contracts used by the components to communicate.
 
 ## Control loop
@@ -72,3 +72,27 @@ The harness enforces the approval boundary: execution cannot begin from the appr
 ## Initial implementation strategy
 
 Build one narrow vertical slice before expanding implementation details. The first slice should demonstrate context capture from an explicitly selected target, a visible plan preview, a bounded user-approved action and result verification. The first OS adapter is an implementation choice, not an architectural dependency of the core.
+
+## Model and resource independence
+
+Neon defines capability contracts rather than embedding assumptions about a
+specific model or provider. Reasoning, vision, speech recognition, speech
+generation and embeddings are separate capabilities; each can be supplied by
+different local or hosted implementations.
+
+Model selection belongs inside `ai/`, while the harness consumes stable
+capability results and remains responsible for task state, policy, approvals
+and verification. The platform adapter reports hardware conditions; AI-side
+routing applies the user's resource and execution-location policy before a
+runtime is asked to load a model.
+
+The ordinary-computer requirement is a first-class constraint: local inference
+must be admitted against available memory and configured limits, account for
+foreground pressure and battery policy, and release resources when capabilities
+are idle. Hosted execution is never an implicit escape hatch. A user's explicit
+local-model choice must fail visibly when it cannot run rather than silently
+switching execution location.
+
+The current implementation contains the first provider-neutral routing
+primitives. It does not yet include live telemetry, model downloads, runtime
+lifecycle management or complete local inference integration.
