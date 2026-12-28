@@ -225,3 +225,37 @@ sequenceDiagram
     H->>L: Stop when capability is no longer needed
     L->>P: Terminate process
 \`\`\`
+
+
+## Persistent AI worker lifecycle
+
+The Rust harness owns a persistent Python worker rather than spawning a new
+Python process for each planning request. Requests and responses use bounded
+newline-delimited JSON. The worker constructs the selected provider lazily,
+keeps the local inference process warm across tasks, and releases it when Rust
+closes the worker's stdin. The Windows bootstrap returns to the Layer Dock
+after each workflow and reuses the same planning provider.
+
+```mermaid
+sequenceDiagram
+    participant UI as Layer Dock
+    participant H as Rust Harness
+    participant W as Persistent Python Worker
+    participant R as RoutedModelProvider
+    participant L as Local Runtime
+
+    UI->>H: Start task
+    H->>W: JSON request line
+    W->>R: Plan with current hardware snapshot
+    R->>L: Reuse or load selected local model
+    L-->>R: OpenAI-compatible local endpoint
+    R-->>W: Structured model response
+    W-->>H: JSON TaskPlan line
+    H-->>UI: Preview, approval, execution and verification
+    UI->>H: Start next task
+    H->>W: Next JSON request line
+    W->>R: Reuse routed provider and warm runtime
+    R-->>W: Next plan
+    W-->>H: Next JSON TaskPlan line
+    Note over H,L: On application exit, Rust closes stdin and the worker stops the runtime.
+```
