@@ -1,7 +1,7 @@
 import json
 from io import BytesIO, StringIO, TextIOWrapper
 
-import neon_ai.bridge as bridge
+from neon_ai import bridge
 from neon_ai.bridge import plan_from_payload
 
 
