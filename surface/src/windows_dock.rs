@@ -2,7 +2,7 @@
 
 use crate::{
     SurfaceError,
-    dock::{DockMode, TargetSelection},
+    dock::{DockAction, DockMode, TargetSelection},
 };
 use neon_proto::v1::{AvailableTarget, MAX_TASK_GOAL_CHARS};
 use std::sync::{
@@ -27,6 +27,7 @@ use windows_sys::Win32::{
 const MODE_VOICE: u16 = 4101;
 const MODE_INTERACT: u16 = 4102;
 const MODE_CONVERSATION: u16 = 4103;
+const MODE_MANAGE_MODELS: u16 = 4104;
 const TARGET_LIST_ID: u16 = 4301;
 const TARGET_CONFIRM_ID: u16 = 4302;
 const GOAL_EDIT_ID: u16 = 4303;
@@ -42,7 +43,7 @@ static SELECTED_GOAL: Mutex<Option<String>> = Mutex::new(None);
 pub struct WindowsLayerDock;
 
 impl WindowsLayerDock {
-    pub fn select_mode(&mut self) -> Result<Option<DockMode>, SurfaceError> {
+    pub fn select_mode(&mut self) -> Result<Option<DockAction>, SurfaceError> {
         SELECTED_MODE.store(0, Ordering::Relaxed);
 
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
@@ -78,7 +79,7 @@ impl WindowsLayerDock {
         }
 
         let width = 560;
-        let height = 250;
+        let height = 300;
         let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
         let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
         let x = if screen_width > width {
@@ -151,11 +152,29 @@ impl WindowsLayerDock {
         create_label(
             window,
             instance,
-            "Voice, Interact and Conversation are equal entry modes. Close this window to cancel.",
+            "Voice, Interact and Conversation are equal entry modes.",
             22,
-            184,
+            174,
             510,
-            30,
+            24,
+        );
+        create_label(
+            window,
+            instance,
+            "Manage installed intelligence separately from the three work modes.",
+            22,
+            198,
+            510,
+            22,
+        );
+        create_secondary_button(
+            window,
+            instance,
+            "Manage local models",
+            MODE_MANAGE_MODELS,
+            22,
+            226,
+            510,
         );
 
         unsafe {
@@ -178,9 +197,10 @@ impl WindowsLayerDock {
         }
 
         Ok(match SELECTED_MODE.load(Ordering::Relaxed) {
-            MODE_VOICE => Some(DockMode::Voice),
-            MODE_INTERACT => Some(DockMode::Interact),
-            MODE_CONVERSATION => Some(DockMode::Conversation),
+            MODE_VOICE => Some(DockAction::Mode(DockMode::Voice)),
+            MODE_INTERACT => Some(DockAction::Mode(DockMode::Interact)),
+            MODE_CONVERSATION => Some(DockAction::Mode(DockMode::Conversation)),
+            MODE_MANAGE_MODELS => Some(DockAction::ManageModels),
             _ => None,
         })
     }
@@ -425,6 +445,36 @@ fn create_mode_button(
     }
 }
 
+
+fn create_secondary_button(
+    parent: HWND,
+    instance: HINSTANCE,
+    text: &str,
+    identifier: u16,
+    x: i32,
+    y: i32,
+    width: i32,
+) {
+    let class = to_wide("BUTTON");
+    let label = to_wide(text);
+    unsafe {
+        CreateWindowExW(
+            0,
+            class.as_ptr(),
+            label.as_ptr(),
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
+            x,
+            y,
+            width,
+            34,
+            parent,
+            identifier as usize as HMENU,
+            instance,
+            std::ptr::null(),
+        );
+    }
+}
+
 fn create_goal_edit(parent: HWND, instance: HINSTANCE) -> Result<(), SurfaceError> {
     let class = to_wide("EDIT");
     let default_goal = to_wide("Focus the selected window and bring it to the foreground.");
@@ -568,7 +618,10 @@ unsafe extern "system" fn window_proc(
     match message {
         WM_COMMAND if ((wparam >> 16) & 0xffff) as u32 == BN_CLICKED => {
             let selected = (wparam & 0xffff) as u16;
-            if matches!(selected, MODE_VOICE | MODE_INTERACT | MODE_CONVERSATION) {
+            if matches!(
+                selected,
+                MODE_VOICE | MODE_INTERACT | MODE_CONVERSATION | MODE_MANAGE_MODELS
+            ) {
                 SELECTED_MODE.store(selected, Ordering::Relaxed);
                 unsafe { DestroyWindow(window) };
                 return 0;
