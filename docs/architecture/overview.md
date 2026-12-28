@@ -335,6 +335,48 @@ CPU time. It does not yet calculate sampled CPU utilization or terminate a
 process that exceeds a resource ceiling.
 
 
+## Bounded Windows accessibility perception
+
+Windows UI Automation is an opt-in extension of selected-window perception.
+It starts from the HWND already associated with the user's selected target;
+it never searches the desktop for additional application content. The UIA
+client runs on a worker thread, traverses only the control view, and stops at
+64 elements and four levels. The shared snapshot contains synthetic,
+snapshot-scoped element IDs, parent relationships, control roles, enabled and
+offscreen state, and a small allowlist of control labels. It never requests
+ValuePattern text or document text. Password controls are marked and their
+labels are omitted. Labels are capped at 120 characters and share the
+perception text budget.
+
+The bootstrap requires the user to set `NEON_ENABLE_ACCESSIBILITY=1` before
+launching. It prints a notice when this mode is enabled. The default remains
+metadata-only. Accessible names can still contain private information, so
+the user should enable this only when they intend Neon to inspect the selected
+window's control labels. The harness independently validates target ownership,
+element IDs, parent references, depth, count, label lengths, and password
+redaction before forwarding the snapshot to AI. Accessibility metadata is
+context only; it grants no interaction permission.
+
+```mermaid
+flowchart TD
+    User["User selects one window"] --> OptIn{"Accessibility opt-in enabled?"}
+    OptIn -->|No| Metadata["Observe selected window metadata only"]
+    OptIn -->|Yes| UIA["Windows UI Automation worker"]
+    UIA --> Root["Resolve UIA root from selected HWND"]
+    Root --> Walk["Control-view traversal"]
+    Walk --> Bounds["64 controls · 4 levels · bounded labels"]
+    Bounds --> Redact["Omit password labels and all field values"]
+    Metadata --> Validate["Harness validates selected-target ownership"]
+    Redact --> Validate
+    Validate --> Context["Bounded snapshot passed to AI planner"]
+    Context --> Review["Plan review remains a separate approval boundary"]
+```
+
+The current accessibility surface is observational only. Element IDs are not
+yet executable targets; clicking, typing, scrolling, and file operations remain
+unsupported until each receives a typed command, revalidation, approval, and
+independent verification.
+
 ## Typed desktop action boundary
 
 The executor accepts a deliberately small set of typed operations. A model
