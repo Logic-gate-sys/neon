@@ -4,9 +4,7 @@ use crate::{SurfaceError, dock::DockMode};
 use neon_proto::v1::AvailableTarget;
 use std::sync::atomic::{AtomicU16, AtomicUsize, Ordering};
 use windows_sys::Win32::{
-    Foundation::GetLastError,
-    Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
-    Foundation::{GetLastError, HWND, HINSTANCE, LPARAM},
+    Foundation::{GetLastError, HINSTANCE, HWND, LPARAM},
     Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
@@ -307,7 +305,10 @@ impl WindowsLayerDock {
             470,
             28,
         );
-        create_picker_button(window, instance)?;
+        if let Err(error) = create_picker_button(window, instance) {
+            unsafe { DestroyWindow(window) };
+            return Err(error);
+        }
 
         unsafe { ShowWindow(window, SW_SHOW) };
         let mut message = unsafe { std::mem::zeroed() };
@@ -329,7 +330,6 @@ impl WindowsLayerDock {
         let selected = SELECTED_TARGET_INDEX.load(Ordering::Relaxed);
         Ok((selected > 0).then_some(selected - 1))
     }
-
 }
 
 fn create_label(
@@ -388,10 +388,7 @@ fn create_mode_button(
     }
 }
 
-fn create_picker_button(
-    parent: HWND,
-    instance: HINSTANCE,
-) -> Result<(), SurfaceError> {
+fn create_picker_button(parent: HWND, instance: HINSTANCE) -> Result<(), SurfaceError> {
     let class = to_wide("BUTTON");
     let label = to_wide("Use selected window");
     let button = unsafe {
