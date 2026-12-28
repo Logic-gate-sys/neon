@@ -3,8 +3,9 @@
 The first vertical slice connects the five component boundaries and proves the
 request-to-verification control flow. It now includes a real Windows discovery
 and focus adapter plus a process bridge from the Rust harness to the Python AI
-planner. The approval surface remains an interface backed by deterministic
-adapters; a native desktop experience is still outstanding.
+planner. The surface now includes a bounded plan-review renderer and a bootstrap
+Windows-native approval dialog. The full Layer Dock and native desktop shell
+are still outstanding.
 
 ## Flow
 
@@ -29,6 +30,8 @@ adapters; a native desktop experience is still outstanding.
 - A Python AI planner using a replaceable model-provider interface and an OpenAI-compatible endpoint adapter.
 - A JSON process bridge and Rust `PythonPlanningProvider` that translate shared request/observation data into a protocol-v1 task plan.
 - Typed command validation: the planner can currently propose only `focus_window`, and that command must reference a user-selected target.
+- A bounded plan-review renderer that limits model-provided text before display.
+- A Windows-native approval dialog with the No button selected by default; closing it rejects the plan.
 - Explicit approval and task/plan-revision validation in the harness.
 - Deterministic integration tests using in-memory adapters for approved and rejected workflows.
 
@@ -58,12 +61,13 @@ failure rather than claiming success.
 The Python planner is now wired to the Rust planning-provider boundary, but its
 model call requires a configured compatible endpoint. The planner deliberately
 emits only the currently supported `focus_window` command; it does not yet
-translate general goals into executable app operations. The `ApprovalPresenter`
-is still an interface: there is no native plan preview, Layer Dock, or running
-desktop shell yet. The CI suite validates compilation and deterministic
+translate general goals into executable app operations. The Windows `ApprovalPresenter` currently uses a blocking native message box
+as a bootstrap review surface. It is not the intended Layer Dock: there is no
+system-wide overlay, three-mode dock, contextual panel, or running desktop shell yet. The CI suite validates compilation and deterministic
 workflow behavior, not a live model call or interactive Windows session.
 
-The next product step is a native plan-preview/approval surface that can host
-the connected workflow. Expand interaction only through typed, bounded
+The next product step is replacing the bootstrap message box with the polished
+Layer Dock and contextual plan-review experience that can host the connected
+workflow. Expand interaction only through typed, bounded
 commands with independent verification. Keep platform-specific implementations
 behind adapters within the existing five component boundaries.
