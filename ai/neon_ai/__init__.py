@@ -17,7 +17,14 @@ from .capabilities import (
     VisualObservation,
 )
 from .catalogue import CatalogueError, CatalogueModel, ModelCatalogue, load_catalogue
-from .contracts import ObservedTarget, PlannedAction, PlanningContext, RiskLevel, TaskPlan
+from .contracts import (
+    ObservedAccessibilityElement,
+    ObservedTarget,
+    PlannedAction,
+    PlanningContext,
+    RiskLevel,
+    TaskPlan,
+)
 from .downloader import DownloadCancelled, DownloadError, DownloadResult, ModelDownloadManager
 from .hardware import current_hardware_snapshot
 from .local_provider import LlamaCppPlanningProvider
@@ -53,6 +60,7 @@ __all__ = [
     "ModelManagerError",
     "ModelProvider",
     "ModelProviderError",
+    "ObservedAccessibilityElement",
     "ObservedTarget",
     "OpenAICompatibleProvider",
     "PlannedAction",
