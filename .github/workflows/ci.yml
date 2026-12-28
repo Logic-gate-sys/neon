@@ -58,3 +58,5 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Compile Windows adapter and workspace
         run: cargo check --workspace --all-targets
+      - name: Compile runnable Neon desktop bootstrap
+        run: cargo check -p neon-harness --features windows-desktop --bin neon
