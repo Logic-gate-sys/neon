@@ -10,7 +10,7 @@ use neon_executor::{
 };
 use neon_proto::v1::{
     ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy, PerceptionSnapshot,
-    TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
+    TaskContext, TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
