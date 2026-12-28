@@ -55,7 +55,8 @@
 - [ ] Add optional application-specific integration interfaces under `executor/`.
 - [x] Define provider-neutral capability identifiers and model profile contracts under `ai/`.
 - [x] Add hardware-aware model admission and routing primitives with explicit local/hosted policy.
-- [ ] Connect capability routing to the live planner and runtime adapters.
+- [x] Connect reasoning-model routing to the live planner provider boundary with per-request hardware checks and no implicit hosted fallback.
+- [ ] Generalize routing across all capability adapters and connect model runtime lifecycle management.
 - [ ] Add a curated, versioned model catalogue with a maximum of three carefully evaluated entries per capability.
 - [ ] Add verified, user-initiated model downloads and a local model registry.
 - [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
