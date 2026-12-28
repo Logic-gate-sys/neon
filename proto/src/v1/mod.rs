@@ -237,6 +237,55 @@ mod tests {
     }
 
     #[test]
+    fn reasoning_context_redacts_non_public_element_content() {
+        let context = ObservedContext {
+            targets: vec![TargetObservation {
+                target_id: "target-01".into(),
+                application: Some("Example Editor".into()),
+                window_title: Some("Notes".into()),
+                source: ObservationSource::Accessibility,
+                observed_at_unix_ms: 10,
+                elements: vec![
+                    ObservedElement {
+                        element_id: "public".into(),
+                        role: "heading".into(),
+                        label: Some("Document title".into()),
+                        value: Some("Project notes".into()),
+                        sensitivity: ContentSensitivity::Public,
+                        actionable: false,
+                    },
+                    ObservedElement {
+                        element_id: "private".into(),
+                        role: "text_field".into(),
+                        label: Some("Password".into()),
+                        value: Some("not-for-model".into()),
+                        sensitivity: ContentSensitivity::Sensitive,
+                        actionable: true,
+                    },
+                    ObservedElement {
+                        element_id: "unknown".into(),
+                        role: "text".into(),
+                        label: Some("Unclassified".into()),
+                        value: Some("unknown data".into()),
+                        sensitivity: ContentSensitivity::Unknown,
+                        actionable: false,
+                    },
+                ],
+            }],
+            constraints: vec![],
+            observed_at_unix_ms: 10,
+        };
+
+        let reasoning = context.for_reasoning();
+        assert_eq!(reasoning.targets[0].elements[0].value.as_deref(), Some("Project notes"));
+        assert_eq!(reasoning.targets[0].elements[1].label, None);
+        assert_eq!(reasoning.targets[0].elements[1].value, None);
+        assert_eq!(reasoning.targets[0].elements[2].label, None);
+        assert_eq!(reasoning.targets[0].elements[2].value, None);
+        assert_eq!(context.targets[0].elements[1].value.as_deref(), Some("not-for-model"));
+    }
+
+    #[test]
     fn task_request_round_trips_as_json() {
         let request = TaskRequest {
             protocol_version: "v1".into(),
