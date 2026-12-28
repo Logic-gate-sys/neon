@@ -7,7 +7,8 @@ from typing import Any
 
 from .contracts import ObservedTarget, PlanningContext
 from .planner import create_plan
-from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
+from .provider_factory import create_planning_provider_from_env
+from .providers import ModelProvider, ModelProviderError
 
 _MAX_INPUT_BYTES = 1_048_576
 
@@ -54,10 +55,18 @@ def plan_from_payload(
         targets=observed,
         constraints=tuple(constraints),
     )
-    plan = create_plan(
-        planning_context, provider or OpenAICompatibleProvider.from_env()
-    )
-    return plan.to_dict()
+    selected_provider = provider
+    owns_provider = selected_provider is None
+    if selected_provider is None:
+        selected_provider = create_planning_provider_from_env()
+    try:
+        plan = create_plan(planning_context, selected_provider)
+        return plan.to_dict()
+    finally:
+        if owns_provider:
+            shutdown = getattr(selected_provider, "shutdown", None)
+            if callable(shutdown):
+                shutdown()
 
 
 def main() -> int:
@@ -70,7 +79,7 @@ def main() -> int:
         if not isinstance(payload, dict):
             raise TypeError("Input must be a JSON object.")
         result = plan_from_payload(payload)
-    except (ValueError, TypeError, KeyError, IndexError, OSError, ModelProviderError) as exc:
+    except (ValueError, TypeError, KeyError, IndexError, OSError, RuntimeError) as exc:
         print(f"Neon AI planning failed: {exc}", file=sys.stderr)
         return 1
     sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
