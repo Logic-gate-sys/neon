@@ -57,6 +57,7 @@ impl PerceptionAdapter for DemoComputer {
                     observed_at_unix_ms: 10,
                 })
                 .collect(),
+            accessibility_elements: Vec::new(),
             warnings: Vec::new(),
         })
     }
