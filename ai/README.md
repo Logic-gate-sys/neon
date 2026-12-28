@@ -278,3 +278,17 @@ After a successful download, the caller separately registers the file with
 `InstalledModelRegistry.register_verified_artifact`. This separation prevents
 a downloaded file from being treated as an installed or runnable model before
 the registry verifies it.
+
+
+## UI-facing model manager API
+
+`ModelManager` combines the packaged catalogue, local registry and explicit
+download manager for a future native model-management surface. Its
+`list_models(capability)` method is read-only: it reports model metadata,
+registered artifacts, missing artifacts and verification state without
+starting downloads. `download_and_register(model_id, artifact_filename)`
+performs one explicitly requested artifact download and registers it only
+after both the downloader and registry verify the bytes. Multi-artifact models
+remain unavailable to the router until every declared artifact is present and
+verified. `remove_registration` removes metadata only and never deletes model
+files.
