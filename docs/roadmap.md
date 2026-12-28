@@ -59,7 +59,7 @@
 - [x] Connect reasoning-model routing to the live planner provider boundary with per-request hardware checks and no implicit hosted fallback.
 - [x] Wire local-first routed provider construction into the live bridge; hosted inference requires explicit mode and endpoint configuration.
 - [x] Keep the local inference process warm across planning requests and release it when the persistent worker shuts down.
-- [x] Add basic system RAM/CPU telemetry and battery/low-memory signals where supported.
+- [x] Add basic system RAM/CPU telemetry, CPU-load pressure and battery signals where supported.
 - [x] Add an optional local llama.cpp reasoning runtime adapter for verified GGUF installations, loopback-only serving and explicit lifecycle control.
 - [ ] Generalize runtime lifecycle management across capabilities, including live resource telemetry and adaptive load/unload.
 - [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
