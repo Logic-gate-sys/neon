@@ -43,7 +43,7 @@ A compact, always-on-top Windows Layer Dock now presents Voice, Interact and Con
 
 A Windows x64 package is built automatically on pushes to main and attached to tagged GitHub releases. Download the **Neon-windows-x86_64** artifact from the latest successful [Windows package workflow](https://github.com/Logic-gate-sys/neon/actions/workflows/windows-package.yml), extract it, and run `launch-neon.ps1` from PowerShell. Python 3.11+ is required. The bundle includes the Neon executable and AI package; it does not bundle model weights or llama.cpp. See [the Windows quickstart](scripts/WINDOWS-QUICKSTART.md) for local and explicitly hosted model configuration.
 
-The current MVP is deliberately narrow: one verified desktop action (focus a selected window), explicit plan approval, independent verification, and a local model library. Voice, Conversation, accessibility perception and general application interaction are not complete. The package workflow proves build and packaging, not a live model run on every supported computer.
+The current MVP is deliberately narrow: two verified desktop actions (focus or minimize a selected window), explicit plan approval, independent verification, and a local model library. Voice, Conversation, accessibility perception and general application interaction are not complete. The package workflow proves build and packaging, not a live model run on every supported computer.
 
 See [docs/architecture/overview.md](docs/architecture/overview.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
