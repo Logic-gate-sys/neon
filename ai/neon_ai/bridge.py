@@ -16,16 +16,16 @@ def plan_from_payload(\n    payload: dict[str, Any], provider: ModelProvider | N
     request = payload.get("request")
     snapshot = payload.get("observed_context")
     if not isinstance(request, dict) or not isinstance(snapshot, dict):
-        raise ValueError("Input must contain request and observed_context objects.")
+        raise TypeError("Input must contain request and observed_context objects.")
 
     task_id = request.get("task_id")
     goal = request.get("goal")
     context = request.get("context")
     targets = snapshot.get("targets")
     if not isinstance(task_id, str) or not isinstance(goal, str):
-        raise ValueError("Task request is missing task_id or goal.")
+        raise TypeError("Task request is missing task_id or goal.")
     if not isinstance(context, dict) or not isinstance(targets, list):
-        raise ValueError("Task request or perception snapshot has an invalid shape.")
+        raise TypeError("Task request or perception snapshot has an invalid shape.")
 
     observed = tuple(
         ObservedTarget(
@@ -64,7 +64,7 @@ def main() -> int:
     try:
         payload = json.loads(raw)
         if not isinstance(payload, dict):
-            raise ValueError("Input must be a JSON object.")
+            raise TypeError("Input must be a JSON object.")
         result = plan_from_payload(payload)
     except Exception as exc:
         print(f"Neon AI planning failed: {exc}", file=sys.stderr)
