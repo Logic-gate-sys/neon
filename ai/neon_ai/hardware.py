@@ -8,7 +8,6 @@ from pathlib import Path
 
 from .model_routing import HardwareSnapshot
 
-
 _MIB = 1024 * 1024
 
 
