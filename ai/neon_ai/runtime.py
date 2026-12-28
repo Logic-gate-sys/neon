@@ -98,6 +98,9 @@ class LlamaCppRuntime:
             or installed.license_id != model.license_id
             or installed.runtime != model.runtime
             or installed.capabilities != expected_capabilities
+            or not {
+                artifact.filename for artifact in model.artifacts
+            }.issubset({artifact.filename for artifact in installed.artifacts})
             or not self._registry.verify(model.profile.model_id)
         ):
             raise LocalRuntimeError("Installed model is stale or failed integrity verification.")
