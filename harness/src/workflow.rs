@@ -9,10 +9,10 @@ use neon_executor::{
     verification::VerificationAdapter,
 };
 use neon_proto::v1::{
-    ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, MAX_TASK_GOAL_CHARS,
+    ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, MAX_ACCESSIBILITY_DEPTH,
+    MAX_ACCESSIBILITY_ELEMENTS, MAX_ACCESSIBILITY_LABEL_CHARS, MAX_TASK_GOAL_CHARS,
     PerceptionPolicy, PerceptionSnapshot, TaskPlan, TaskRequest, TaskStatus,
-    TaskVerificationSummary, MAX_ACCESSIBILITY_DEPTH, MAX_ACCESSIBILITY_ELEMENTS,
-    MAX_ACCESSIBILITY_LABEL_CHARS,
+    TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::{HashMap, HashSet};
@@ -573,12 +573,7 @@ mod perception_validation_tests {
             include_content: false,
             include_accessibility: true,
         };
-        assert!(validate_snapshot(
-            &request(),
-            &sample_accessibility_snapshot(),
-            policy,
-        )
-        .is_ok());
+        assert!(validate_snapshot(&request(), &sample_accessibility_snapshot(), policy,).is_ok());
     }
 
     #[test]
