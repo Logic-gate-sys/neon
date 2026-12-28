@@ -51,7 +51,7 @@
               "required": ["url", "filename", "size_bytes", "sha256"],
               "properties": {
                 "url": { "type": "string", "format": "uri", "pattern": "^https://" },
-                "filename": { "type": "string", "minLength": 1, "pattern": "^[^/\\\\]+$" },
+                "filename": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,254}$" },
                 "size_bytes": { "type": "integer", "minimum": 1 },
                 "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
               }
