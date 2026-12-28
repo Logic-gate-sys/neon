@@ -3,9 +3,11 @@
 //! The harness owns lifecycle decisions and coordinates perception, AI,
 //! execution and user-facing surfaces through the shared protocol contracts.
 
+pub mod ai_bridge;
 pub mod task;
 pub mod workflow;
 
+pub use ai_bridge::PythonPlanningProvider;
 pub use task::{ApprovalError, CompletionError, TaskLifecycle, TransitionError};
 pub use workflow::{
     PlanningError, PlanningProvider, WorkflowError, WorkflowResult, run_workflow,
