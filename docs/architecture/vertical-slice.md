@@ -34,7 +34,7 @@ flowchart TD
     Select["Native target picker\nSelect window + describe task goal"]
     Observe["Executor observes selected metadata"]
     Plan["AI planner proposes typed focus_window plan"]
-    Review["Native plan review\nNo is the default"]
+    Review["Native plan review\nReject is focused by default"]
     Approved{"Explicitly approved?"}
     Reject(["Reject — no action"])
     Execute["Focus selected window"]
@@ -63,7 +63,7 @@ flowchart TD
 - A bounded plan-review renderer that limits model-provided text before display.
 - A native Windows plan-review window that displays the bounded plan in a read-only scrollable view. Reject is focused by default; closing the window rejects the plan.
 - A compact, always-on-top Windows Layer Dock entry selector with equal-sized Voice, Interact and Conversation choices. Interact enters the connected desktop workflow; Voice and Conversation are selectable but not yet wired to capabilities.
-- A native Interact picker that displays discovered application names and titles, lets the user select one target, and captures a bounded natural-language task goal for planning.
+- A native Interact picker that displays discovered application names and titles, lets the user select one target, and captures a natural-language task goal capped at 512 characters by the shared protocol and harness.
 - Explicit approval and task/plan-revision validation in the harness.
 - Deterministic integration tests using in-memory adapters for approved and rejected workflows.
 
@@ -97,8 +97,8 @@ cargo run -p neon-harness --features windows-desktop --bin neon
 The bootstrap first opens the native Layer Dock. Select Interact to continue;
 Voice and Conversation are visible peer entry modes but currently return an
 explicit not-yet-connected notice. The Interact flow discovers visible windows and opens a native picker where the
-user selects a target and describes the task goal. The selected target and goal
-are passed into the planning context. The current planner accepts goals it can
+user selects a target and describes the task goal. The selected target and goal (maximum 512 characters) are passed into the
+planning context. The current planner accepts goals it can
 map to the supported focus-window operation; unsupported goals are rejected
 rather than converted into arbitrary commands. Neon then shows the native
 plan-review window and verifies the foreground window after approval. Reject is focused by default; closing the review window rejects the
