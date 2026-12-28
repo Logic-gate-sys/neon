@@ -3,9 +3,10 @@
 The first vertical slice connects the five component boundaries and proves the
 request-to-verification control flow. It now includes a real Windows discovery
 and focus adapter plus a process bridge from the Rust harness to the Python AI
-planner. The surface now includes a bounded plan-review renderer and a bootstrap
-Windows-native approval dialog. The full Layer Dock and native desktop shell
-are still outstanding.
+planner. The surface now includes a bounded plan-review renderer, a native
+Windows plan-review window with explicit Approve and Reject controls, and a
+compact always-on-top Layer Dock entry selector. The persistent, contextual
+Layer Dock and native desktop shell are still outstanding.
 
 ## Flow
 
@@ -96,8 +97,9 @@ The bootstrap first opens the native Layer Dock. Select Interact to continue;
 Voice and Conversation are visible peer entry modes but currently return an
 explicit not-yet-connected notice. The Interact flow lists visible windows,
 asks the user to select one, requests a plan for focusing that window, shows
-the native approval dialog, and verifies the foreground window after approval. The dialog defaults to No; closing it
-rejects the plan. This is a deliberately narrow end-to-end demonstration, not
+the native plan-review window, and verifies the foreground window after
+approval. Reject is focused by default; closing the review window rejects the
+plan. This is a deliberately narrow end-to-end demonstration, not
 the finished Neon interaction model.
 
 ## Deliberate limitations
@@ -111,8 +113,8 @@ failure rather than claiming success.
 The Python planner is now wired to the Rust planning-provider boundary, but its
 model call requires a configured compatible endpoint. The planner deliberately
 emits only the currently supported `focus_window` command; it does not yet
-translate general goals into executable app operations. The Windows `ApprovalPresenter` still uses a blocking native message box as a
-bootstrap review surface. The Layer Dock is currently a compact mode selector,
+translate general goals into executable app operations. The Windows `ApprovalPresenter` now uses a dedicated native plan-review
+window with a read-only scrollable plan and explicit Approve and Reject controls. The Layer Dock is currently a compact mode selector,
 not a persistent system-wide overlay; it does not yet host contextual task
 cards, live progress, direct manipulation, or the plan review itself. The CI suite validates compilation and deterministic
 workflow behavior, not a live model call or interactive Windows session.
