@@ -57,7 +57,10 @@ mod tests {
 
     #[test]
     fn model_management_is_a_secondary_dock_action() {
-        assert_ne!(DockAction::ManageModels, DockAction::Mode(DockMode::Interact));
+        assert_ne!(
+            DockAction::ManageModels,
+            DockAction::Mode(DockMode::Interact)
+        );
     }
 
     #[test]
