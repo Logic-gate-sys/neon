@@ -1,5 +1,7 @@
 import json
+from io import BytesIO, StringIO, TextIOWrapper
 
+import neon_ai.bridge as bridge
 from neon_ai.bridge import plan_from_payload
 
 
@@ -62,3 +64,52 @@ def test_bridge_maps_rust_request_and_observation_to_protocol_plan():
         "kind": "focus_window",
         "target_id": "window-1",
     }
+
+
+
+def test_persistent_worker_reuses_provider_and_shuts_it_down_on_eof(monkeypatch):
+    class PersistentProvider(FakeProvider):
+        def __init__(self):
+            self.calls = 0
+            self.shutdown_calls = 0
+
+        def complete(self, *, system: str, prompt: str) -> str:
+            self.calls += 1
+            return super().complete(system=system, prompt=prompt)
+
+        def shutdown(self):
+            self.shutdown_calls += 1
+
+    payload = {
+        "request": {
+            "task_id": "task-01",
+            "goal": "Focus the selected window",
+            "context": {
+                "selected_targets": [{"target_id": "window-1"}],
+                "constraints": [],
+            },
+        },
+        "observed_context": {
+            "targets": [{
+                "target_id": "window-1",
+                "application": "editor.exe",
+                "title": "Draft",
+                "content_excerpt": None,
+            }],
+        },
+    }
+    line = json.dumps(payload).encode("utf-8") + b"\\n"
+    provider = PersistentProvider()
+    stdout = TextIOWrapper(BytesIO(), encoding="utf-8")
+    monkeypatch.setattr(bridge.sys, "stdin", TextIOWrapper(BytesIO(line + line)))
+    monkeypatch.setattr(bridge.sys, "stdout", stdout)
+    monkeypatch.setattr(bridge.sys, "stderr", StringIO())
+    monkeypatch.setattr(bridge, "create_planning_provider_from_env", lambda: provider)
+
+    assert bridge.main() == 0
+
+    output = stdout.buffer.getvalue().decode("utf-8").splitlines()
+    assert len(output) == 2
+    assert all(json.loads(item)["task_id"] == "task-01" for item in output)
+    assert provider.calls == 2
+    assert provider.shutdown_calls == 1
