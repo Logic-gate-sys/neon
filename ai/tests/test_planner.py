@@ -35,7 +35,8 @@ def context() -> PlanningContext:
 
 
 def test_extracts_json_from_a_markdown_fence():
-    payload = _extract_json('"""' + '{"summary":"Ready","steps":[]}' + '"""')
+    fence = chr(96) * 3
+    payload = _extract_json(f'{fence}json\n{{"summary":"Ready","steps":[]}}\n{fence}')
     assert payload["summary"] == "Ready"
 
 
