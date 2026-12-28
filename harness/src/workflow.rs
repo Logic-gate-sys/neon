@@ -11,7 +11,8 @@ use neon_executor::{
 use neon_proto::v1::{
     ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, MAX_TASK_GOAL_CHARS,
     PerceptionPolicy, PerceptionSnapshot, TaskPlan, TaskRequest, TaskStatus,
-    TaskVerificationSummary,
+    TaskVerificationSummary, MAX_ACCESSIBILITY_DEPTH, MAX_ACCESSIBILITY_ELEMENTS,
+    MAX_ACCESSIBILITY_LABEL_CHARS,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
@@ -216,6 +217,56 @@ fn validate_snapshot(
             }
         }
     }
+
+    if !policy.include_accessibility
+        && !snapshot.accessibility_elements.is_empty()
+        || snapshot.accessibility_elements.len() > MAX_ACCESSIBILITY_ELEMENTS
+    {
+        return Err(WorkflowError::PerceptionLimitExceeded);
+    }
+
+    let mut element_ids = HashSet::with_capacity(snapshot.accessibility_elements.len());
+    let mut label_bytes = 0_usize;
+    for element in &snapshot.accessibility_elements {
+        if !selected_ids.contains(element.target_id.as_str())
+            || element.element_id.trim().is_empty()
+            || element.role.trim().is_empty()
+            || element.role.chars().count() > 64
+            || element.depth == 0
+            || element.depth > MAX_ACCESSIBILITY_DEPTH
+            || !element_ids.insert((element.target_id.as_str(), element.element_id.as_str()))
+        {
+            return Err(WorkflowError::UnexpectedObservedTarget);
+        }
+        if element.is_password && element.label.is_some() {
+            return Err(WorkflowError::PerceptionLimitExceeded);
+        }
+        if let Some(label) = &element.label {
+            if label.chars().count() > MAX_ACCESSIBILITY_LABEL_CHARS {
+                return Err(WorkflowError::PerceptionLimitExceeded);
+            }
+            label_bytes = label_bytes.saturating_add(label.len());
+        }
+    }
+    if label_bytes > policy.max_excerpt_bytes {
+        return Err(WorkflowError::PerceptionLimitExceeded);
+    }
+    for element in &snapshot.accessibility_elements {
+        match &element.parent_element_id {
+            Some(parent_id)
+                if !element_ids.contains(&(element.target_id.as_str(), parent_id.as_str())) =>
+            {
+                return Err(WorkflowError::UnexpectedObservedTarget);
+            }
+            None if element.depth != 1 => {
+                return Err(WorkflowError::UnexpectedObservedTarget);
+            }
+            Some(_) if element.depth == 1 => {
+                return Err(WorkflowError::UnexpectedObservedTarget);
+            }
+            _ => {}
+        }
+    }
     Ok(())
 }
 
@@ -336,6 +387,7 @@ mod perception_validation_tests {
                 content_excerpt: content_excerpt.map(str::to_owned),
                 observed_at_unix_ms: 2,
             }],
+            accessibility_elements: Vec::new(),
             warnings: Vec::new(),
         }
     }
@@ -450,6 +502,7 @@ mod perception_validation_tests {
             max_targets: 1,
             max_excerpt_bytes: 32,
             include_content: true,
+            include_accessibility: false,
         };
         assert!(
             validate_snapshot(
