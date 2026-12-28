@@ -1,19 +1,26 @@
 //! Minimal native Windows Layer Dock entry surface.
 
-use crate::{SurfaceError, dock::{DockMode, TargetSelection}};
+use crate::{
+    SurfaceError,
+    dock::{DockMode, TargetSelection},
+};
 use neon_proto::v1::AvailableTarget;
-use std::sync::{Mutex, atomic::{AtomicU16, AtomicUsize, Ordering}};
+use std::sync::{
+    Mutex,
+    atomic::{AtomicU16, AtomicUsize, Ordering},
+};
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM},
     Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
-        DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics, GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING,
-        LB_GETCURSEL, LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SM_CXSCREEN,
-        SM_CYSCREEN, SW_SHOW, SendMessageW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
-        WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED,
-        WS_SYSMENU, WS_VISIBLE, WS_VSCROLL,
+        DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
+        GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
+        LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SM_CXSCREEN, SM_CYSCREEN, SW_SHOW,
+        SendMessageW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_BORDER,
+        WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_SYSMENU,
+        WS_VISIBLE, WS_VSCROLL,
     },
 };
 
@@ -188,7 +195,9 @@ impl WindowsLayerDock {
             return Ok(None);
         }
         SELECTED_TARGET_INDEX.store(0, Ordering::Relaxed);
-        *SELECTED_GOAL.lock().unwrap_or_else(|error| error.into_inner()) = None;
+        *SELECTED_GOAL
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = None;
 
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
         if instance.is_null() {
@@ -426,7 +435,9 @@ fn create_goal_edit(parent: HWND, instance: HINSTANCE) -> Result<(), SurfaceErro
         )
     };
     if edit.is_null() {
-        Err(SurfaceError::new("Could not create the Interact task-goal input"))
+        Err(SurfaceError::new(
+            "Could not create the Interact task-goal input",
+        ))
     } else {
         Ok(())
     }
@@ -524,7 +535,9 @@ unsafe extern "system" fn target_picker_proc(
             }
 
             SELECTED_TARGET_INDEX.store(selected as usize + 1, Ordering::Relaxed);
-            *SELECTED_GOAL.lock().unwrap_or_else(|error| error.into_inner()) = Some(goal);
+            *SELECTED_GOAL
+                .lock()
+                .unwrap_or_else(|error| error.into_inner()) = Some(goal);
             unsafe { DestroyWindow(window) };
             0
         }
