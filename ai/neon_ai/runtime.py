@@ -21,8 +21,8 @@ from urllib.request import urlopen
 
 from .catalogue import CatalogueModel
 from .model_routing import Capability, ExecutionLocation
-from .registry import InstalledModelRegistry
 from .process_metrics import ProcessResourceUsage, measure_process
+from .registry import InstalledModelRegistry
 
 
 class LocalRuntimeError(RuntimeError):
