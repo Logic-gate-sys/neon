@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from .catalogue import CatalogueError, load_catalogue
-from .downloader import DownloadCancelled, DownloadError, ModelDownloadManager
+from .downloader import DownloadError, ModelDownloadManager
 from .model_manager import ModelManager, ModelManagerError
 from .model_routing import Capability
 from .registry import InstalledModelRegistry, RegistryError
