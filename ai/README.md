@@ -48,8 +48,9 @@ running directly from a source checkout without installing the package, set
 
 The planner currently understands one executable desktop command:
 `focus_window`. It may emit that command only for a target present in the
-explicitly selected observation. Other goals may produce descriptive plans,
-but those plans are not executable by the current Windows adapter. The model
+explicitly selected observation. Plans without a supported executable command
+are rejected before they reach the approval surface; Neon does not ask users to
+approve actions it cannot perform. The model
 cannot supply arbitrary shell commands, scripts, keyboard sequences or
 untyped operations. Every generated action is marked as requiring approval;
 the Rust harness remains responsible for lifecycle, approval, execution and
