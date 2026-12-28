@@ -177,3 +177,20 @@ flowchart TD
     Record --> VerifyLater["Re-verify before runtime load"]
     VerifyLater --> Runtime["Future runtime adapter"]
 \`\`\`
+
+
+The catalogue, local registry and router now have a clear admission boundary:
+catalogue entries describe candidates; the local registry reports only exact,
+integrity-verified installations; the router then evaluates resource and
+execution policy. An uninstalled catalogue entry is never mistaken for a
+runnable local model.
+
+\`\`\`mermaid
+flowchart LR
+    Catalogue["Catalogue candidates"] --> Registry["Local installed registry"]
+    Registry --> Integrity{"Revision and files verified?"}
+    Integrity -->|No| Exclude["Exclude from local candidates"]
+    Integrity -->|Yes| Capability["Capability filter"]
+    Capability --> Router["Hardware and privacy policy router"]
+    Router --> Runtime["Selected runtime adapter"]
+\`\`\`
