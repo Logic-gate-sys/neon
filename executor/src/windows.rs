@@ -170,6 +170,7 @@ fn observe_accessibility(
 
         let mut elements = Vec::new();
         let mut warnings = Vec::new();
+        let mut element_limit_reached = false;
         let mut label_bytes_remaining = max_label_bytes;
         let mut pending = VecDeque::new();
 
@@ -179,13 +180,13 @@ fn observe_accessibility(
 
         while let Some((element, parent_element_id, depth)) = pending.pop_front() {
             if elements.len() >= MAX_ACCESSIBILITY_ELEMENTS {
-                warnings.push(format!(
-                    "Accessibility structure was capped at {MAX_ACCESSIBILITY_ELEMENTS} controls."
-                ));
+                element_limit_reached = true;
                 break;
             }
 
-            let is_password = element.is_password().unwrap_or(false);
+            // Fail closed when the provider cannot tell us whether a control is
+            // password-protected: never read its accessible name in that case.
+            let is_password = element.is_password().unwrap_or(true);
             let role = element
                 .get_localized_control_type()
                 .unwrap_or_else(|_| "control".to_owned());
@@ -231,6 +232,7 @@ fn observe_accessibility(
                     let mut sibling = first_child;
                     loop {
                         if elements.len() + pending.len() >= MAX_ACCESSIBILITY_ELEMENTS {
+                            element_limit_reached = true;
                             break;
                         }
                         pending.push_back((sibling.clone(), Some(element_id.clone()), depth + 1));
@@ -243,6 +245,11 @@ fn observe_accessibility(
             }
         }
 
+        if element_limit_reached {
+            warnings.push(format!(
+                "Accessibility structure was capped at {MAX_ACCESSIBILITY_ELEMENTS} controls."
+            ));
+        }
         if label_bytes_remaining == 0 {
             warnings.push("Accessibility labels reached the configured text budget.".to_owned());
         }
