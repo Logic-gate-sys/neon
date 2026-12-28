@@ -10,14 +10,17 @@ use crate::{
 };
 use neon_proto::v1::{
     ActionCommand, ActionOutcome, AvailableTarget, ObservedTarget, PerceptionPolicy,
-    PerceptionSnapshot, TaskContext, TaskId, TaskPlan, TaskVerificationSummary,
+    ObservedElement, PerceptionSnapshot, TaskContext, TaskId, TaskPlan,
+    TaskVerificationSummary, MAX_ACCESSIBILITY_DEPTH, MAX_ACCESSIBILITY_ELEMENTS,
+    MAX_ACCESSIBILITY_LABEL_CHARS,
 };
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     ffi::OsString,
     os::windows::ffi::OsStringExt,
     time::{SystemTime, UNIX_EPOCH},
 };
+use uiautomation::{UIAutomation, types::Handle};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, LPARAM},
     System::Threading::{
@@ -149,6 +152,140 @@ impl TargetDiscoveryAdapter for WindowsDesktopAdapter {
     }
 }
 
+/// UI Automation is isolated on a worker thread because Windows requires
+/// clients to keep UIA calls off threads that own their own UI.
+fn observe_accessibility(
+    hwnd: isize,
+    target_id: String,
+    max_label_bytes: usize,
+) -> Result<(Vec<ObservedElement>, Vec<String>), String> {
+    std::thread::spawn(move || {
+        let automation = UIAutomation::new().map_err(|error| error.to_string())?;
+        let root = automation
+            .element_from_handle(Handle::from(hwnd))
+            .map_err(|error| error.to_string())?;
+        let walker = automation
+            .get_control_view_walker()
+            .map_err(|error| error.to_string())?;
+
+        let mut elements = Vec::new();
+        let mut warnings = Vec::new();
+        let mut label_bytes_remaining = max_label_bytes;
+        let mut pending = VecDeque::new();
+
+        if let Ok(first) = walker.get_first_child(&root) {
+            pending.push_back((first, None::<String>, 1_u8));
+        }
+
+        while let Some((element, parent_element_id, depth)) = pending.pop_front() {
+            if elements.len() >= MAX_ACCESSIBILITY_ELEMENTS {
+                warnings.push(format!(
+                    "Accessibility structure was capped at {MAX_ACCESSIBILITY_ELEMENTS} controls."
+                ));
+                break;
+            }
+
+            let is_password = element.is_password().unwrap_or(false);
+            let role = element
+                .get_localized_control_type()
+                .unwrap_or_else(|_| "control".to_owned());
+            let role = truncate_chars(&role, 64);
+            let label = if !is_password && is_safe_label_role(&role) {
+                element.get_name().ok().and_then(|name| {
+                    let name = name.trim();
+                    if name.is_empty() || label_bytes_remaining == 0 {
+                        return None;
+                    }
+                    let bounded = truncate_utf8_bytes(
+                        &truncate_chars(name, MAX_ACCESSIBILITY_LABEL_CHARS),
+                        label_bytes_remaining,
+                    );
+                    if bounded.is_empty() {
+                        return None;
+                    }
+                    label_bytes_remaining =
+                        label_bytes_remaining.saturating_sub(bounded.len());
+                    Some(bounded)
+                })
+            } else {
+                None
+            };
+
+            let element_id = format!("uia-{}", elements.len() + 1);
+            elements.push(ObservedElement {
+                target_id: target_id.clone(),
+                element_id: element_id.clone(),
+                parent_element_id,
+                role,
+                label,
+                is_password,
+                depth,
+                is_enabled: element.is_enabled().ok(),
+                is_offscreen: element.is_offscreen().ok(),
+            });
+
+            if depth < MAX_ACCESSIBILITY_DEPTH
+                && elements.len() + pending.len() < MAX_ACCESSIBILITY_ELEMENTS
+                && let Ok(first_child) = walker.get_first_child(&element)
+            {
+                let mut sibling = first_child;
+                loop {
+                    if elements.len() + pending.len() >= MAX_ACCESSIBILITY_ELEMENTS {
+                        break;
+                    }
+                    pending.push_back((sibling.clone(), Some(element_id.clone()), depth + 1));
+                    match walker.get_next_sibling(&sibling) {
+                        Ok(next) => sibling = next,
+                        Err(_) => break,
+                    }
+                }
+            }
+        }
+
+        if label_bytes_remaining == 0 {
+            warnings.push("Accessibility labels reached the configured text budget.".to_owned());
+        }
+        Ok((elements, warnings))
+    })
+    .join()
+    .map_err(|_| "Windows UI Automation worker stopped unexpectedly".to_owned())?
+}
+
+fn is_safe_label_role(role: &str) -> bool {
+    let role = role.to_ascii_lowercase();
+    [
+        "button",
+        "check box",
+        "radio button",
+        "tab item",
+        "menu item",
+        "list item",
+        "tree item",
+        "hyperlink",
+        "combo box",
+        "tab",
+        "menu",
+        "toolbar",
+    ]
+    .iter()
+    .any(|safe_role| role.contains(safe_role))
+}
+
+fn truncate_chars(value: &str, max_chars: usize) -> String {
+    value.chars().take(max_chars).collect()
+}
+
+fn truncate_utf8_bytes(value: &str, max_bytes: usize) -> String {
+    if value.len() <= max_bytes {
+        return value.to_owned();
+    }
+    let mut end = max_bytes;
+    while !value.is_char_boundary(end) {
+        end -= 1;
+    }
+    value[..end].to_owned()
+}
+
 impl PerceptionAdapter for WindowsDesktopAdapter {
     fn observe(
         &mut self,
@@ -187,6 +324,26 @@ impl PerceptionAdapter for WindowsDesktopAdapter {
                     .unwrap_or_default()
                     .as_millis() as u64,
             });
+
+            if policy.include_accessibility {
+                let used_label_bytes = snapshot
+                    .accessibility_elements
+                    .iter()
+                    .filter_map(|element| element.label.as_ref())
+                    .map(String::len)
+                    .sum::<usize>();
+                let remaining = policy.max_excerpt_bytes.saturating_sub(used_label_bytes);
+                match observe_accessibility(hwnd as isize, target.target_id.clone(), remaining) {
+                    Ok((mut elements, mut warnings)) => {
+                        snapshot.accessibility_elements.append(&mut elements);
+                        snapshot.warnings.append(&mut warnings);
+                    }
+                    Err(error) => snapshot.warnings.push(format!(
+                        "Could not inspect accessibility structure for '{}': {error}",
+                        target.target_id
+                    )),
+                }
+            }
         }
 
         if policy.include_content {
@@ -225,6 +382,7 @@ mod tests {
                     max_targets: 0,
                     max_excerpt_bytes: 0,
                     include_content: false,
+                    include_accessibility: false,
                 },
             )
             .unwrap();
