@@ -64,12 +64,37 @@ pub struct ObservedTarget {
     pub observed_at_unix_ms: u64,
 }
 
+/// A bounded, non-interactive element description from an explicitly selected window.
+///
+/// Labels are limited to safe control types; password controls never expose labels.
+/// Element identifiers are synthetic and valid only within one perception snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedElement {
+    pub target_id: String,
+    pub element_id: String,
+    pub parent_element_id: Option<String>,
+    pub role: String,
+    pub label: Option<String>,
+    pub depth: u8,
+    pub is_enabled: Option<bool>,
+    pub is_offscreen: Option<bool>,
+}
+
+/// Hard upper bounds for one accessibility observation.
+pub const MAX_ACCESSIBILITY_ELEMENTS: usize = 64;
+pub const MAX_ACCESSIBILITY_DEPTH: u8 = 4;
+pub const MAX_ACCESSIBILITY_LABEL_CHARS: usize = 120;
+
 /// Explicit limits applied to one perception pass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PerceptionPolicy {
     pub max_targets: usize,
     pub max_excerpt_bytes: usize,
     pub include_content: bool,
+    /// Enables bounded UI Automation structure and safe control labels.
+    /// Disabled by default because accessible names can contain private data.
+    #[serde(default)]
+    pub include_accessibility: bool,
 }
 
 impl Default for PerceptionPolicy {
@@ -78,6 +103,7 @@ impl Default for PerceptionPolicy {
             max_targets: 4,
             max_excerpt_bytes: 4_096,
             include_content: false,
+            include_accessibility: false,
         }
     }
 }
@@ -86,6 +112,8 @@ impl Default for PerceptionPolicy {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PerceptionSnapshot {
     pub targets: Vec<ObservedTarget>,
+    #[serde(default)]
+    pub accessibility_elements: Vec<ObservedElement>,
     pub warnings: Vec<String>,
 }
 
