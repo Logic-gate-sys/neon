@@ -9,8 +9,8 @@ use neon_executor::{
     verification::VerificationAdapter,
 };
 use neon_proto::v1::{
-    ActionOutcome, ApprovalDecision, ApprovalResponse, TaskContext, TaskPlan, TaskRequest,
-    TaskStatus, TaskVerificationSummary,
+    ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy, PerceptionSnapshot,
+    TaskContext, TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
@@ -21,7 +21,7 @@ pub trait PlanningProvider {
     fn create_plan(
         &mut self,
         request: &TaskRequest,
-        observed_context: &TaskContext,
+        observed_context: &PerceptionSnapshot,
     ) -> Result<TaskPlan, PlanningError>;
 }
 
@@ -71,7 +71,9 @@ where
     validate_request(request)?;
 
     let mut lifecycle = TaskLifecycle::new(request.task_id.clone());
-    let observed_context = computer.observe(&request.context)?;
+    let perception_policy = PerceptionPolicy::default();
+    let observed_context = computer.observe(&request.context, perception_policy)?;
+    validate_snapshot(request, &observed_context, perception_policy)?;
     let plan = planner.create_plan(request, &observed_context)?;
     validate_plan(request, &plan)?;
 
@@ -154,6 +156,41 @@ fn validate_request(request: &TaskRequest) -> Result<(), WorkflowError> {
     Ok(())
 }
 
+fn validate_snapshot(
+    request: &TaskRequest,
+    snapshot: &PerceptionSnapshot,
+    policy: PerceptionPolicy,
+) -> Result<(), WorkflowError> {
+    if snapshot.targets.is_empty() {
+        return Err(WorkflowError::NoObservedTarget);
+    }
+    if snapshot.targets.len() > policy.max_targets {
+        return Err(WorkflowError::PerceptionLimitExceeded);
+    }
+
+    let selected_ids: HashSet<&str> = request
+        .context
+        .selected_targets
+        .iter()
+        .map(|target| target.target_id.as_str())
+        .collect();
+    let mut observed_ids = HashSet::with_capacity(snapshot.targets.len());
+
+    for target in &snapshot.targets {
+        if !selected_ids.contains(target.target_id.as_str())
+            || !observed_ids.insert(target.target_id.as_str())
+        {
+            return Err(WorkflowError::UnexpectedObservedTarget);
+        }
+        if let Some(excerpt) = &target.content_excerpt {
+            if !policy.include_content || excerpt.len() > policy.max_excerpt_bytes {
+                return Err(WorkflowError::PerceptionLimitExceeded);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn validate_plan(request: &TaskRequest, plan: &TaskPlan) -> Result<(), WorkflowError> {
     if plan.protocol_version != "v1" {
         return Err(WorkflowError::UnsupportedProtocol(
@@ -190,6 +227,12 @@ pub enum WorkflowError {
     NoSelectedTarget,
     #[error("selected target identifier cannot be empty")]
     InvalidSelectedTarget,
+    #[error("perception did not return an observation for a selected target")]
+    NoObservedTarget,
+    #[error("perception returned an unselected or duplicate target")]
+    UnexpectedObservedTarget,
+    #[error("perception output exceeded the requested collection policy")]
+    PerceptionLimitExceeded,
     #[error("AI plan belongs to a different task")]
     PlanTaskMismatch,
     #[error("AI returned an invalid or empty plan")]
