@@ -11,6 +11,7 @@ use neon_executor::{
 use neon_proto::v1::{
     ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy,
     PerceptionSnapshot, TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
+    MAX_TASK_GOAL_CHARS,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
@@ -166,6 +167,9 @@ fn validate_request(request: &TaskRequest) -> Result<(), WorkflowError> {
     if request.goal.trim().is_empty() {
         return Err(WorkflowError::EmptyGoal);
     }
+    if request.goal.chars().count() > MAX_TASK_GOAL_CHARS {
+        return Err(WorkflowError::GoalTooLong);
+    }
     if request.context.selected_targets.is_empty() {
         return Err(WorkflowError::NoSelectedTarget);
     }
@@ -260,6 +264,8 @@ pub enum WorkflowError {
     UnsupportedProtocol(String),
     #[error("task goal cannot be empty")]
     EmptyGoal,
+    #[error("task goal exceeds the {MAX_TASK_GOAL_CHARS}-character limit")]
+    GoalTooLong,
     #[error("a user-selected target is required")]
     NoSelectedTarget,
     #[error("selected target identifier cannot be empty")]
@@ -357,6 +363,17 @@ mod perception_validation_tests {
 
         plan.steps[0].requires_approval = true;
         assert!(validate_plan(&request(), &plan).is_ok());
+    }
+
+    #[test]
+    fn rejects_task_goals_over_the_protocol_limit() {
+        let mut task = request();
+        task.goal = "x".repeat(MAX_TASK_GOAL_CHARS + 1);
+
+        assert!(matches!(
+            validate_request(&task),
+            Err(WorkflowError::GoalTooLong)
+        ));
     }
 
     #[test]
