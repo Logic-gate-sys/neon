@@ -39,7 +39,6 @@ impl PerceptionAdapter for FakeDesktop {
         Ok(PerceptionSnapshot {
             targets,
             accessibility_elements: Vec::new(),
-            accessibility_elements: Vec::new(),
             warnings: Vec::new(),
         })
     }
