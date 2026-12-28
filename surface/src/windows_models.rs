@@ -1,10 +1,7 @@
 //! Native Windows model catalogue selection surface.
 
 use crate::{ModelArtifactSelection, ModelCatalogueEntry, ModelCatalogueSnapshot, SurfaceError};
-use std::sync::{
-    Mutex,
-    atomic::{AtomicUsize, Ordering},
-};
+use std::sync::Mutex;
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM},
     Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
@@ -20,7 +17,6 @@ use windows_sys::Win32::{
 
 const MODEL_LIST_ID: u16 = 4501;
 const MODEL_DOWNLOAD_ID: u16 = 4502;
-static SELECTED_MODEL_INDEX: AtomicUsize = AtomicUsize::new(usize::MAX);
 static MODEL_ENTRIES: Mutex<Option<Vec<ModelCatalogueEntry>>> = Mutex::new(None);
 static SELECTED_ARTIFACT: Mutex<Option<ModelArtifactSelection>> = Mutex::new(None);
 
@@ -37,7 +33,6 @@ impl WindowsModelManager {
         snapshot
             .validate()
             .map_err(|error| SurfaceError::new(format!("Invalid model catalogue: {error}")))?;
-        SELECTED_MODEL_INDEX.store(usize::MAX, Ordering::Relaxed);
         *SELECTED_ARTIFACT
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = None;
@@ -360,7 +355,6 @@ unsafe extern "system" fn model_manager_proc(
                 model_id: model.id.clone(),
                 artifact_filename: filename,
             });
-            SELECTED_MODEL_INDEX.store(selected as usize, Ordering::Relaxed);
             unsafe { DestroyWindow(window) };
             0
         }
