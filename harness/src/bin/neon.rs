@@ -51,9 +51,12 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut selection = String::new();
     io::stdin().read_line(&mut selection)?;
     let selected_index: usize = selection.trim().parse()?;
+    let selected_index = selected_index.checked_sub(1).ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number")
+    })?;
     let target = targets
-        .get(selected_index.checked_sub(1).ok_or("Choose a valid window number")?)
-        .ok_or("Choose a valid window number")?
+        .get(selected_index)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number"))?
         .clone();
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
