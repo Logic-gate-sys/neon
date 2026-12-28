@@ -5,7 +5,7 @@ request-to-verification control flow. It now includes a real Windows discovery
 and focus adapter plus a process bridge from the Rust harness to the Python AI
 planner. The surface now includes a bounded plan-review renderer, a native
 Windows plan-review window with explicit Approve and Reject controls, and a
-compact always-on-top Layer Dock entry selector. The persistent, contextual
+compact always-on-top Layer Dock entry selector, and a native task-result surface that separates action execution from independent verification. The persistent, contextual
 Layer Dock and native desktop shell are still outstanding.
 
 ## Flow
@@ -19,7 +19,7 @@ Layer Dock and native desktop shell are still outstanding.
 7. The harness validates the plan, then `surface/` presents it through `ApprovalPresenter` and returns an explicit decision tied to the task ID and plan revision.
 8. `harness/` validates that decision before calling the executor.
 9. `executor/` performs the bounded typed action and independently verifies its outcome.
-10. The harness marks the task complete only if verification covers every planned step exactly.
+10. The harness marks the task complete only if verification covers every planned step exactly.\n11. `ResultPresenter` displays the final status, per-step execution outcomes and verification evidence; rejected plans are explicitly shown as not executed.
 
 ## End-to-end control flow
 
@@ -39,7 +39,7 @@ flowchart TD
     Reject(["Reject — no action"])
     Execute["Focus selected window"]
     Verify["Verify foreground-window state"]
-    Complete(["Report verified result"])
+    Complete(["Native task result\nstatus · actions · verification"])
 
     Start --> Dock --> Choice
     Choice -->|"Close"| Cancel
@@ -60,7 +60,7 @@ flowchart TD
 - A Python AI planner using a replaceable model-provider interface and an OpenAI-compatible endpoint adapter.
 - A JSON process bridge and Rust `PythonPlanningProvider` that translate shared request/observation data into a protocol-v1 task plan.
 - Typed command validation: the planner can currently propose only `focus_window`, and that command must reference a user-selected target.
-- A bounded plan-review renderer that limits model-provided text before display.
+- A bounded plan-review renderer that limits model-provided text before display.\n- A bounded task-result renderer and native Windows result surface that distinguish executed actions from independently verified outcomes, and explicitly report rejected plans as not executed.
 - A native Windows plan-review window that displays the bounded plan in a read-only scrollable view. Reject is focused by default; closing the window rejects the plan.
 - A compact, always-on-top Windows Layer Dock entry selector with equal-sized Voice, Interact and Conversation choices. Interact enters the connected desktop workflow; Voice and Conversation are selectable but not yet wired to capabilities.
 - A native Interact picker that displays discovered application names and titles, lets the user select one target, and captures a natural-language task goal capped at 512 characters by the shared protocol and harness.
