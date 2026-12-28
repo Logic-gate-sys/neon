@@ -22,6 +22,7 @@ from urllib.request import urlopen
 from .catalogue import CatalogueModel
 from .model_routing import Capability, ExecutionLocation
 from .registry import InstalledModelRegistry
+from .process_metrics import ProcessResourceUsage, measure_process
 
 
 class LocalRuntimeError(RuntimeError):
@@ -69,11 +70,13 @@ class LlamaCppRuntime:
         *,
         process_factory: Callable[..., subprocess.Popen[bytes]] = subprocess.Popen,
         health_probe: Callable[[str, float], bool] | None = None,
+        metrics_reader: Callable[[subprocess.Popen[bytes]], ProcessResourceUsage] = measure_process,
     ) -> None:
         self._registry = registry
         self._config = config
         self._process_factory = process_factory
         self._health_probe = health_probe or _probe_health
+        self._metrics_reader = metrics_reader
         self._session: RuntimeSession | None = None
         self._lock = threading.RLock()
         self._monitor_stop = threading.Event()
@@ -93,6 +96,17 @@ class LlamaCppRuntime:
     def session(self) -> RuntimeSession | None:
         with self._lock:
             return self._live_session_locked()
+
+    def resource_usage(self) -> ProcessResourceUsage | None:
+        """Return live process metrics, or None when no model is loaded."""
+        with self._lock:
+            session = self._live_session_locked()
+            if session is None:
+                return None
+            try:
+                return self._metrics_reader(session._process)
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise LocalRuntimeError(f"Could not measure local model resource use: {exc}") from exc
 
     def _live_session_locked(self) -> RuntimeSession | None:
         if self._session is not None and self._session._process.poll() is not None:
