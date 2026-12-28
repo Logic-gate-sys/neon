@@ -20,7 +20,7 @@
 - [x] Define explicit target discovery and bounded selected-target perception contracts.
 - [x] Validate perception snapshots against user selection and collection limits.
 - [x] Add perception contract tests and versioned JSON Schemas.
-- [ ] Implement the first native platform adapter for target discovery and selected-window metadata.
+- [x] Implement the first native Windows adapter for visible-window discovery and selected-window metadata.
 - [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
 - [ ] Require user approval before the first state-changing action.
 - [ ] Execute one bounded action and verify its outcome through `executor/`.
