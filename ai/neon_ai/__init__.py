@@ -22,6 +22,7 @@ from .planner import PlanningError, create_plan
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
 from .registry import InstalledArtifact, InstalledModel, InstalledModelRegistry, RegistryError
 from .routed_provider import RoutedModelProvider
+from .runtime import LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError, RuntimeSession
 
 __all__ = [
     "CatalogueError",
@@ -32,6 +33,9 @@ __all__ = [
     "InstalledArtifact",
     "InstalledModel",
     "InstalledModelRegistry",
+    "LlamaCppConfig",
+    "LlamaCppRuntime",
+    "LocalRuntimeError",
     "ModelCatalogue",
     "ModelProvider",
     "ModelProviderError",
@@ -44,6 +48,7 @@ __all__ = [
     "RegistryError",
     "RiskLevel",
     "RoutedModelProvider",
+    "RuntimeSession",
     "SpeechAudio",
     "SpeechGenerationCapability",
     "SpeechRecognitionCapability",
