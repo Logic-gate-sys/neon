@@ -35,6 +35,7 @@ class PlannedAction:
     expected_outcome: str
     risk: RiskLevel
     requires_approval: bool = True
+    command: dict[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +58,7 @@ class TaskPlan:
                     "expected_outcome": step.expected_outcome,
                     "risk": step.risk.value,
                     "requires_approval": step.requires_approval,
+                    **({"command": step.command} if step.command is not None else {}),
                 }
                 for step in self.steps
             ],
