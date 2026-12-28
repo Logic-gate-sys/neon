@@ -187,6 +187,6 @@ class ModelRouter:
                 and model.estimated_memory_mb > 2048
             ):
                 return "deferred_on_battery"
-            if hardware.foreground_pressure and model.estimated_memory_mb > 4096:
+            if hardware.foreground_pressure and model.estimated_memory_mb > 1024:
                 return "deferred_under_foreground_pressure"
         return None
