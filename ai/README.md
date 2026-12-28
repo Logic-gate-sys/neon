@@ -305,3 +305,26 @@ The `neon-models` command is an early-access management surface backed by
 metadata-only unregistration. Listing never downloads weights. A model is
 reported as runnable only after all declared artifacts are registered and
 verified. The native model-management surface is still to be built.
+
+
+### Quick start for the early-access CLI
+
+From the repository's `ai/` directory, install the package and list the curated
+catalogue:
+
+```bash
+python -m pip install .
+neon-models list
+```
+
+A model download is an explicit command, never a startup side effect:
+
+```bash
+neon-models download qwen3-4b-q4-k-m Qwen3-4B-Q4_K_M.gguf
+neon-models verify qwen3-4b-q4-k-m
+```
+
+Install llama.cpp separately, then configure `NEON_LLAMA_SERVER` to point to
+the already-installed `llama-server` executable before launching Neon. The
+model is not run merely because it has been downloaded; it must be fully
+registered, selected by the router and admitted by the current resource policy.
