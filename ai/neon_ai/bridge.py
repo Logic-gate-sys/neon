@@ -70,20 +70,46 @@ def plan_from_payload(
 
 
 def main() -> int:
-    raw = sys.stdin.buffer.read(_MAX_INPUT_BYTES + 1)
-    if len(raw) > _MAX_INPUT_BYTES:
-        print("Neon planning input exceeded the 1 MiB limit.", file=sys.stderr)
-        return 2
-    try:
-        payload = json.loads(raw)
-        if not isinstance(payload, dict):
-            raise TypeError("Input must be a JSON object.")
-        result = plan_from_payload(payload)
-    except (ValueError, TypeError, KeyError, IndexError, OSError, RuntimeError) as exc:
-        print(f"Neon AI planning failed: {exc}", file=sys.stderr)
-        return 1
-    sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
-    sys.stdout.write("\n")
+    """Serve newline-delimited planning requests until the harness closes stdin.
+
+    Keeping this worker alive also keeps its selected local inference runtime
+    alive between tasks. Closing stdin triggers orderly runtime shutdown.
+    """
+    provider: ModelProvider | None = None
+    while True:
+        raw = sys.stdin.buffer.readline(_MAX_INPUT_BYTES + 1)
+        if not raw:
+            break
+        if len(raw.rstrip(b"\\r\\n")) > _MAX_INPUT_BYTES:
+            while raw and not raw.endswith(b"\\n"):
+                raw = sys.stdin.buffer.readline(_MAX_INPUT_BYTES + 1)
+            error = "Neon planning input exceeded the 1 MiB limit."
+            print(error, file=sys.stderr)
+            response = {"error": error}
+        else:
+            try:
+                payload = json.loads(raw)
+                if not isinstance(payload, dict):
+                    raise TypeError("Input must be a JSON object.")
+                if provider is None:
+                    provider = create_planning_provider_from_env()
+                response = plan_from_payload(payload, provider)
+            except (ValueError, TypeError, KeyError, IndexError, OSError, RuntimeError) as exc:
+                print(f"Neon AI planning failed: {exc}", file=sys.stderr)
+                response = {"error": str(exc)}
+
+        sys.stdout.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")))
+        sys.stdout.write("\\n")
+        sys.stdout.flush()
+
+    if provider is not None:
+        shutdown = getattr(provider, "shutdown", None)
+        if callable(shutdown):
+            try:
+                shutdown()
+            except Exception as exc:
+                print(f"Neon AI runtime shutdown failed: {exc}", file=sys.stderr)
+                return 1
     return 0
 
 
