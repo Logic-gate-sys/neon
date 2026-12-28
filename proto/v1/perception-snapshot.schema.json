@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neon:proto:v1:perception-snapshot.schema.json",
+  "title": "Neon Perception Snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["targets", "warnings"],
+  "properties": {
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_id", "application", "title", "content_excerpt", "observed_at_unix_ms"],
+        "properties": {
+          "target_id": { "type": "string", "minLength": 1 },
+          "application": { "type": ["string", "null"] },
+          "title": { "type": ["string", "null"] },
+          "content_excerpt": { "type": ["string", "null"] },
+          "observed_at_unix_ms": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}
