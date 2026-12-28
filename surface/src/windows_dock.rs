@@ -3,6 +3,8 @@
 use crate::{SurfaceError, dock::DockMode};
 use std::sync::atomic::{AtomicU16, Ordering};
 use windows_sys::Win32::{
+    Foundation::GetLastError,
+    Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
@@ -46,15 +48,19 @@ impl WindowsLayerDock {
             hInstance: instance,
             hIcon: std::ptr::null_mut(),
             hCursor: std::ptr::null_mut(),
-            hbrBackground: std::ptr::null_mut(),
+            hbrBackground: unsafe { GetSysColorBrush(COLOR_WINDOW) },
             lpszMenuName: std::ptr::null(),
             lpszClassName: class_name.as_ptr(),
         };
 
         if unsafe { RegisterClassW(&window_class) } == 0 {
-            return Err(SurfaceError::new(
-                "Could not register the Neon Layer Dock window",
-            ));
+            // Win32 reports ERROR_CLASS_ALREADY_EXISTS (1410) when this
+            // process has already registered the dock class.
+            if unsafe { GetLastError() } != 1410 {
+                return Err(SurfaceError::new(
+                    "Could not register the Neon Layer Dock window",
+                ));
+            }
         }
 
         let width = 560;
