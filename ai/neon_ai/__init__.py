@@ -17,14 +17,14 @@ from .capabilities import (
     VisualObservation,
 )
 from .catalogue import CatalogueError, CatalogueModel, ModelCatalogue, load_catalogue
-from .hardware import current_hardware_snapshot
 from .contracts import ObservedTarget, PlannedAction, PlanningContext, RiskLevel, TaskPlan
+from .hardware import current_hardware_snapshot
+from .local_provider import LlamaCppPlanningProvider
 from .planner import PlanningError, create_plan
 from .provider_factory import create_planning_provider_from_env
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
 from .registry import InstalledArtifact, InstalledModel, InstalledModelRegistry, RegistryError
 from .routed_provider import RoutedModelProvider
-from .local_provider import LlamaCppPlanningProvider
 from .runtime import LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError, RuntimeSession
 
 __all__ = [
@@ -68,5 +68,4 @@ __all__ = [
     "create_planning_provider_from_env",
     "current_hardware_snapshot",
     "load_catalogue",
-
 ]
