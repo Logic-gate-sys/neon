@@ -445,7 +445,6 @@ fn create_mode_button(
     }
 }
 
-
 fn create_secondary_button(
     parent: HWND,
     instance: HINSTANCE,
