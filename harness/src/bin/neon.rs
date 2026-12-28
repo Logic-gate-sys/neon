@@ -6,9 +6,7 @@ compile_error!("The Neon bootstrap desktop executable currently targets Windows.
 #[cfg(target_os = "windows")]
 use neon_executor::{perception::TargetDiscoveryAdapter, windows::WindowsDesktopAdapter};
 #[cfg(target_os = "windows")]
-use neon_harness::{
-    PythonModelManager, PythonPlanningProvider, run_workflow_with_policy,
-};
+use neon_harness::{PythonModelManager, PythonPlanningProvider, run_workflow_with_policy};
 #[cfg(target_os = "windows")]
 use neon_proto::v1::{
     ApprovalDecision, ContextTarget, PerceptionPolicy, TaskContext, TaskId, TaskRequest,
