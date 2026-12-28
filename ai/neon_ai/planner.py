@@ -107,12 +107,20 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
         seen_ids.add(step_id)
         try:
             risk = RiskLevel(item.get("risk", "moderate"))
-        except ValueError as exc:
+        except (ValueError, TypeError) as exc:
             raise PlanningError(f"Step {index} has an invalid risk level.") from exc
 
         command = item.get("command")
+        if command is None:
+            raise PlanningError(
+                f"Step {index} has no executable command in the current Neon adapter."
+            )
         if command is not None:
-            if not isinstance(command, dict) or command.get("kind") != "focus_window":
+            if (
+                not isinstance(command, dict)
+                or set(command) != {"kind", "target_id"}
+                or command.get("kind") != "focus_window"
+            ):
                 raise PlanningError(f"Step {index} contains an unsupported command.")
             target_id = command.get("target_id")
             if not isinstance(target_id, str) or target_id not in selected_ids:
