@@ -22,8 +22,11 @@
 - [x] Add perception contract tests and versioned JSON Schemas.
 - [x] Implement the first native Windows adapter for visible-window discovery and selected-window metadata.
 - [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
-- [ ] Require user approval before the first state-changing action.
-- [ ] Execute one bounded action and verify its outcome through `executor/`.
+- [x] Require explicit user approval before execution through the harness approval boundary.
+- [x] Execute the first bounded Windows action (`focus_window`) only against a discovered, explicitly selected target.
+- [x] Verify foreground-window state independently after the action.
+- [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
+
 - [ ] Support interruption and user hand-back.
 
 ## Milestone 3 — Interaction surface
