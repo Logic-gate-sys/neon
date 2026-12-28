@@ -11,3 +11,12 @@ neon-surface = { path = "../surface" }
 thiserror.workspace = true
 tracing.workspace = true
 serde_json.workspace = true
+
+[features]
+default = []
+windows-desktop = []
+
+[[bin]]
+name = "neon"
+path = "src/bin/neon.rs"
+required-features = ["windows-desktop"]
