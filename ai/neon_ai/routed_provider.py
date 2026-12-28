@@ -36,6 +36,12 @@ class RoutedModelProvider:
             profile for profile in self.candidates
             if profile.model_id in self.providers
         )
+        if self.preferred_model_id and not any(
+            profile.model_id == self.preferred_model_id for profile in available
+        ):
+            raise ModelProviderError(
+                f"Preferred model '{self.preferred_model_id}' is not installed or has no configured provider."
+            )
         decision = self.router.select(
             Capability.REASONING,
             available,
@@ -67,7 +73,8 @@ class RoutedModelProvider:
         """Release resources owned by configured providers after a planning request."""
         seen: set[int] = set()
         for provider in self.providers.values():
-            identity = id(provider)
+            resource = getattr(provider, "runtime", provider)
+            identity = id(resource)
             if identity in seen:
                 continue
             seen.add(identity)
