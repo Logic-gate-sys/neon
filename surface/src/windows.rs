@@ -12,7 +12,7 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_DEFPUSHBUTTON, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW,
         DestroyWindow, DispatchMessageW, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, GetMessageW, GetSystemMetrics,
-        HMENU, RegisterClassW, SetFocus, ShowWindow, TranslateMessage, WNDCLASSW, WM_COMMAND,
+        HMENU, RegisterClassW, ShowWindow, TranslateMessage, WNDCLASSW, WM_COMMAND,
         WM_DESTROY, SM_CXSCREEN, SM_CYSCREEN, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
         WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_VSCROLL, SW_SHOW,
     },
