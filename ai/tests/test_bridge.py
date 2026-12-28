@@ -98,7 +98,7 @@ def test_persistent_worker_reuses_provider_and_shuts_it_down_on_eof(monkeypatch)
             }],
         },
     }
-    line = json.dumps(payload).encode("utf-8") + b"\\n"
+    line = json.dumps(payload).encode("utf-8") + b"\n"
     provider = PersistentProvider()
     stdout = TextIOWrapper(BytesIO(), encoding="utf-8")
     monkeypatch.setattr(bridge.sys, "stdin", TextIOWrapper(BytesIO(line + line)))
