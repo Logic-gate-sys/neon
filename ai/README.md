@@ -76,6 +76,17 @@ interfaces describe the work Neon needs done; provider adapters translate them
 to model-specific APIs. The existing text-completion adapter remains an
 implementation detail for the current planning slice, not the universal AI API.
 
+`RoutedModelProvider` connects the routing policy to the existing planning
+provider contract. It receives explicit model profiles, a registry of configured
+providers and a hardware-snapshot callback. It rechecks hardware for every
+planning request, selects an eligible reasoning model, and delegates the
+completion. Local execution is the default; hosted locations require explicit
+opt-in. An explicitly preferred model that is not eligible fails with a useful
+error instead of falling back to another model. Profiles without a registered
+provider are not considered. This is the first live connection between model
+routing and planning; model installation and runtime discovery are not yet
+implemented.
+
 The router filters candidates by capability, explicitly permitted execution
 locations, memory budget, CPU/GPU requirements, battery policy and foreground
 resource pressure. It then selects the highest-quality eligible candidate.
