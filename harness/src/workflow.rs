@@ -68,10 +68,34 @@ where
     C: PerceptionAdapter + InteractionAdapter + VerificationAdapter,
     S: ApprovalPresenter,
 {
+    run_workflow_with_policy(
+        request,
+        PerceptionPolicy::default(),
+        planner,
+        computer,
+        surface,
+    )
+}
+
+/// Runs a workflow with an explicit, caller-selected perception policy.
+///
+/// Content collection remains disabled by default. Callers must opt in and
+/// provide a finite excerpt bound when the task requires reading app content.
+pub fn run_workflow_with_policy<P, C, S>(
+    request: &TaskRequest,
+    perception_policy: PerceptionPolicy,
+    planner: &mut P,
+    computer: &mut C,
+    surface: &mut S,
+) -> Result<WorkflowResult, WorkflowError>
+where
+    P: PlanningProvider,
+    C: PerceptionAdapter + InteractionAdapter + VerificationAdapter,
+    S: ApprovalPresenter,
+{
     validate_request(request)?;
 
     let mut lifecycle = TaskLifecycle::new(request.task_id.clone());
-    let perception_policy = PerceptionPolicy::default();
     let observed_context = computer.observe(&request.context, perception_policy)?;
     validate_snapshot(request, &observed_context, perception_policy)?;
     let plan = planner.create_plan(request, &observed_context)?;
