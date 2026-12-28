@@ -10,7 +10,11 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
     let newline = char::from(10);
     let mut output = String::from("NEON PLAN REVIEW");
     output.push(newline);
-    output.push_str(&format!("Task: {} · Revision {}", plan.task_id.as_str(), plan.revision));
+    output.push_str(&format!(
+        "Task: {} · Revision {}",
+        plan.task_id.as_str(),
+        plan.revision
+    ));
     output.push(newline);
     output.push(newline);
     output.push_str(&truncate(&plan.summary, MAX_SUMMARY_CHARS));
