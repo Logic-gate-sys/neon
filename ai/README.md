@@ -30,6 +30,7 @@ missing, too large, or unavailable.
 | `NEON_MODEL_CONTEXT_SIZE` | Local context size; defaults to 4096 tokens |
 | `NEON_MODEL_GPU_LAYERS` | Explicit llama.cpp GPU layer override; defaults to zero |
 | `NEON_MODEL_STARTUP_TIMEOUT` | Local server startup timeout; defaults to 120 seconds |
+| `NEON_MODEL_IDLE_TIMEOUT_SECONDS` | Unload an idle local model after this many seconds; defaults to 300; zero disables idle unloading |
 | `NEON_MODEL_TIMEOUT` | Completion request timeout; defaults to 90 seconds locally |
 | `NEON_BASE_URL` | Required endpoint when hosted mode is explicitly selected |
 | `NEON_API_KEY` | Optional bearer token for an explicitly configured endpoint |
@@ -111,13 +112,14 @@ planning request, selects an eligible reasoning model, and delegates the
 completion. Local execution is the default; hosted locations require explicit
 opt-in. An explicitly preferred model that is not eligible fails with a useful
 error instead of falling back to another model. Profiles without a registered
-provider are not considered. This is the first live connection between model
-routing and planning; model installation and runtime discovery are not yet
-implemented.
+provider are not considered. The live Python bridge constructs this routed
+provider from explicit configuration. Local mode uses the catalogue, verified
+registry and llama.cpp adapter; hosted mode requires explicit mode and endpoint
+configuration.
 
 The router filters candidates by capability, explicitly permitted execution
 locations, memory budget, CPU/GPU requirements, battery policy and foreground
-resource pressure. It then selects the highest-quality eligible candidate.
+resource pressure. It then selects the highest curated-score eligible candidate.
 An explicitly preferred model that is unavailable or ineligible produces no
 selection; the router does not silently substitute a different model or move
 work to a hosted provider.
@@ -149,10 +151,11 @@ flowchart TD
     Decision -->|"No"| Explain
 ```
 
-This is not yet a complete model manager. The checked-in catalogue is empty,
-so local reasoning becomes usable after curated entries and user-initiated
-downloads are implemented. The current runtime supports only one local
-reasoning model at a time. Hardware snapshots currently cover system RAM, CPU
+This is not yet a complete model manager. The catalogue currently contains one
+verified local reasoning candidate. Its artifact metadata is pinned, but its
+resource estimate and ranking score remain provisional until Neon benchmarks
+latency and peak memory on ordinary hardware. The current runtime supports
+only one local reasoning model at a time. Hardware snapshots currently cover system RAM, CPU
 cores, CPU load pressure, battery state on Windows/Linux and low available
 memory. Larger local models are deferred under resource pressure or on battery
 unless the user explicitly opts in. The runtime leaves at least one CPU core
@@ -250,10 +253,14 @@ offload, context size and CPU thread count are explicit runtime settings rather
 than automatic assumptions. The server is loopback-only and its built-in web UI
 is disabled.
 
-This is the first executable local-runtime path, not yet a complete local
-inference manager. Runtime telemetry, adaptive thread/GPU budgeting, idle
-unloading, vision projector support, speech runtimes, and runtime installation
-remain outstanding.
+The runtime protects in-flight requests from idle unloading and unloads the
+model after the configurable idle timeout (five minutes by default). A later
+task reloads it on demand. This avoids keeping several gigabytes resident
+indefinitely while still reusing warm weights during active work.
+
+This is not yet a complete local inference manager. Process-level memory/CPU
+telemetry, adaptive thread/GPU budgeting, vision projector support, speech
+runtimes, and runtime installation remain outstanding.
 
 
 ## Persistent worker and model lifetime
