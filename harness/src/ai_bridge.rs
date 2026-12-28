@@ -102,7 +102,9 @@ impl PythonPlanningProvider {
         let Some(stdout) = child.stdout.take() else {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(PlanningError::new("Python AI worker stdout was unavailable"));
+            return Err(PlanningError::new(
+                "Python AI worker stdout was unavailable",
+            ));
         };
 
         self.stdin = Some(stdin);
