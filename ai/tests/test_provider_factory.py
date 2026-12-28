@@ -4,7 +4,7 @@ import json
 import pytest
 
 from neon_ai.catalogue import load_catalogue
-from neon_ai.model_routing import Capability, ExecutionLocation
+from neon_ai.model_routing import ExecutionLocation
 from neon_ai.providers import ModelProviderError
 from neon_ai.provider_factory import create_planning_provider_from_env
 from neon_ai.registry import InstalledModelRegistry
@@ -59,6 +59,8 @@ def test_local_mode_uses_only_registered_catalogue_models(tmp_path, monkeypatch)
     registry.register_verified_artifact(model, model.artifacts[0], model_file)
 
     monkeypatch.setenv("NEON_MODEL_MODE", "local")
+    monkeypatch.delenv("NEON_MODEL", raising=False)
+    monkeypatch.delenv("NEON_BASE_URL", raising=False)
     monkeypatch.setenv("NEON_MODEL_CATALOGUE", str(catalogue_path))
     monkeypatch.setenv("NEON_MODEL_DIR", str(model_root))
     monkeypatch.setenv("NEON_LLAMA_SERVER", str(tmp_path / "llama-server"))
