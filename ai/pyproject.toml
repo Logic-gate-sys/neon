@@ -25,3 +25,6 @@ testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 neon_ai = ["data/*.json"]
+
+[project.scripts]
+neon-models = "neon_ai.model_cli:main"
