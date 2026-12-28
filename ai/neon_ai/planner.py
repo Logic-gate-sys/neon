@@ -7,7 +7,6 @@ from typing import Any
 from .contracts import PlannedAction, PlanningContext, RiskLevel, TaskPlan
 from .providers import ModelProvider, ModelProviderError
 
-
 _SYSTEM = """You are Neon's task-planning capability, not a conversational assistant.
 Convert the user's goal and the supplied observed application context into a
 small, concrete, ordered action plan. Do not claim actions have already happened.
