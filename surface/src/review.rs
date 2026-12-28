@@ -35,6 +35,7 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
         output.push(newline);
         let operation = match &step.command {
             Some(ActionCommand::FocusWindow { .. }) => "Focus the selected window",
+            Some(ActionCommand::MinimizeWindow { .. }) => "Minimize the selected window",
             None => "Unspecified operation",
         };
         output.push_str("   Operation: ");
