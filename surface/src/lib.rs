@@ -4,6 +4,7 @@
 //! Native overlays and other UI implementations can implement this contract.
 
 use neon_proto::v1::{ApprovalResponse, TaskPlan};
+use thiserror::Error;
 
 pub mod review;
 pub use review::format_plan_review;
@@ -12,7 +13,6 @@ pub use review::format_plan_review;
 mod windows;
 #[cfg(target_os = "windows")]
 pub use windows::WindowsApprovalPresenter;
-use thiserror::Error;
 
 /// Failure to present a plan or obtain a user decision.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
