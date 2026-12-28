@@ -20,7 +20,7 @@ use std::{
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, LPARAM},
     System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
     },
     UI::WindowsAndMessaging::{
         EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
@@ -70,9 +70,8 @@ impl WindowsDesktopAdapter {
 
         let mut buffer = vec![0u16; 32_768];
         let mut length = buffer.len() as u32;
-        let success = unsafe {
-            QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut length)
-        };
+        let success =
+            unsafe { QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut length) };
         unsafe { CloseHandle(process) };
 
         if success == 0 || length == 0 {
@@ -114,7 +113,9 @@ impl TargetDiscoveryAdapter for WindowsDesktopAdapter {
             )
         };
         if succeeded == 0 {
-            return Err(ExecutorError::new("Windows could not enumerate desktop windows"));
+            return Err(ExecutorError::new(
+                "Windows could not enumerate desktop windows",
+            ));
         }
 
         self.handles.clear();
