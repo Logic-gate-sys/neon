@@ -36,7 +36,7 @@ These are the architectural boundaries. Internal implementation details may be o
 
 Neon now has a connected planning path: the Rust harness can pass a task request and bounded desktop observation to the Python AI planner, which returns a protocol-v1 plan. The Windows adapter can discover visible windows, focus an explicitly selected window and verify foreground state. The harness also enforces approval and plan-revision checks.
 
-This is not yet a complete desktop product. A bounded Windows-native plan-review dialog now provides the first approval surface, but the system-wide Layer Dock is not implemented. Windows perception is metadata-only, and `focus_window` is the only real desktop action. A configured OpenAI-compatible model endpoint is required for live planning. See [the vertical slice design](docs/architecture/vertical-slice.md).
+A Windows bootstrap executable now connects window selection, AI planning, native approval, focus execution and verification. It can be run with `cargo run -p neon-harness --features windows-desktop --bin neon` after configuring the Python model provider. This is a narrow proof of the full control loop, not yet a complete desktop product. The system-wide Layer Dock is not implemented. Windows perception is metadata-only, and `focus_window` is the only real desktop action. A configured OpenAI-compatible model endpoint is required for live planning. See [the vertical slice design](docs/architecture/vertical-slice.md).
 
 See [docs/architecture/overview.md](docs/architecture/overview.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
