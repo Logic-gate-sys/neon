@@ -335,3 +335,25 @@ Install llama.cpp separately, then configure `NEON_LLAMA_SERVER` to point to
 the already-installed `llama-server` executable before launching Neon. The
 model is not run merely because it has been downloaded; it must be fully
 registered, selected by the router and admitted by the current resource policy.
+
+
+## Native model-management integration contract
+
+The early-access CLI supports a machine-readable catalogue snapshot:
+
+```bash
+neon-models list --json
+```
+
+The response is versioned (`schema_version: 1`) and includes curated model
+metadata, capability labels, runtime/license information, artifact filenames,
+sizes and checksums, plus installed/verified/missing-artifact state. It does not
+expose artifact download URLs to the native surface. The Rust
+`PythonModelManager` validates this snapshot and checks every requested model
+ID and artifact filename against a fresh catalogue response before starting a
+download child process. The caller can poll that process while keeping its UI
+responsive. No arbitrary URL or model-provided command crosses this boundary.
+
+The native model catalogue screen and in-surface download progress/cancellation
+controls are not implemented yet. Until then, the CLI remains the supported
+early-access installation interface.
