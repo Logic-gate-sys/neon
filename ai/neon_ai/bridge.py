@@ -111,7 +111,7 @@ def main() -> int:
         if callable(shutdown):
             try:
                 shutdown()
-            except Exception as exc:
+            except (OSError, RuntimeError) as exc:
                 print(f"Neon AI runtime shutdown failed: {exc}", file=sys.stderr)
                 return 1
     return 0
