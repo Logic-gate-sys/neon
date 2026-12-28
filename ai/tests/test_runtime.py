@@ -5,6 +5,7 @@ import pytest
 from neon_ai.catalogue import CatalogueModel, ModelArtifact
 from neon_ai.model_routing import Capability, ExecutionLocation, ModelProfile
 from neon_ai.registry import InstalledModelRegistry
+from neon_ai.process_metrics import ProcessResourceUsage
 from neon_ai.runtime import LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError
 
 
@@ -285,3 +286,30 @@ def test_zero_idle_timeout_disables_background_monitor(tmp_path):
 
     assert runtime._monitor is None
     runtime.shutdown()
+
+
+
+def test_runtime_exposes_live_process_resource_usage(tmp_path):
+    registry, model = installed_reasoning_model(tmp_path)
+    executable = tmp_path / "llama-server"
+    executable.write_text("placeholder", encoding="utf-8")
+    usage = ProcessResourceUsage(
+        process_id=1234,
+        resident_memory_mb=640,
+        virtual_memory_mb=1024,
+        cpu_time_seconds=12.5,
+        sampled_at_monotonic=100.0,
+    )
+    runtime = LlamaCppRuntime(
+        registry,
+        LlamaCppConfig(executable=executable),
+        process_factory=lambda command, **kwargs: FakeProcess(command, **kwargs),
+        health_probe=lambda _url, _timeout: True,
+        metrics_reader=lambda _process: usage,
+    )
+
+    assert runtime.resource_usage() is None
+    runtime.start(model)
+    assert runtime.resource_usage() == usage
+    runtime.shutdown()
+    assert runtime.resource_usage() is None
