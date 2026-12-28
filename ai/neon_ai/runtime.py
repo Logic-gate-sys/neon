@@ -78,7 +78,9 @@ class LlamaCppRuntime:
         if self.session is not None:
             if self._session.model_id == model.profile.model_id:
                 return self._session
-            raise LocalRuntimeError("A local model is already active; stop it before starting another.")
+            # The router has explicitly selected a different eligible local model.
+            # Unload the previous model before admitting the next one.
+            self.stop()
 
         if model.profile.location is not ExecutionLocation.LOCAL:
             raise LocalRuntimeError("The llama.cpp adapter only runs local models.")
