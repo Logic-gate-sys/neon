@@ -60,7 +60,7 @@ flowchart TD
 - A JSON process bridge and Rust `PythonPlanningProvider` that translate shared request/observation data into a protocol-v1 task plan.
 - Typed command validation: the planner can currently propose only `focus_window`, and that command must reference a user-selected target.
 - A bounded plan-review renderer that limits model-provided text before display.
-- A Windows-native approval dialog with the No button selected by default; closing it rejects the plan.
+- A native Windows plan-review window that displays the bounded plan in a read-only scrollable view. Reject is focused by default; closing the window rejects the plan.
 - A compact, always-on-top Windows Layer Dock entry selector with equal-sized Voice, Interact and Conversation choices. Interact enters the connected desktop workflow; Voice and Conversation are selectable but not yet wired to capabilities.
 - Explicit approval and task/plan-revision validation in the harness.
 - Deterministic integration tests using in-memory adapters for approved and rejected workflows.
