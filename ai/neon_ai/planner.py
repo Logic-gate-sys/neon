@@ -24,7 +24,7 @@ For every other action, do not invent shell commands, keystrokes, file
 operations, or other capabilities. Return only JSON with this shape:
 {"summary":"...", "steps":[{"step_id":"step-1","description":"...",
 "expected_outcome":"...", "risk":"low|moderate|high",
-"requires_approval":true, "command":{"kind":"focus_window| minimize_window","target_id":"..."}}]}.
+"requires_approval":true, "command":{"kind":"focus_window or minimize_window","target_id":"..."}}]}.
 The command field is optional. Use 1-8 steps. Each step must have a measurable
 expected outcome."""
 
