@@ -1,8 +1,6 @@
 //! Bounded, human-readable presentation of completed task outcomes.
 
-use neon_proto::v1::{
-    ActionOutcome, TaskPlan, TaskStatus, TaskVerificationSummary,
-};
+use neon_proto::v1::{ActionOutcome, TaskPlan, TaskStatus, TaskVerificationSummary};
 
 const MAX_RESULT_CHARS: usize = 3_000;
 const MAX_TEXT_CHARS: usize = 320;
@@ -79,7 +77,11 @@ fn status_label(status: TaskStatus) -> &'static str {
 fn truncate(value: &str, max_chars: usize) -> String {
     let mut output = String::new();
     for character in value.chars().take(max_chars) {
-        output.push(if character.is_control() { ' ' } else { character });
+        output.push(if character.is_control() {
+            ' '
+        } else {
+            character
+        });
     }
     if value.chars().count() > max_chars {
         output.push('…');
@@ -90,9 +92,7 @@ fn truncate(value: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use neon_proto::v1::{
-        ActionCommand, ActionStep, RiskLevel, TaskId,
-    };
+    use neon_proto::v1::{ActionCommand, ActionStep, RiskLevel, TaskId};
 
     fn plan() -> TaskPlan {
         TaskPlan {
