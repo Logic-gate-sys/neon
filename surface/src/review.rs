@@ -7,11 +7,14 @@ const MAX_STEP_CHARS: usize = 320;
 
 /// Formats a bounded plan preview shared by native approval surfaces.
 pub fn format_plan_review(plan: &TaskPlan) -> String {
-    let mut output = format!(
-        "NEON PLAN REVIEW\nTask: {}\n\n{}\n",
-        plan.task_id.as_str(),
-        truncate(&plan.summary, MAX_SUMMARY_CHARS)
-    );
+    let newline = char::from(10);
+    let mut output = String::from("NEON PLAN REVIEW");
+    output.push(newline);
+    output.push_str(&format!("Task: {} · Revision {}", plan.task_id.as_str(), plan.revision));
+    output.push(newline);
+    output.push(newline);
+    output.push_str(&truncate(&plan.summary, MAX_SUMMARY_CHARS));
+    output.push(newline);
 
     for (index, step) in plan.steps.iter().take(8).enumerate() {
         let risk = match step.risk {
@@ -19,25 +22,31 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
             RiskLevel::Moderate => "MODERATE",
             RiskLevel::High => "HIGH",
         };
+        output.push(newline);
         output.push_str(&format!(
-            "\n{}. {}\n   Expected: {}\n   Risk: {} · Approval required\n",
+            "{}. {}",
             index + 1,
-            truncate(&step.description, MAX_STEP_CHARS),
-            truncate(&step.expected_outcome, MAX_STEP_CHARS),
-            risk
+            truncate(&step.description, MAX_STEP_CHARS)
         ));
+        output.push(newline);
+        output.push_str("   Expected: ");
+        output.push_str(&truncate(&step.expected_outcome, MAX_STEP_CHARS));
+        output.push(newline);
+        output.push_str(&format!("   Risk: {risk} · Approval required"));
+        output.push(newline);
     }
 
     if plan.steps.len() > 8 {
+        output.push(newline);
         output.push_str(&format!(
-            "\n{} additional steps are not shown in this preview.\n",
+            "{} additional steps are not shown in this preview.",
             plan.steps.len() - 8
         ));
+        output.push(newline);
     }
 
-    output.push_str(
-        "\nNothing will run until you approve. Choose Yes to approve or No to reject.",
-    );
+    output.push(newline);
+    output.push_str("Nothing will run until you approve. Choose Yes to approve or No to reject.");
     output
 }
 
