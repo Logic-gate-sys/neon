@@ -71,7 +71,8 @@
           "label",
           "depth",
           "is_enabled",
-          "is_offscreen"
+          "is_offscreen",
+          "is_password"
         ],
         "properties": {
           "target_id": {
@@ -116,6 +117,9 @@
               "boolean",
               "null"
             ]
+          },
+          "is_password": {
+            "type": "boolean"
           }
         }
       },
