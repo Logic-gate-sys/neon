@@ -419,7 +419,7 @@ fn create_picker_button(parent: HWND, instance: HINSTANCE) -> Result<(), Surface
 }
 
 fn display_safe(value: &str) -> String {
-    value
+    let normalized = value
         .chars()
         .map(|character| {
             if character.is_control() || character.is_whitespace() {
@@ -431,7 +431,14 @@ fn display_safe(value: &str) -> String {
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(" ");
+    let mut characters = normalized.chars();
+    let bounded: String = characters.by_ref().take(180).collect();
+    if characters.next().is_some() {
+        format!("{bounded}…")
+    } else {
+        bounded
+    }
 }
 
 unsafe extern "system" fn target_picker_proc(
