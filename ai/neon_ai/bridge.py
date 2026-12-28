@@ -99,7 +99,7 @@ def main() -> int:
                 response = {"error": str(exc)}
 
         encoded = json.dumps(response, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        if len(encoded) > _MAX_INPUT_BYTES:
+        if len(encoded) + 1 > _MAX_INPUT_BYTES:
             encoded = json.dumps({
                 "error": "Neon AI worker response exceeded the 1 MiB limit."
             }).encode("utf-8")
