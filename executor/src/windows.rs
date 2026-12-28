@@ -15,7 +15,6 @@ use std::{
     collections::HashMap,
     ffi::OsString,
     os::windows::ffi::OsStringExt,
-    ptr,
     time::{SystemTime, UNIX_EPOCH},
 };
 use windows_sys::Win32::{
