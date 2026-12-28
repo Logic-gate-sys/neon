@@ -14,7 +14,6 @@ use neon_surface::{DockMode, WindowsApprovalPresenter, WindowsLayerDock};
 #[cfg(target_os = "windows")]
 use std::{
     error::Error,
-    io::{self, Write},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -48,29 +47,13 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    println!("NEON · Select a window");
-    println!("This bootstrap build can focus one selected window. It will not read its contents.");
-    println!();
-    for (index, target) in targets.iter().enumerate() {
-        println!(
-            "{:>2}. {} — {}",
-            index + 1,
-            target.application,
-            target.title
-        );
-    }
-
-    print!("Window number: ");
-    io::stdout().flush()?;
-    let mut selection = String::new();
-    io::stdin().read_line(&mut selection)?;
-    let selected_index: usize = selection.trim().parse()?;
-    let selected_index = selected_index.checked_sub(1).ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number")
-    })?;
+    let Some(selected_index) = dock.select_target(&targets)? else {
+        println!("No application window was selected.");
+        return Ok(());
+    };
     let target = targets
         .get(selected_index)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number"))?
+        .ok_or_else(|| std::io::Error::other("The selected window is no longer available"))?
         .clone();
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
