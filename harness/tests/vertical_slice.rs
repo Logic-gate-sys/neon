@@ -171,6 +171,63 @@ fn approved_task_runs_and_is_verified_end_to_end() {
     assert_eq!(computer.executed, 1);
 }
 
+struct WrongTargetComputer;
+
+impl PerceptionAdapter for WrongTargetComputer {
+    fn observe(&mut self, _selected: &TaskContext) -> Result<ObservedContext, ExecutorError> {
+        Ok(ObservedContext {
+            targets: vec![TargetObservation {
+                target_id: "not-selected".into(),
+                application: Some("Unexpected App".into()),
+                window_title: None,
+                window_title_sensitivity: ContentSensitivity::Unknown,
+                source: ObservationSource::Accessibility,
+                observed_at_unix_ms: 10,
+                elements: vec![],
+            }],
+            constraints: vec![],
+            observed_at_unix_ms: 10,
+        })
+    }
+}
+
+impl InteractionAdapter for WrongTargetComputer {
+    fn execute(
+        &mut self,
+        _task_id: &TaskId,
+        _step: &ActionStep,
+    ) -> Result<ActionOutcome, ExecutorError> {
+        Err(ExecutorError::new("execution must not be reached"))
+    }
+}
+
+impl VerificationAdapter for WrongTargetComputer {
+    fn verify(
+        &mut self,
+        _task_id: &TaskId,
+        _plan: &TaskPlan,
+        _outcomes: &[ActionOutcome],
+    ) -> Result<TaskVerificationSummary, ExecutorError> {
+        Err(ExecutorError::new("verification must not be reached"))
+    }
+}
+
+#[test]
+fn perception_cannot_widen_scope_beyond_selected_targets() {
+    let mut planner = DemoPlanner;
+    let mut computer = WrongTargetComputer;
+    let mut surface = DemoSurface {
+        decision: ApprovalDecision::Approved,
+    };
+
+    let result = run_workflow(&request(), &mut planner, &mut computer, &mut surface);
+
+    assert!(matches!(
+        result,
+        Err(neon_harness::WorkflowError::ObservationTargetMismatch)
+    ));
+}
+
 #[test]
 fn rejected_plan_never_reaches_the_executor() {
     let mut planner = DemoPlanner;
