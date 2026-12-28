@@ -26,6 +26,11 @@ def main(argv: list[str] | None = None) -> int:
         "--capability",
         choices=[capability.value for capability in Capability],
     )
+    list_command.add_argument(
+        "--json",
+        action="store_true",
+        help="emit stable machine-readable catalogue and installation state",
+    )
 
     download_command = commands.add_parser(
         "download",
@@ -48,7 +53,11 @@ def main(argv: list[str] | None = None) -> int:
         manager = _create_manager()
         if args.command == "list":
             capability = Capability(args.capability) if args.capability else None
-            _list_models(manager, capability)
+            entries = manager.list_models(capability)
+            if args.json:
+                _write_models_json(entries)
+            else:
+                _list_models(manager, capability)
             return 0
         if args.command == "download":
             return _download_model(
@@ -151,3 +160,48 @@ def _download_model(
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+
+def _write_models_json(entries) -> None:
+    import json
+
+    payload = {
+        "schema_version": 1,
+        "models": [
+            {
+                "id": entry.model.profile.model_id,
+                "display_name": entry.model.display_name,
+                "description": entry.model.description,
+                "publisher": entry.model.publisher,
+                "repository": entry.model.repository,
+                "revision": entry.model.revision,
+                "license": entry.model.license_id,
+                "runtime": entry.model.runtime,
+                "capabilities": sorted(
+                    capability.value for capability in entry.model.profile.capabilities
+                ),
+                "location": entry.model.profile.location.value,
+                "estimated_memory_mb": entry.model.profile.estimated_memory_mb,
+                "estimated_gpu_memory_mb": entry.model.profile.estimated_gpu_memory_mb,
+                "quality_score": entry.model.profile.quality_score,
+                "installation": {
+                    "installed": entry.installed,
+                    "verified": entry.verified,
+                    "installed_artifacts": list(entry.installed_artifacts),
+                    "missing_artifacts": list(entry.missing_artifacts),
+                },
+                "artifacts": [
+                    {
+                        "filename": artifact.filename,
+                        "size_bytes": artifact.size_bytes,
+                        "sha256": artifact.sha256,
+                    }
+                    for artifact in entry.model.artifacts
+                ],
+            }
+            for entry in entries
+        ],
+    }
+    json.dump(payload, sys.stdout, ensure_ascii=False, separators=(",", ":"))
+    sys.stdout.write("\\n")
