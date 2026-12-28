@@ -10,8 +10,10 @@ from __future__ import annotations
 import shutil
 import socket
 import subprocess
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -34,12 +36,19 @@ class LlamaCppConfig:
     gpu_layers: int = 0
     startup_timeout_seconds: float = 120.0
     shutdown_timeout_seconds: float = 5.0
+    idle_timeout_seconds: float = 300.0
+    idle_check_interval_seconds: float = 5.0
 
     def __post_init__(self) -> None:
         if self.context_size <= 0 or self.threads <= 0 or self.gpu_layers < 0:
             raise ValueError("Runtime context, thread and GPU layer settings are invalid.")
-        if self.startup_timeout_seconds <= 0 or self.shutdown_timeout_seconds <= 0:
-            raise ValueError("Runtime timeouts must be positive.")
+        if (
+            self.startup_timeout_seconds <= 0
+            or self.shutdown_timeout_seconds <= 0
+            or self.idle_timeout_seconds < 0
+            or self.idle_check_interval_seconds <= 0
+        ):
+            raise ValueError("Runtime timeouts must be positive; idle timeout may be zero.")
 
 
 @dataclass(slots=True)
@@ -66,21 +75,48 @@ class LlamaCppRuntime:
         self._process_factory = process_factory
         self._health_probe = health_probe or _probe_health
         self._session: RuntimeSession | None = None
+        self._lock = threading.RLock()
+        self._monitor_stop = threading.Event()
+        self._active_requests = 0
+        self._last_used = time.monotonic()
+        self._closed = False
+        self._monitor: threading.Thread | None = None
+        if config.idle_timeout_seconds > 0:
+            self._monitor = threading.Thread(
+                target=self._monitor_idle,
+                name="neon-local-model-idle-monitor",
+                daemon=True,
+            )
+            self._monitor.start()
 
     @property
     def session(self) -> RuntimeSession | None:
+        with self._lock:
+            return self._live_session_locked()
+
+    def _live_session_locked(self) -> RuntimeSession | None:
         if self._session is not None and self._session._process.poll() is not None:
             self._session = None
         return self._session
 
     def start(self, model: CatalogueModel) -> RuntimeSession:
         """Start an installed model after verifying its catalogue and registry state."""
-        if self.session is not None:
-            if self._session.model_id == model.profile.model_id:
-                return self._session
+        with self._lock:
+            return self._start_locked(model)
+
+    def _start_locked(self, model: CatalogueModel) -> RuntimeSession:
+        if self._closed:
+            raise LocalRuntimeError("The local model runtime has been shut down.")
+        active_session = self._live_session_locked()
+        if active_session is not None:
+            if active_session.model_id == model.profile.model_id:
+                self._last_used = time.monotonic()
+                return active_session
+            if self._active_requests:
+                raise LocalRuntimeError("Cannot switch models while a model request is active.")
             # The router has explicitly selected a different eligible local model.
             # Unload the previous model before admitting the next one.
-            self.stop()
+            self._stop_locked()
 
         if model.profile.location is not ExecutionLocation.LOCAL:
             raise LocalRuntimeError("The llama.cpp adapter only runs local models.")
@@ -163,21 +199,67 @@ class LlamaCppRuntime:
                     port=port,
                     _process=process,
                 )
+                self._last_used = time.monotonic()
                 return self._session
             time.sleep(0.1)
 
         _stop_process(process, self._config.shutdown_timeout_seconds)
         raise LocalRuntimeError("llama-server did not become healthy before the startup timeout.")
 
-    def stop(self) -> None:
-        """Stop the active server and release its process resources."""
+    @contextmanager
+    def activity(self, model: CatalogueModel) -> Iterator[RuntimeSession]:
+        """Protect a model from idle unloading while a request is in flight."""
+        with self._lock:
+            session = self._start_locked(model)
+            self._active_requests += 1
+            self._last_used = time.monotonic()
+        try:
+            yield session
+        finally:
+            with self._lock:
+                self._active_requests = max(0, self._active_requests - 1)
+                self._last_used = time.monotonic()
+
+    def unload_if_idle(self, *, now: float | None = None) -> bool:
+        """Unload the model after the configured idle interval."""
+        with self._lock:
+            if self._active_requests or self._live_session_locked() is None:
+                return False
+            current_time = time.monotonic() if now is None else now
+            if current_time - self._last_used < self._config.idle_timeout_seconds:
+                return False
+            self._stop_locked()
+            return True
+
+    def _monitor_idle(self) -> None:
+        while not self._monitor_stop.wait(self._config.idle_check_interval_seconds):
+            self.unload_if_idle()
+
+    def _stop_locked(self) -> None:
         session = self._session
         self._session = None
         if session is not None:
             _stop_process(session._process, self._config.shutdown_timeout_seconds)
 
+    def stop(self) -> None:
+        """Stop the active server and release its process resources."""
+        with self._lock:
+            if self._active_requests:
+                raise LocalRuntimeError("Cannot stop the local model while a request is active.")
+            self._stop_locked()
+
     def shutdown(self) -> None:
-        self.stop()
+        """Stop idle monitoring and release the active model."""
+        if self._closed:
+            return
+        self._monitor_stop.set()
+        if self._monitor is not None and self._monitor is not threading.current_thread():
+            self._monitor.join(timeout=self._config.shutdown_timeout_seconds + 1)
+        with self._lock:
+            if self._active_requests:
+                raise LocalRuntimeError("Cannot shut down the local model while a request is active.")
+            self._stop_locked()
+            self._closed = True
 
     def _resolve_executable(self, configured: str | Path) -> Path:
         value = str(configured)
