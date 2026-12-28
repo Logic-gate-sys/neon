@@ -8,6 +8,7 @@ use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND},
     Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
     System::LibraryLoader::GetModuleHandleW,
+    UI::Input::KeyboardAndMouse::SetFocus,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_DEFPUSHBUTTON, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW,
         DestroyWindow, DispatchMessageW, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, GetMessageW, GetSystemMetrics,
