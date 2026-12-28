@@ -12,7 +12,7 @@ Layer Dock and native desktop shell are still outstanding.
 
 1. The Windows executor discovers visible candidate windows without reading their contents.
 2. The user selects one target and enters a natural-language task goal in the native Interact picker; the task request contains only that selection and goal.
-3. `executor/` observes selected targets through `PerceptionAdapter`, applying a bounded `PerceptionPolicy`.
+3. `executor/` observes selected-window metadata through `PerceptionAdapter`; bounded Windows UI Automation structure is available only when the user explicitly enables accessibility observation.
 4. The harness validates that observations contain only selected, non-duplicate targets and respect the requested content limits.
 5. `PythonPlanningProvider` sends the task request and bounded observation to `python -m neon_ai.bridge`.
 6. The Python AI package calls the configured OpenAI-compatible model endpoint and converts its response into the shared protocol-v1 `TaskPlan`.
@@ -54,9 +54,9 @@ flowchart TD
 ## Current implementation
 
 - Platform-neutral target discovery, perception, interaction and verification adapter traits.
-- A Windows-native adapter that enumerates visible windows and observes metadata only for explicitly selected targets.
+- A Windows-native adapter that enumerates visible windows and observes metadata only for explicitly selected targets by default, with opt-in bounded UI Automation control-tree observation.
 - Real Windows `focus_window` and `minimize_window` interactions with independent foreground/minimized-state verification.
-- Explicit target-selection and bounded-perception contracts with JSON Schemas.
+- Explicit target-selection and bounded-perception contracts with JSON Schemas, including snapshot-scoped accessibility element IDs and parent relationships.
 - Harness validation rejects observations of unselected/duplicate targets and over-limit content.
 - A Python AI planner using a replaceable model-provider interface and an OpenAI-compatible endpoint adapter.
 - A JSON process bridge and Rust `PythonPlanningProvider` that translate shared request/observation data into a protocol-v1 task plan.
@@ -109,13 +109,23 @@ the finished Neon interaction model.
 
 ## Deliberate limitations
 
+The Windows adapter supports bounded accessibility observation only when
+`NEON_ENABLE_ACCESSIBILITY=1` is set before launch. It traverses the selected
+window's UI Automation control view, capped at 64 elements and four levels.
+Only a small allowlist of control labels is retained; labels are capped at 120
+characters and share the configured perception text budget. Password labels,
+field values, and document text are not collected. The harness independently
+validates target ownership, element identity, parent relationships, bounds and
+password redaction. Accessible names can still contain private information,
+so the default remains metadata-only.
+
 The current Windows adapter supports two real interactions: focusing an
 explicitly selected visible window and minimizing that selected window. Both
 operations are typed, require plan approval, and are independently checked
 against the resulting foreground/minimized window state. Minimizing is
-reversible by focusing the same window again. It does not capture a screen, inspect an
-accessibility tree, read document content, or perform general keyboard/mouse
-input. Windows may deny foreground activation; in that case the action reports
+reversible by focusing the same window again. It does not capture a screen, read document content or field values,
+or perform general keyboard/mouse input. Accessibility element IDs are
+observational only and cannot yet be clicked or used as action targets. Windows may deny foreground activation; in that case the action reports
 failure rather than claiming success.
 
 The Python planner is now wired to the Rust planning-provider boundary, but its
