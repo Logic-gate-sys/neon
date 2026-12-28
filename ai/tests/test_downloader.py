@@ -173,7 +173,7 @@ def test_rejects_artifact_with_mismatched_checksum(tmp_path):
 
 def test_rejects_artifact_not_declared_by_model(tmp_path):
     data = b"model bytes"
-    model, artifact = make_model(data)
+    model, _artifact = make_model(data)
     other = ModelArtifact(
         url="https://models.example.org/other.gguf",
         filename="other.gguf",
