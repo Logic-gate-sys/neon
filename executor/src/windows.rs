@@ -25,8 +25,8 @@ use windows_sys::Win32::{
     },
     UI::WindowsAndMessaging::{
         EnumWindows, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW,
-        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow,
-        ShowWindow,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_MINIMIZE, SW_RESTORE,
+        SetForegroundWindow, ShowWindow,
     },
 };
 
@@ -238,10 +238,11 @@ impl crate::interaction::InteractionAdapter for WindowsDesktopAdapter {
         task_id: &TaskId,
         step: &neon_proto::v1::ActionStep,
     ) -> Result<ActionOutcome, ExecutorError> {
-        let Some(ActionCommand::FocusWindow { target_id }) = &step.command else {
-            return Err(ExecutorError::new(
-                "Windows adapter only supports the typed focus_window command",
-            ));
+        let Some(command) = &step.command else {
+            return Err(ExecutorError::new("Windows adapter requires a typed desktop command"));
+        };
+        let target_id = match command {
+            ActionCommand::FocusWindow { target_id } | ActionCommand::MinimizeWindow { target_id } => target_id,
         };
         let Some(hwnd) = self.selected_handle(target_id) else {
             return Err(ExecutorError::new(
@@ -254,21 +255,35 @@ impl crate::interaction::InteractionAdapter for WindowsDesktopAdapter {
             ));
         }
 
-        if unsafe { IsIconic(hwnd) } != 0 {
-            unsafe { ShowWindow(hwnd, SW_RESTORE) };
-        }
-        unsafe { SetForegroundWindow(hwnd) };
-        let focused = unsafe { GetForegroundWindow() } == hwnd;
+        let (succeeded, description) = match command {
+            ActionCommand::FocusWindow { .. } => {
+                if unsafe { IsIconic(hwnd) } != 0 {
+                    unsafe { ShowWindow(hwnd, SW_RESTORE) };
+                }
+                unsafe { SetForegroundWindow(hwnd) };
+                let focused = unsafe { GetForegroundWindow() } == hwnd;
+                (focused, if focused {
+                    format!("Focused selected window '{target_id}'")
+                } else {
+                    format!("Windows did not grant foreground focus to '{target_id}'")
+                })
+            }
+            ActionCommand::MinimizeWindow { .. } => {
+                unsafe { ShowWindow(hwnd, SW_MINIMIZE) };
+                let minimized = unsafe { IsIconic(hwnd) } != 0;
+                (minimized, if minimized {
+                    format!("Minimized selected window '{target_id}'")
+                } else {
+                    format!("Windows did not minimize '{target_id}'")
+                })
+            }
+        };
 
         Ok(ActionOutcome {
             task_id: task_id.clone(),
             step_id: step.step_id.clone(),
-            description: if focused {
-                format!("Focused selected window '{target_id}'")
-            } else {
-                format!("Windows did not grant foreground focus to '{target_id}'")
-            },
-            succeeded: focused,
+            description,
+            succeeded,
             observed_at_unix_ms: Self::now_unix_ms(),
         })
     }
@@ -285,8 +300,9 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
         let mut verified_step_ids = Vec::new();
 
         for step in &plan.steps {
-            let Some(ActionCommand::FocusWindow { target_id }) = &step.command else {
-                continue;
+            let Some(command) = &step.command else { continue; };
+            let target_id = match command {
+                ActionCommand::FocusWindow { target_id } | ActionCommand::MinimizeWindow { target_id } => target_id,
             };
             let Some(hwnd) = self.selected_handle(target_id) else {
                 continue;
@@ -294,7 +310,11 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
             let has_successful_outcome = outcomes
                 .iter()
                 .any(|outcome| outcome.step_id == step.step_id && outcome.succeeded);
-            if has_successful_outcome && foreground == hwnd {
+            let expected_state_matches = match command {
+                ActionCommand::FocusWindow { .. } => foreground == hwnd,
+                ActionCommand::MinimizeWindow { .. } => unsafe { IsIconic(hwnd) } != 0,
+            };
+            if has_successful_outcome && expected_state_matches {
                 verified_step_ids.push(step.step_id.clone());
             }
         }
@@ -307,7 +327,7 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
             verified_step_ids,
             all_steps_verified,
             evidence_summary: if all_steps_verified {
-                "Windows foreground-window state matches the explicitly selected target.".to_owned()
+                "Windows window state matches each approved focus/minimize command for the explicitly selected target.".to_owned()
             } else {
                 "One or more planned outcomes could not be confirmed from foreground-window state."
                     .to_owned()
