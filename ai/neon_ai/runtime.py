@@ -119,6 +119,8 @@ class LlamaCppRuntime:
             str(executable),
             "--model",
             str(model_path),
+            "--alias",
+            model.profile.model_id,
             "--host",
             "127.0.0.1",
             "--port",
