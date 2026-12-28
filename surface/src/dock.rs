@@ -29,6 +29,13 @@ impl DockMode {
     }
 }
 
+/// A top-level choice from the Layer Dock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DockAction {
+    Mode(DockMode),
+    ManageModels,
+}
+
 /// A user's Interact-mode selection from the native target picker.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TargetSelection {
@@ -46,6 +53,11 @@ mod tests {
             DockMode::ALL.map(DockMode::label),
             ["Voice", "Interact", "Conversation"]
         );
+    }
+
+    #[test]
+    fn model_management_is_a_secondary_dock_action() {
+        assert_ne!(DockAction::ManageModels, DockAction::Mode(DockMode::Interact));
     }
 
     #[test]
