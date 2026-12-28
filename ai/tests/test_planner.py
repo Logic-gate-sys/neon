@@ -3,7 +3,8 @@ import json
 import pytest
 
 from neon_ai import ObservedTarget, PlanningContext, RiskLevel, create_plan
-from neon_ai.planner import PlanningError, _extract_json
+from neon_ai.contracts import ObservedAccessibilityElement
+from neon_ai.planner import PlanningError, _context_payload, _extract_json
 from neon_ai.providers import ModelProviderError
 
 
@@ -229,3 +230,41 @@ def test_minimize_command_must_reference_a_user_selected_target():
 
     with pytest.raises(PlanningError, match="not selected by the user"):
         create_plan(context(), provider)
+
+
+def test_planning_context_includes_only_the_supplied_accessibility_metadata():
+    base = context()
+    enriched = PlanningContext(
+        task_id=base.task_id,
+        goal=base.goal,
+        targets=base.targets,
+        accessibility_elements=(
+            ObservedAccessibilityElement(
+                target_id="window-1",
+                element_id="uia-1",
+                parent_element_id=None,
+                role="button",
+                label="Save",
+                depth=1,
+                is_password=False,
+                is_enabled=True,
+                is_offscreen=False,
+            ),
+        ),
+    )
+
+    payload = _context_payload(enriched)
+
+    assert payload["accessibility_elements"] == [
+        {
+            "target_id": "window-1",
+            "element_id": "uia-1",
+            "parent_element_id": None,
+            "role": "button",
+            "label": "Save",
+            "depth": 1,
+            "is_password": False,
+            "is_enabled": True,
+            "is_offscreen": False,
+        }
+    ]
