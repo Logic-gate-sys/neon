@@ -18,7 +18,6 @@ from pathlib import Path, PurePosixPath
 from .catalogue import CatalogueModel, ModelArtifact, ModelCatalogue
 from .model_routing import Capability
 
-
 _REGISTRY_VERSION = 1
 _MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
