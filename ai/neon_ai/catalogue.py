@@ -16,6 +16,7 @@ from .model_routing import Capability, ExecutionLocation, ModelProfile
 _SCHEMA_VERSION = 1
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
 _REVISION = re.compile(r"^[a-f0-9]{40,64}$")
+_FILENAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,254}$")
 _MAX_MODELS_PER_CAPABILITY = 3
 
 
@@ -34,8 +35,8 @@ class ModelArtifact:
         parsed = urlparse(self.url)
         if parsed.scheme != "https" or not parsed.netloc:
             raise CatalogueError("Model artifacts must use an absolute HTTPS URL.")
-        if not self.filename or self.filename in {".", ".."} or "/" in self.filename or "\\" in self.filename:
-            raise CatalogueError("Artifact filename must be a plain filename.")
+        if not _FILENAME.fullmatch(self.filename):
+            raise CatalogueError("Artifact filename contains unsupported or unsafe characters.")
         if self.size_bytes <= 0:
             raise CatalogueError("Artifact size must be positive.")
         if not _SHA256.fullmatch(self.sha256):
