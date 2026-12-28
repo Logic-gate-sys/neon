@@ -7,12 +7,12 @@ from typing import Any
 
 from .contracts import ObservedTarget, PlanningContext
 from .planner import create_plan
-from .providers import OpenAICompatibleProvider
+from .providers import ModelProvider, OpenAICompatibleProvider
 
 _MAX_INPUT_BYTES = 1_048_576
 
 
-def plan_from_payload(payload: dict[str, Any]) -> dict[str, Any]:
+def plan_from_payload(\n    payload: dict[str, Any], provider: ModelProvider | None = None\n) -> dict[str, Any]:
     request = payload.get("request")
     snapshot = payload.get("observed_context")
     if not isinstance(request, dict) or not isinstance(snapshot, dict):
@@ -52,7 +52,7 @@ def plan_from_payload(payload: dict[str, Any]) -> dict[str, Any]:
         targets=observed,
         constraints=tuple(constraints),
     )
-    plan = create_plan(planning_context, OpenAICompatibleProvider.from_env())
+    plan = create_plan(\n        planning_context, provider or OpenAICompatibleProvider.from_env()\n    )
     return plan.to_dict()
 
 
