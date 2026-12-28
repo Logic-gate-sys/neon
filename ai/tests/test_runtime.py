@@ -93,6 +93,7 @@ def test_starts_verified_local_model_on_loopback(tmp_path):
     assert "127.0.0.1" in processes[0].command
     assert processes[0].kwargs["shell"] is False
     assert runtime.session is session
+    runtime.shutdown()
 
 
 def test_does_not_start_unregistered_model(tmp_path):
@@ -109,6 +110,7 @@ def test_does_not_start_unregistered_model(tmp_path):
 
     with pytest.raises(LocalRuntimeError, match="not installed"):
         runtime.start(model)
+    runtime.shutdown()
 
 
 def test_switching_models_unloads_previous_runtime_before_loading_next(tmp_path):
@@ -160,7 +162,7 @@ def test_switching_models_unloads_previous_runtime_before_loading_next(tmp_path)
     assert runtime.session.model_id == "local-reasoner-second"
     assert len(processes) == 2
 
-    runtime.stop()
+    runtime.shutdown()
     assert processes[1].terminated is True
     assert runtime.session is None
 
@@ -195,6 +197,7 @@ def test_refuses_hosted_models(tmp_path):
 
     with pytest.raises(LocalRuntimeError, match="only runs local"):
         runtime.start(hosted)
+    runtime.shutdown()
 
 
 def test_rejects_model_with_unverified_files(tmp_path):
@@ -212,8 +215,72 @@ def test_rejects_model_with_unverified_files(tmp_path):
 
     with pytest.raises(LocalRuntimeError, match="integrity verification"):
         runtime.start(model)
+    runtime.shutdown()
 
 
 def test_runtime_configuration_rejects_invalid_resource_settings():
     with pytest.raises(ValueError, match="settings are invalid"):
         LlamaCppConfig(executable="llama-server", context_size=0)
+
+
+
+def test_idle_runtime_unloads_after_configured_interval(tmp_path):
+    registry, model = installed_reasoning_model(tmp_path)
+    executable = tmp_path / "llama-server"
+    executable.write_text("placeholder", encoding="utf-8")
+    processes = []
+    runtime = LlamaCppRuntime(
+        registry,
+        LlamaCppConfig(
+            executable=executable,
+            idle_timeout_seconds=60,
+        ),
+        process_factory=lambda command, **kwargs: processes.append(FakeProcess(command, **kwargs)) or processes[-1],
+        health_probe=lambda _url, _timeout: True,
+    )
+
+    runtime.start(model)
+    runtime._last_used -= 61
+
+    assert runtime.unload_if_idle() is True
+    assert processes[0].terminated is True
+    assert runtime.session is None
+    runtime.shutdown()
+
+
+def test_idle_runtime_does_not_unload_during_active_request(tmp_path):
+    registry, model = installed_reasoning_model(tmp_path)
+    executable = tmp_path / "llama-server"
+    executable.write_text("placeholder", encoding="utf-8")
+    processes = []
+    runtime = LlamaCppRuntime(
+        registry,
+        LlamaCppConfig(
+            executable=executable,
+            idle_timeout_seconds=60,
+        ),
+        process_factory=lambda command, **kwargs: processes.append(FakeProcess(command, **kwargs)) or processes[-1],
+        health_probe=lambda _url, _timeout: True,
+    )
+
+    with runtime.activity(model):
+        runtime._last_used -= 61
+        assert runtime.unload_if_idle() is False
+        assert runtime.session is not None
+
+    assert runtime.unload_if_idle() is False
+    runtime._last_used -= 61
+    assert runtime.unload_if_idle() is True
+    assert processes[0].terminated is True
+    runtime.shutdown()
+
+
+def test_zero_idle_timeout_disables_background_monitor(tmp_path):
+    registry, _model = installed_reasoning_model(tmp_path)
+    runtime = LlamaCppRuntime(
+        registry,
+        LlamaCppConfig(executable="llama-server", idle_timeout_seconds=0),
+    )
+
+    assert runtime._monitor is None
+    runtime.shutdown()
