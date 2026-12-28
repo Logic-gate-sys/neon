@@ -1,24 +1,31 @@
 //! Minimal native Windows Layer Dock entry surface.
 
 use crate::{SurfaceError, dock::DockMode};
-use std::sync::atomic::{AtomicU16, Ordering};
+use neon_proto::v1::AvailableTarget;
+use std::sync::atomic::{AtomicU16, AtomicUsize, Ordering};
 use windows_sys::Win32::{
     Foundation::GetLastError,
+    Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
+    Foundation::{GetLastError, HWND, HINSTANCE, LPARAM},
     Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
-        DispatchMessageW, GetMessageW, GetSystemMetrics, HMENU, RegisterClassW, SM_CXSCREEN,
-        SM_CYSCREEN, SW_SHOW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WNDCLASSW,
-        WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_SYSMENU,
-        WS_VISIBLE,
+        DispatchMessageW, GetDlgItem, GetMessageW, GetSystemMetrics, HMENU, LB_ADDSTRING,
+        LB_GETCURSEL, LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SendMessageW,
+        SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
+        WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_VSCROLL,
     },
 };
 
 const MODE_VOICE: u16 = 4101;
 const MODE_INTERACT: u16 = 4102;
 const MODE_CONVERSATION: u16 = 4103;
+const TARGET_LIST_ID: u16 = 4301;
+const TARGET_CONFIRM_ID: u16 = 4302;
 static SELECTED_MODE: AtomicU16 = AtomicU16::new(0);
+static SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
 
 /// Opens the compact, always-on-top entry dock and returns the selected mode.
 ///
@@ -169,7 +176,160 @@ impl WindowsLayerDock {
             MODE_CONVERSATION => Some(DockMode::Conversation),
             _ => None,
         })
+    } 
+    /// Presents discovered windows in a native list and returns the selected index.
+    pub fn select_target(
+        &mut self,
+        targets: &[AvailableTarget],
+    ) -> Result<Option<usize>, SurfaceError> {
+        if targets.is_empty() {
+            return Ok(None);
+        }
+        SELECTED_TARGET_INDEX.store(0, Ordering::Relaxed);
+
+        let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
+        if instance.is_null() {
+            return Err(SurfaceError::new(
+                "Could not acquire the Windows application instance",
+            ));
+        }
+
+        let class_name = to_wide("NeonTargetPickerWindow");
+        let window_title = to_wide("Neon · Choose a window");
+        let window_class = WNDCLASSW {
+            style: 0,
+            lpfnWndProc: Some(target_picker_proc),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: instance,
+            hIcon: std::ptr::null_mut(),
+            hCursor: std::ptr::null_mut(),
+            hbrBackground: unsafe { GetSysColorBrush(COLOR_WINDOW) },
+            lpszMenuName: std::ptr::null(),
+            lpszClassName: class_name.as_ptr(),
+        };
+        if unsafe { RegisterClassW(&window_class) } == 0 && unsafe { GetLastError() } != 1410 {
+            return Err(SurfaceError::new(
+                "Could not register the Neon target-picker window",
+            ));
+        }
+
+        let width = 700;
+        let height = 560;
+        let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+        let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+        let x = (screen_width - width).max(0) / 2;
+        let y = (screen_height - height).max(0) / 2;
+        let window = unsafe {
+            CreateWindowExW(
+                WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+                class_name.as_ptr(),
+                window_title.as_ptr(),
+                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
+                x,
+                y,
+                width,
+                height,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                instance,
+                std::ptr::null(),
+            )
+        };
+        if window.is_null() {
+            return Err(SurfaceError::new(
+                "Could not create the Neon target-picker window",
+            ));
+        }
+
+        create_label(
+            window,
+            instance,
+            "Choose the application window Neon should work with.",
+            22,
+            18,
+            640,
+            28,
+        );
+        let list_class = to_wide("LISTBOX");
+        let listbox = unsafe {
+            CreateWindowExW(
+                0,
+                list_class.as_ptr(),
+                std::ptr::null(),
+                WS_CHILD
+                    | WS_VISIBLE
+                    | WS_BORDER
+                    | WS_VSCROLL
+                    | LBS_NOTIFY as u32
+                    | LBS_HASSTRINGS as u32,
+                22,
+                60,
+                640,
+                410,
+                window,
+                TARGET_LIST_ID as usize as HMENU,
+                instance,
+                std::ptr::null(),
+            )
+        };
+        if listbox.is_null() {
+            unsafe { DestroyWindow(window) };
+            return Err(SurfaceError::new(
+                "Could not create the Neon application-window list",
+            ));
+        }
+
+        for target in targets {
+            let label = to_wide(&format!(
+                "{}  —  {}",
+                display_safe(&target.application),
+                display_safe(&target.title)
+            ));
+            let result = unsafe {
+                SendMessageW(listbox, LB_ADDSTRING, 0, label.as_ptr() as LPARAM)
+            };
+            if result < 0 {
+                unsafe { DestroyWindow(window) };
+                return Err(SurfaceError::new(
+                    "Could not populate the Neon application-window list",
+                ));
+            }
+        }
+        unsafe { SendMessageW(listbox, LB_SETCURSEL, 0, 0) };
+
+        create_label(
+            window,
+            instance,
+            "Only the selected window's metadata is used in this workflow.",
+            22,
+            484,
+            470,
+            28,
+        );
+        create_picker_button(window, instance)?;
+
+        unsafe { ShowWindow(window, SW_SHOW) };
+        let mut message = unsafe { std::mem::zeroed() };
+        loop {
+            let status = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
+            if status == -1 {
+                unsafe { DestroyWindow(window) };
+                return Err(SurfaceError::new("The Neon target-picker message loop failed"));
+            }
+            if status == 0 {
+                break;
+            }
+            unsafe {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+
+        let selected = SELECTED_TARGET_INDEX.load(Ordering::Relaxed);
+        Ok((selected > 0).then_some(selected - 1))
     }
+
 }
 
 fn create_label(
@@ -225,6 +385,84 @@ fn create_mode_button(
             instance,
             std::ptr::null(),
         );
+    }
+}
+
+fn create_picker_button(
+    parent: HWND,
+    instance: HINSTANCE,
+) -> Result<(), SurfaceError> {
+    let class = to_wide("BUTTON");
+    let label = to_wide("Use selected window");
+    let button = unsafe {
+        CreateWindowExW(
+            0,
+            class.as_ptr(),
+            label.as_ptr(),
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
+            494,
+            480,
+            168,
+            38,
+            parent,
+            TARGET_CONFIRM_ID as usize as HMENU,
+            instance,
+            std::ptr::null(),
+        )
+    };
+    if button.is_null() {
+        Err(SurfaceError::new(
+            "Could not create the target-picker confirmation button",
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+fn display_safe(value: &str) -> String {
+    value
+        .chars()
+        .map(|character| {
+            if character.is_control() || character.is_whitespace() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+unsafe extern "system" fn target_picker_proc(
+    window: HWND,
+    message: u32,
+    wparam: usize,
+    lparam: LPARAM,
+) -> isize {
+    match message {
+        WM_COMMAND
+            if ((wparam >> 16) & 0xffff) as u32 == BN_CLICKED
+                && (wparam & 0xffff) as u16 == TARGET_CONFIRM_ID =>
+        {
+            let listbox = unsafe { GetDlgItem(window, TARGET_LIST_ID as i32) };
+            if listbox.is_null() {
+                return 0;
+            }
+            let selected = unsafe { SendMessageW(listbox, LB_GETCURSEL, 0, 0) };
+            if selected < 0 {
+                return 0;
+            }
+            SELECTED_TARGET_INDEX.store(selected as usize + 1, Ordering::Relaxed);
+            unsafe { DestroyWindow(window) };
+            0
+        }
+        WM_DESTROY => {
+            unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostQuitMessage(0) };
+            0
+        }
+        _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
     }
 }
 
