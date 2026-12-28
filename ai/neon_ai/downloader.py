@@ -44,8 +44,14 @@ class HTTPSOnlyRedirectHandler(HTTPRedirectHandler):
 
     def redirect_request(self, request, file_pointer, code, message, headers, new_url):
         parsed = urlsplit(new_url)
-        if parsed.scheme != "https" or not parsed.hostname:
-            raise DownloadError("Model artifact redirects must remain on HTTPS.")
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.fragment
+        ):
+            raise DownloadError("Model artifact redirects must remain on credential-free HTTPS.")
         return super().redirect_request(
             request, file_pointer, code, message, headers, new_url
         )
