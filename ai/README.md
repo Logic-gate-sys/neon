@@ -159,6 +159,11 @@ installed model only after verification. No model is installed automatically.
 
 ## Installed model registry
 
+The persisted registry format is documented in
+`ai/catalogue/installed-model-registry-v1.schema.json`. It is versioned
+separately from the distributable catalogue because installed state is local
+to each user's machine.
+
 `InstalledModelRegistry` stores metadata for artifacts
 that the user has already downloaded into Neon's managed model directory.
 `register_verified_artifact(model, artifact, path)` accepts
