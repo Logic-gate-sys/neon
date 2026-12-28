@@ -75,6 +75,7 @@ pub struct ObservedElement {
     pub parent_element_id: Option<String>,
     pub role: String,
     pub label: Option<String>,
+    pub is_password: bool,
     pub depth: u8,
     pub is_enabled: Option<bool>,
     pub is_offscreen: Option<bool>,
