@@ -136,9 +136,16 @@ def _download_model(
         print("\nDownload cancelled. Partial data is retained for resuming.", file=sys.stderr)
         return 130
     print(file=sys.stderr)
-    print(f"Downloaded and registered: {result.installed_model.model_id}")
+    print(f"Downloaded and registered artifact for: {result.installed_model.model_id}")
     print(f"Artifact: {result.download.path}")
-    print("The model is registered; it will only run when selected and admitted by resource policy.")
+    availability = next(
+        entry for entry in manager.list_models()
+        if entry.model.profile.model_id == result.installed_model.model_id
+    )
+    if availability.installed:
+        print("Model is fully installed and verified; runtime selection remains subject to resource policy.")
+    else:
+        print(f"Additional artifacts are required before the model can run: {', '.join(availability.missing_artifacts)}")
     return 0
 
 
