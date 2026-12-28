@@ -10,10 +10,10 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, GetDlgItem, GetMessageW, GetSystemMetrics, HMENU, LB_ADDSTRING,
-        LB_GETCURSEL, LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SendMessageW,
-        SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
-        WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-        WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_VSCROLL,
+        LB_GETCURSEL, LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SM_CXSCREEN,
+        SM_CYSCREEN, SW_SHOW, SendMessageW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
+        WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED,
+        WS_SYSMENU, WS_VISIBLE, WS_VSCROLL,
     },
 };
 
@@ -174,7 +174,8 @@ impl WindowsLayerDock {
             MODE_CONVERSATION => Some(DockMode::Conversation),
             _ => None,
         })
-    } 
+    }
+
     /// Presents discovered windows in a native list and returns the selected index.
     pub fn select_target(
         &mut self,
@@ -284,9 +285,8 @@ impl WindowsLayerDock {
                 display_safe(&target.application),
                 display_safe(&target.title)
             ));
-            let result = unsafe {
-                SendMessageW(listbox, LB_ADDSTRING, 0, label.as_ptr() as LPARAM)
-            };
+            let result =
+                unsafe { SendMessageW(listbox, LB_ADDSTRING, 0, label.as_ptr() as LPARAM) };
             if result < 0 {
                 unsafe { DestroyWindow(window) };
                 return Err(SurfaceError::new(
@@ -316,7 +316,9 @@ impl WindowsLayerDock {
             let status = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
             if status == -1 {
                 unsafe { DestroyWindow(window) };
-                return Err(SurfaceError::new("The Neon target-picker message loop failed"));
+                return Err(SurfaceError::new(
+                    "The Neon target-picker message loop failed",
+                ));
             }
             if status == 0 {
                 break;
