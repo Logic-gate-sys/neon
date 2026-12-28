@@ -234,6 +234,7 @@ def test_idle_runtime_unloads_after_configured_interval(tmp_path):
         LlamaCppConfig(
             executable=executable,
             idle_timeout_seconds=60,
+            idle_check_interval_seconds=3600,
         ),
         process_factory=lambda command, **kwargs: processes.append(FakeProcess(command, **kwargs)) or processes[-1],
         health_probe=lambda _url, _timeout: True,
