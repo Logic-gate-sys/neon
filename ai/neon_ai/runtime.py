@@ -22,7 +22,7 @@ from .model_routing import Capability, ExecutionLocation
 from .registry import InstalledModelRegistry
 
 
-class RuntimeErrorBase(RuntimeError):
+class LocalRuntimeError(RuntimeError):
     """A local model runtime could not be started or managed."""
 
 
@@ -78,18 +78,18 @@ class LlamaCppRuntime:
         if self.session is not None:
             if self._session.model_id == model.profile.model_id:
                 return self._session
-            raise RuntimeErrorBase("A local model is already active; stop it before starting another.")
+            raise LocalRuntimeError("A local model is already active; stop it before starting another.")
 
         if model.profile.location is not ExecutionLocation.LOCAL:
-            raise RuntimeErrorBase("The llama.cpp adapter only runs local models.")
+            raise LocalRuntimeError("The llama.cpp adapter only runs local models.")
         if model.runtime != "llama.cpp":
-            raise RuntimeErrorBase(f"Model runtime '{model.runtime}' is not supported by this adapter.")
+            raise LocalRuntimeError(f"Model runtime '{model.runtime}' is not supported by this adapter.")
         if Capability.REASONING not in model.profile.capabilities:
-            raise RuntimeErrorBase("This initial llama.cpp adapter supports reasoning models only.")
+            raise LocalRuntimeError("This initial llama.cpp adapter supports reasoning models only.")
 
         installed = self._registry.get(model.profile.model_id)
         if installed is None:
-            raise RuntimeErrorBase("Model is not installed in Neon's local registry.")
+            raise LocalRuntimeError("Model is not installed in Neon's local registry.")
         expected_capabilities = tuple(sorted(value.value for value in model.profile.capabilities))
         if (
             installed.revision != model.revision
@@ -98,7 +98,7 @@ class LlamaCppRuntime:
             or installed.capabilities != expected_capabilities
             or not self._registry.verify(model.profile.model_id)
         ):
-            raise RuntimeErrorBase("Installed model is stale or failed integrity verification.")
+            raise LocalRuntimeError("Installed model is stale or failed integrity verification.")
 
         gguf_files = [
             artifact
@@ -106,12 +106,12 @@ class LlamaCppRuntime:
             if artifact.filename.lower().endswith(".gguf")
         ]
         if len(gguf_files) != 1:
-            raise RuntimeErrorBase("This adapter requires exactly one registered GGUF model file.")
+            raise LocalRuntimeError("This adapter requires exactly one registered GGUF model file.")
         model_path = (self._registry.model_root / gguf_files[0].relative_path).resolve()
         try:
             model_path.relative_to(self._registry.model_root)
         except ValueError as exc:
-            raise RuntimeErrorBase("Registered model path escapes the managed model directory.") from exc
+            raise LocalRuntimeError("Registered model path escapes the managed model directory.") from exc
 
         executable = self._resolve_executable(self._config.executable)
         port = _available_loopback_port()
@@ -140,14 +140,14 @@ class LlamaCppRuntime:
                 close_fds=True,
             )
         except OSError as exc:
-            raise RuntimeErrorBase(f"Could not launch llama-server: {exc}") from exc
+            raise LocalRuntimeError(f"Could not launch llama-server: {exc}") from exc
 
         base_url = f"http://127.0.0.1:{port}/v1"
         deadline = time.monotonic() + self._config.startup_timeout_seconds
         while time.monotonic() < deadline:
             return_code = process.poll()
             if return_code is not None:
-                raise RuntimeErrorBase(f"llama-server exited during startup (code {return_code}).")
+                raise LocalRuntimeError(f"llama-server exited during startup (code {return_code}).")
             if self._health_probe(f"http://127.0.0.1:{port}/health", 1.0):
                 self._session = RuntimeSession(
                     model_id=model.profile.model_id,
@@ -159,7 +159,7 @@ class LlamaCppRuntime:
             time.sleep(0.1)
 
         _stop_process(process, self._config.shutdown_timeout_seconds)
-        raise RuntimeErrorBase("llama-server did not become healthy before the startup timeout.")
+        raise LocalRuntimeError("llama-server did not become healthy before the startup timeout.")
 
     def stop(self) -> None:
         """Stop the active server and release its process resources."""
@@ -178,7 +178,7 @@ class LlamaCppRuntime:
             return candidate.resolve()
         located = shutil.which(value)
         if located is None:
-            raise RuntimeErrorBase(
+            raise LocalRuntimeError(
                 "llama-server was not found. Install llama.cpp separately and configure its executable path."
             )
         return Path(located).resolve()
