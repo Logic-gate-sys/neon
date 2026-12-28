@@ -56,7 +56,8 @@
 - [x] Define provider-neutral capability identifiers and model profile contracts under `ai/`.
 - [x] Add hardware-aware model admission and routing primitives with explicit local/hosted policy.
 - [x] Connect reasoning-model routing to the live planner provider boundary with per-request hardware checks and no implicit hosted fallback.
-- [ ] Generalize routing across all capability adapters and connect model runtime lifecycle management.
+- [x] Add an optional local llama.cpp reasoning runtime adapter for verified GGUF installations, loopback-only serving and explicit lifecycle control.
+- [ ] Generalize runtime lifecycle management across capabilities, including live resource telemetry and adaptive load/unload.
 - [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
 - [ ] Curate verified model entries with pinned revisions, licenses, artifact sizes, checksums and ordinary-hardware measurements.
 - [x] Add a local registry for explicitly installed model artifacts, verifying managed-directory containment, exact size and SHA-256 before registration.
