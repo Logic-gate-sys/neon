@@ -34,7 +34,7 @@ flowchart TD
     Discover["Discover visible windows\n(metadata only)"]
     Select["Native target picker\nSelect window + describe task goal"]
     Observe["Executor observes selected metadata"]
-    Plan["AI planner proposes typed focus_window plan"]
+    Plan["AI planner proposes typed focus_window or minimize_window plan"]
     Review["Native plan review\nReject is focused by default"]
     Approved{"Explicitly approved?"}
     Reject(["Reject — no action"])
@@ -55,12 +55,12 @@ flowchart TD
 
 - Platform-neutral target discovery, perception, interaction and verification adapter traits.
 - A Windows-native adapter that enumerates visible windows and observes metadata only for explicitly selected targets.
-- A real Windows `focus_window` interaction with independent foreground-window verification.
+- Real Windows `focus_window` and `minimize_window` interactions with independent foreground/minimized-state verification.
 - Explicit target-selection and bounded-perception contracts with JSON Schemas.
 - Harness validation rejects observations of unselected/duplicate targets and over-limit content.
 - A Python AI planner using a replaceable model-provider interface and an OpenAI-compatible endpoint adapter.
 - A JSON process bridge and Rust `PythonPlanningProvider` that translate shared request/observation data into a protocol-v1 task plan.
-- Typed command validation: the planner can currently propose only `focus_window`, and that command must reference a user-selected target.
+- Typed command validation: the planner can propose only `focus_window` or `minimize_window`, and each command must reference a user-selected target.
 - A bounded plan-review renderer that limits model-provided text before display.
 - A bounded task-result renderer and native Windows result surface that distinguish executed actions from independently verified outcomes, and explicitly report rejected plans as not executed.
 - A native Windows plan-review window that displays the bounded plan in a read-only scrollable view. Reject is focused by default; closing the window rejects the plan.
