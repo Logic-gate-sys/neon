@@ -29,6 +29,7 @@
 - [x] Verify foreground-window state independently after the action.
 - [x] Add a bounded plan-review renderer and native Windows plan-review window with explicit approval/rejection controls.
 - [x] Add a runnable Windows bootstrap executable connecting selection, planning, approval, execution and verification.
+- [x] Keep the Layer Dock workflow in a task loop and reuse one persistent Python AI worker across tasks.
 - [x] Move Interact target selection from the console into a native application-window picker.
 - [x] Capture the user's natural-language task goal in the native Interact picker and pass it to AI planning.
 - [x] Present completed and rejected workflows in a native result surface with per-step execution state and independent verification evidence.
@@ -56,6 +57,9 @@
 - [x] Define provider-neutral capability identifiers and model profile contracts under `ai/`.
 - [x] Add hardware-aware model admission and routing primitives with explicit local/hosted policy.
 - [x] Connect reasoning-model routing to the live planner provider boundary with per-request hardware checks and no implicit hosted fallback.
+- [x] Wire local-first routed provider construction into the live bridge; hosted inference requires explicit mode and endpoint configuration.
+- [x] Keep the local inference process warm across planning requests and release it when the persistent worker shuts down.
+- [x] Add basic system RAM/CPU telemetry and battery/low-memory signals where supported.
 - [x] Add an optional local llama.cpp reasoning runtime adapter for verified GGUF installations, loopback-only serving and explicit lifecycle control.
 - [ ] Generalize runtime lifecycle management across capabilities, including live resource telemetry and adaptive load/unload.
 - [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
