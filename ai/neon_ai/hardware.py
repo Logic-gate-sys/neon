@@ -4,6 +4,7 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
+import time
 from pathlib import Path
 
 from .model_routing import HardwareSnapshot
@@ -20,12 +21,15 @@ def current_hardware_snapshot() -> HardwareSnapshot:
     if os.name == "nt":
         total_memory, available_memory = _windows_memory()
         on_battery = _windows_on_battery()
+        cpu_pressure = _windows_cpu_pressure()
     else:
         total_memory, available_memory = _sysconf_memory()
         on_battery = _linux_on_battery() if sys.platform.startswith("linux") else False
+        cpu_pressure = _load_average_pressure(os.cpu_count() or 1)
 
     cpu_cores = os.cpu_count() or 1
-    foreground_pressure = available_memory < int(total_memory * 0.15)
+    memory_pressure = available_memory < int(total_memory * 0.15)
+    foreground_pressure = memory_pressure or cpu_pressure
     return HardwareSnapshot(
         total_memory_mb=total_memory,
         available_memory_mb=available_memory,
@@ -95,3 +99,49 @@ def _linux_on_battery() -> bool:
     except OSError:
         return False
     return False
+
+
+
+def _load_average_pressure(cpu_cores: int) -> bool:
+    try:
+        one_minute_load = os.getloadavg()[0]
+    except (AttributeError, OSError):
+        return False
+    return one_minute_load >= max(1.0, cpu_cores * 0.8)
+
+
+def _windows_cpu_pressure() -> bool:
+    class FileTime(ctypes.Structure):
+        _fields_ = [
+            ("dwLowDateTime", ctypes.c_ulong),
+            ("dwHighDateTime", ctypes.c_ulong),
+        ]
+
+    def read_times() -> tuple[int, int, int] | None:
+        idle, kernel, user = FileTime(), FileTime(), FileTime()
+        if not ctypes.windll.kernel32.GetSystemTimes(
+            ctypes.byref(idle),
+            ctypes.byref(kernel),
+            ctypes.byref(user),
+        ):
+            return None
+
+        def value(item: FileTime) -> int:
+            return (item.dwHighDateTime << 32) | item.dwLowDateTime
+
+        return value(idle), value(kernel), value(user)
+
+    first = read_times()
+    if first is None:
+        return False
+    time.sleep(0.05)
+    second = read_times()
+    if second is None:
+        return False
+
+    idle_delta = second[0] - first[0]
+    total_delta = (second[1] - first[1]) + (second[2] - first[2])
+    if total_delta <= 0:
+        return False
+    utilization = max(0.0, (total_delta - idle_delta) / total_delta)
+    return utilization >= 0.8
