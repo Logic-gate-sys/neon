@@ -312,7 +312,7 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
                 .any(|outcome| outcome.step_id == step.step_id && outcome.succeeded);
             let expected_state_matches = match command {
                 ActionCommand::FocusWindow { .. } => foreground == hwnd,
-                ActionCommand::MinimizeWindow { .. } => unsafe { IsIconic(hwnd) } != 0,
+                ActionCommand::MinimizeWindow { .. } => (unsafe { IsIconic(hwnd) }) != 0,
             };
             if has_successful_outcome && expected_state_matches {
                 verified_step_ids.push(step.step_id.clone());
