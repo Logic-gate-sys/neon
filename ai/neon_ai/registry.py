@@ -12,7 +12,7 @@ import os
 import re
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .catalogue import CatalogueModel, ModelArtifact
@@ -125,7 +125,7 @@ class InstalledModelRegistry:
             license_id=model.license_id,
             runtime=model.runtime,
             capabilities=tuple(sorted(capability.value for capability in model.profile.capabilities)),
-            installed_at=existing.installed_at if existing is not None else datetime.now(timezone.utc).isoformat(),
+            installed_at=existing.installed_at if existing is not None else datetime.now(UTC).isoformat(),
             artifacts=tuple(sorted(artifacts.values(), key=lambda item: item.relative_path)),
         )
         models[model_id] = installed
