@@ -1,0 +1,46 @@
+name: Windows MVP package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build and package Neon for Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packaging tools
+        run: python -m pip install --upgrade pip setuptools wheel
+
+      - name: Build distributable
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -OutputDirectory ./dist
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Neon-windows-x86_64
+          path: dist/Neon-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish tagged GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Neon-windows-x86_64.zip
+          generate_release_notes: true
