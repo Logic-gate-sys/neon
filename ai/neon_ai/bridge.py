@@ -12,7 +12,9 @@ from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvid
 _MAX_INPUT_BYTES = 1_048_576
 
 
-def plan_from_payload(\n    payload: dict[str, Any], provider: ModelProvider | None = None\n) -> dict[str, Any]:
+def plan_from_payload(
+    payload: dict[str, Any], provider: ModelProvider | None = None
+) -> dict[str, Any]:
     request = payload.get("request")
     snapshot = payload.get("observed_context")
     if not isinstance(request, dict) or not isinstance(snapshot, dict):
@@ -44,7 +46,7 @@ def plan_from_payload(\n    payload: dict[str, Any], provider: ModelProvider | N
     if not isinstance(constraints, list) or not all(
         isinstance(value, str) for value in constraints
     ):
-        raise ValueError("Task constraints must be a list of strings.")
+        raise TypeError("Task constraints must be a list of strings.")
 
     planning_context = PlanningContext(
         task_id=task_id,
@@ -52,7 +54,9 @@ def plan_from_payload(\n    payload: dict[str, Any], provider: ModelProvider | N
         targets=observed,
         constraints=tuple(constraints),
     )
-    plan = create_plan(\n        planning_context, provider or OpenAICompatibleProvider.from_env()\n    )
+    plan = create_plan(
+        planning_context, provider or OpenAICompatibleProvider.from_env()
+    )
     return plan.to_dict()
 
 
@@ -66,7 +70,7 @@ def main() -> int:
         if not isinstance(payload, dict):
             raise TypeError("Input must be a JSON object.")
         result = plan_from_payload(payload)
-    except Exception as exc:
+    except (ValueError, TypeError, KeyError, IndexError, OSError, ModelProviderError) as exc:
         print(f"Neon AI planning failed: {exc}", file=sys.stderr)
         return 1
     sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
