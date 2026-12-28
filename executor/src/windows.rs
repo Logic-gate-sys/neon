@@ -9,7 +9,8 @@ use crate::{
     perception::{PerceptionAdapter, TargetDiscoveryAdapter},
 };
 use neon_proto::v1::{
-    AvailableTarget, ObservedTarget, PerceptionPolicy, PerceptionSnapshot, TaskContext,
+    ActionCommand, ActionOutcome, AvailableTarget, ObservedTarget, PerceptionPolicy,
+    PerceptionSnapshot, TaskContext, TaskId, TaskPlan, TaskVerificationSummary,
 };
 use std::{
     collections::HashMap,
@@ -24,7 +25,8 @@ use windows_sys::Win32::{
     },
     UI::WindowsAndMessaging::{
         EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
-        IsWindowVisible,
+        GetForegroundWindow, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow,
+        SW_RESTORE,
     },
 };
 
@@ -90,6 +92,13 @@ impl WindowsDesktopAdapter {
 
     fn selected_handle(&self, target_id: &str) -> Option<HWND> {
         self.handles.get(target_id).copied()
+    }
+
+    fn now_unix_ms() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64
     }
 }
 
@@ -220,5 +229,92 @@ mod tests {
             )
             .unwrap();
         assert!(snapshot.targets.is_empty());
+    }
+}
+
+
+impl crate::interaction::InteractionAdapter for WindowsDesktopAdapter {
+    fn execute(
+        &mut self,
+        task_id: &TaskId,
+        step: &neon_proto::v1::ActionStep,
+    ) -> Result<ActionOutcome, ExecutorError> {
+        let Some(ActionCommand::FocusWindow { target_id }) = &step.command else {
+            return Err(ExecutorError::new(
+                "Windows adapter only supports the typed focus_window command",
+            ));
+        };
+        let Some(hwnd) = self.selected_handle(target_id) else {
+            return Err(ExecutorError::new(
+                "focus_window target was not discovered and selected by this adapter",
+            ));
+        };
+        if unsafe { IsWindowVisible(hwnd) } == 0 {
+            return Err(ExecutorError::new(
+                "focus_window target is no longer visible; rediscover targets",
+            ));
+        }
+
+        if unsafe { IsIconic(hwnd) } != 0 {
+            unsafe { ShowWindow(hwnd, SW_RESTORE) };
+        }
+        unsafe { SetForegroundWindow(hwnd) };
+        let focused = unsafe { GetForegroundWindow() } == hwnd;
+
+        Ok(ActionOutcome {
+            task_id: task_id.clone(),
+            step_id: step.step_id.clone(),
+            description: if focused {
+                format!("Focused selected window '{target_id}'")
+            } else {
+                format!("Windows did not grant foreground focus to '{target_id}'")
+            },
+            succeeded: focused,
+            observed_at_unix_ms: Self::now_unix_ms(),
+        })
+    }
+}
+
+impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
+    fn verify(
+        &mut self,
+        task_id: &TaskId,
+        plan: &TaskPlan,
+        outcomes: &[ActionOutcome],
+    ) -> Result<TaskVerificationSummary, ExecutorError> {
+        let foreground = unsafe { GetForegroundWindow() };
+        let mut verified_step_ids = Vec::new();
+
+        for step in &plan.steps {
+            let Some(ActionCommand::FocusWindow { target_id }) = &step.command else {
+                continue;
+            };
+            let Some(hwnd) = self.selected_handle(target_id) else {
+                continue;
+            };
+            let has_successful_outcome = outcomes.iter().any(|outcome| {
+                outcome.step_id == step.step_id && outcome.succeeded
+            });
+            if has_successful_outcome && foreground == hwnd {
+                verified_step_ids.push(step.step_id.clone());
+            }
+        }
+
+        let all_steps_verified =
+            !plan.steps.is_empty() && verified_step_ids.len() == plan.steps.len();
+        Ok(TaskVerificationSummary {
+            task_id: task_id.clone(),
+            plan_revision: plan.revision,
+            verified_step_ids,
+            all_steps_verified,
+            evidence_summary: if all_steps_verified {
+                "Windows foreground-window state matches the explicitly selected target."
+                    .to_owned()
+            } else {
+                "One or more planned outcomes could not be confirmed from foreground-window state."
+                    .to_owned()
+            },
+            checked_at_unix_ms: Self::now_unix_ms(),
+        })
     }
 }
