@@ -62,7 +62,7 @@ def create_planning_provider_from_env() -> RoutedModelProvider:
     catalogue_path = Path(
         os.getenv(
             "NEON_MODEL_CATALOGUE",
-            str(Path(__file__).resolve().parent.parent / "catalogue" / "models.json"),
+            str(Path(__file__).resolve().parent / "data" / "models.json"),
         )
     ).expanduser()
     model_root = Path(
