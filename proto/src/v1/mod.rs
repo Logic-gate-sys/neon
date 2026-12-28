@@ -123,6 +123,14 @@ pub enum RiskLevel {
     High,
 }
 
+/// A typed, narrowly scoped computer operation. Platform handles never cross this boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ActionCommand {
+    /// Bring an explicitly selected desktop window to the foreground.
+    FocusWindow { target_id: String },
+}
+
 /// One bounded action proposed by an intelligence capability.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ActionStep {
@@ -131,6 +139,8 @@ pub struct ActionStep {
     pub expected_outcome: String,
     pub risk: RiskLevel,
     pub requires_approval: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<ActionCommand>,
 }
 
 /// A plan is a proposal; it is not permission to execute its steps.
