@@ -66,7 +66,7 @@ impl PythonModelManager {
 
     /// Reads catalogue and install state. This command never downloads weights.
     pub fn list_models(&self) -> Result<ModelCatalogueSnapshot, ModelManagementError> {
-        let output = self.command().args(["list", "--json"]).output()
+        let output = self.command()?.args(["list", "--json"]).output()
             .map_err(ModelManagementError::Spawn)?;
         let snapshot = parse_catalogue_output(output)?;
         snapshot
