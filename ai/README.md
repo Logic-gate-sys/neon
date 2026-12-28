@@ -11,14 +11,39 @@ context into a structured, ordered plan. It uses a replaceable
 chat-completions adapter. That adapter can target hosted APIs or local inference
 servers that implement the same wire format.
 
-Configure it with environment variables:
+## Explicit local-first provider configuration
+
+The live bridge uses `RoutedModelProvider`. Local inference is the default;
+Neon never silently sends a task to a hosted endpoint when a local model is
+missing, too large, or unavailable.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEON_MODEL` | Model identifier (required) |
-| `NEON_BASE_URL` | API base URL; defaults to OpenAI's v1 endpoint |
-| `NEON_API_KEY` | Optional bearer token for authenticated endpoints |
-| `NEON_MODEL_TIMEOUT` | Request timeout in seconds; defaults to 45 |
+| `NEON_MODEL_MODE` | `local` (default) or explicitly `hosted` |
+| `NEON_MODEL` | Optional preferred local model ID; required in hosted mode |
+| `NEON_MODEL_CATALOGUE` | Catalogue JSON path; defaults to the bundled catalogue |
+| `NEON_MODEL_DIR` | Managed model directory; defaults to `~/.neon/models` |
+| `NEON_LLAMA_SERVER` | Path/name of an already-installed `llama-server` executable |
+| `NEON_MAX_MODEL_MEMORY_MB` | Maximum local model RAM budget; defaults to 4096 MiB |
+| `NEON_RESERVE_MEMORY_MB` | RAM reserve for the OS and other apps; defaults to 1536 MiB |
+| `NEON_MODEL_THREADS` | CPU threads for local inference; defaults to at most four |
+| `NEON_MODEL_CONTEXT_SIZE` | Local context size; defaults to 4096 tokens |
+| `NEON_MODEL_GPU_LAYERS` | Explicit llama.cpp GPU layer override; defaults to zero |
+| `NEON_MODEL_STARTUP_TIMEOUT` | Local server startup timeout; defaults to 120 seconds |
+| `NEON_MODEL_TIMEOUT` | Completion request timeout; defaults to 90 seconds locally |
+| `NEON_BASE_URL` | Required endpoint when hosted mode is explicitly selected |
+| `NEON_API_KEY` | Optional bearer token for an explicitly configured endpoint |
+
+To use hosted inference, set `NEON_MODEL_MODE=hosted`, `NEON_MODEL` and
+`NEON_BASE_URL`. Remote endpoints must use HTTPS. HTTP is accepted only for
+loopback addresses. There is no default OpenAI endpoint and no automatic
+hosted fallback.
+
+Local mode currently supports verified, installed reasoning models using the
+llama.cpp adapter. The catalogue is intentionally empty until exact model
+artifacts, revisions, licenses, checksums and ordinary-hardware performance
+have been curated. Neon does not download or install models automatically.
+
 
 ## Rust harness integration
 
@@ -28,10 +53,11 @@ The Rust harness invokes the process bridge with:
 python -m neon_ai.bridge
 ```
 
-The bridge reads one JSON object from stdin containing `request` and
-`observed_context`, then writes one protocol-v1 `TaskPlan` to stdout.
-Diagnostics go to stderr. Input is capped at 1 MiB. The harness adapter is
-`neon_harness::PythonPlanningProvider`.
+The bridge reads newline-delimited JSON objects from stdin, each containing
+`request` and `observed_context`, and writes one JSON response per line.
+Diagnostics go to stderr. Each request and response is capped at 1 MiB. The
+Rust `PythonPlanningProvider` keeps this worker alive across tasks; closing
+its stdin causes the worker to release its runtime and exit.
 
 Install the package in the Python environment used by the Neon process:
 
@@ -39,9 +65,9 @@ Install the package in the Python environment used by the Neon process:
 python -m pip install -e ai
 ```
 
-Set `NEON_MODEL` and any provider credentials in the environment inherited by
-the Neon process. Use `NEON_PYTHON` to select the Python executable. When
-running directly from a source checkout without installing the package, set
+Set the local or hosted provider variables in the environment inherited by
+Neon. Use `NEON_PYTHON` to select the Python executable. When running directly
+from a source checkout without installing the package, set
 `NEON_AI_PACKAGE_DIR` to the repository's `ai/` directory.
 
 ## Command boundary
@@ -121,10 +147,13 @@ flowchart TD
     Decision -->|"No"| Explain
 ```
 
-This is the selection foundation, not yet a complete model manager. The current
-live planner still uses its configured OpenAI-compatible provider. Catalogue
-distribution, verified downloads, local runtime lifecycle, live hardware
-telemetry and UI model selection remain subsequent implementation work.
+This is not yet a complete model manager. The checked-in catalogue is empty,
+so local reasoning becomes usable after curated entries and user-initiated
+downloads are implemented. The current runtime supports only one local
+reasoning model at a time. Hardware snapshots currently cover system RAM, CPU
+cores, battery state on Windows/Linux and a low-memory pressure signal; GPU
+memory telemetry and dynamic process-level resource monitoring remain
+outstanding.
 
 
 ## Versioned model catalogue
@@ -203,12 +232,24 @@ The initial adapter supports local reasoning models with one registered GGUF
 file. It starts the configured `llama-server` executable without a shell,
 binds only to `127.0.0.1`, waits for its health endpoint, and returns an
 OpenAI-compatible base URL that can be passed to
-`OpenAICompatibleProvider`. Only one local server is active per adapter
-instance; callers must stop it before starting another model. GPU offload,
-context size and CPU thread count are explicit runtime settings rather than
-automatic assumptions.
+`OpenAICompatibleProvider`. Only one local server is active per adapter instance; selecting a different
+eligible local model unloads the previous model before loading the next. GPU
+offload, context size and CPU thread count are explicit runtime settings rather
+than automatic assumptions. The server is loopback-only and its built-in web UI
+is disabled.
 
 This is the first executable local-runtime path, not yet a complete local
 inference manager. Runtime telemetry, adaptive thread/GPU budgeting, idle
 unloading, vision projector support, speech runtimes, and runtime installation
 remain outstanding.
+
+
+## Persistent worker and model lifetime
+
+The Rust harness keeps one Python bridge process alive for the lifetime of its
+planning provider. The bridge lazily constructs the configured route on its
+first request and retains the selected runtime between later requests. The
+Windows bootstrap returns to the Layer Dock after each task and reuses the same
+planner. When the application exits, Rust closes the worker's stdin; the Python
+worker then shuts down its local runtime. This avoids reloading model weights
+for every task while still releasing the model when Neon closes.
