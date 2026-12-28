@@ -264,7 +264,7 @@ pub enum WorkflowError {
     UnsupportedProtocol(String),
     #[error("task goal cannot be empty")]
     EmptyGoal,
-    #[error("task goal exceeds the {MAX_TASK_GOAL_CHARS}-character limit")]
+    #[error("task goal exceeds the protocol limit")]
     GoalTooLong,
     #[error("a user-selected target is required")]
     NoSelectedTarget,
