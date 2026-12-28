@@ -68,6 +68,7 @@
 - [x] Expose only installed, integrity-verified models matching the current catalogue revision to capability selection.
 - [x] Add explicit HTTPS model artifact downloads with progress callbacks, cancellation, resume, disk-space checks, exact size/SHA-256 verification and atomic placement.
 - [ ] Add a user-facing catalogue/download surface with progress, cancellation and explicit install confirmation.
+- [x] Add a UI-facing model manager API for read-only catalogue state and explicit download-plus-registration operations.
 - [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
 - [ ] Add live platform hardware telemetry and enforce user-configurable resource budgets.
 
