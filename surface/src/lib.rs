@@ -1,24 +1,32 @@
 //! Native overlay, Layer Dock and interactive visual experiences.
 //!
-//! This component exposes a platform-neutral approval surface contract.
-//! Native overlays and other UI implementations can implement this contract.
+//! This component exposes platform-neutral approval and result presentation
+//! contracts. Native overlays and other UI implementations can implement them.
 
-use neon_proto::v1::{ApprovalResponse, TaskPlan};
+use neon_proto::v1::{
+    ActionOutcome, ApprovalResponse, TaskPlan, TaskStatus, TaskVerificationSummary,
+};
 
 pub mod dock;
+pub mod result;
 pub mod review;
 pub use dock::{DockMode, TargetSelection};
+pub use result::format_task_result;
 pub use review::format_plan_review;
 
 #[cfg(target_os = "windows")]
 mod windows;
 #[cfg(target_os = "windows")]
 mod windows_dock;
+#[cfg(target_os = "windows")]
+mod windows_result;
 use thiserror::Error;
 #[cfg(target_os = "windows")]
 pub use windows::WindowsApprovalPresenter;
 #[cfg(target_os = "windows")]
 pub use windows_dock::WindowsLayerDock;
+#[cfg(target_os = "windows")]
+pub use windows_result::WindowsResultPresenter;
 
 /// Failure to present a plan or obtain a user decision.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -41,4 +49,15 @@ impl SurfaceError {
 /// response. They should return an explicit approved/rejected decision.
 pub trait ApprovalPresenter {
     fn request_approval(&mut self, plan: &TaskPlan) -> Result<ApprovalResponse, SurfaceError>;
+}
+
+/// Presents the outcome and independent verification evidence for a workflow.
+pub trait ResultPresenter {
+    fn present_result(
+        &mut self,
+        status: TaskStatus,
+        plan: &TaskPlan,
+        outcomes: &[ActionOutcome],
+        verification: Option<&TaskVerificationSummary>,
+    ) -> Result<(), SurfaceError>;
 }
