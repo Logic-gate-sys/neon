@@ -155,3 +155,25 @@ A catalogue entry is descriptive metadata, not permission to download or run
 anything. A future model manager must require an explicit user action, verify
 the downloaded bytes against the declared size and digest, and register the
 installed model only after verification. No model is installed automatically.
+
+
+## Installed model registry
+
+`InstalledModelRegistry` stores metadata for artifacts
+that the user has already downloaded into Neon's managed model directory.
+`register_verified_artifact(model, artifact, path)` accepts
+only an artifact declared by that catalogue model, checks that the file is
+inside the managed directory, and verifies its exact byte size and SHA-256
+before persisting its registration. Registration does not download, execute,
+or delete model files.
+
+The registry supports listing and lookup, re-verification of registered files,
+and metadata-only unregistration. If a file is changed after registration,
+`verify(model_id)` returns false. Unregistration deliberately
+leaves files untouched so that deleting metadata cannot unexpectedly destroy
+user data. The registry refuses to replace a registered model with a different
+revision without an explicit removal first.
+
+This is a registry foundation, not yet a complete installer: the explicit
+download flow, cancellation/resume, progress reporting, disk-space checks and
+runtime integration remain separate work.
