@@ -29,6 +29,13 @@ impl DockMode {
     }
 }
 
+/// A user's Interact-mode selection from the native target picker.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TargetSelection {
+    pub target_index: usize,
+    pub goal: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
