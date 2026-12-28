@@ -240,10 +240,12 @@ fn validate_plan(request: &TaskRequest, plan: &TaskPlan) -> Result<(), WorkflowE
                 return Err(WorkflowError::UnselectedActionTarget);
             }
         }
+        if !step.requires_approval {
+            return Err(WorkflowError::ApprovalRequired);
+        }
         if step.step_id.trim().is_empty()
             || step.description.trim().is_empty()
             || step.expected_outcome.trim().is_empty()
-            || !step.requires_approval
             || !ids.insert(step.step_id.as_str())
         {
             return Err(WorkflowError::InvalidPlan);
@@ -327,6 +329,34 @@ mod perception_validation_tests {
             }],
             warnings: Vec::new(),
         }
+    }
+
+    #[test]
+    fn rejects_plans_that_allow_actions_without_approval() {
+        let mut plan = TaskPlan {
+            protocol_version: "v1".into(),
+            task_id: request().task_id,
+            revision: 1,
+            summary: "Focus selected window".into(),
+            steps: vec![neon_proto::v1::ActionStep {
+                step_id: "step-1".into(),
+                description: "Focus the selected window".into(),
+                expected_outcome: "Window is foreground".into(),
+                risk: neon_proto::v1::RiskLevel::Low,
+                requires_approval: false,
+                command: Some(ActionCommand::FocusWindow {
+                    target_id: "selected-window".into(),
+                }),
+            }],
+        };
+
+        assert!(matches!(
+            validate_plan(&request(), &plan),
+            Err(WorkflowError::ApprovalRequired)
+        ));
+
+        plan.steps[0].requires_approval = true;
+        assert!(validate_plan(&request(), &plan).is_ok());
     }
 
     #[test]
