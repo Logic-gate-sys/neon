@@ -5,11 +5,11 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
-        BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW,
-        DestroyWindow, DispatchMessageW, GetMessageW, GetSystemMetrics, HMENU, RegisterClassW,
-        ShowWindow, TranslateMessage, UpdateWindow, WNDCLASSW, WM_COMMAND, WM_DESTROY,
-        WS_CAPTION, WS_CHILD, WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_EX_TOOLWINDOW,
-        WS_EX_TOPMOST, SW_SHOW, SM_CXSCREEN, SM_CYSCREEN,
+        BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
+        DispatchMessageW, GetMessageW, GetSystemMetrics, HMENU, RegisterClassW, SM_CXSCREEN,
+        SM_CYSCREEN, SW_SHOW, ShowWindow, TranslateMessage, UpdateWindow, WM_COMMAND, WM_DESTROY,
+        WNDCLASSW, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED,
+        WS_SYSMENU, WS_VISIBLE,
     },
 };
 
@@ -31,7 +31,9 @@ impl WindowsLayerDock {
 
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
         if instance.is_null() {
-            return Err(SurfaceError::new("Could not acquire the Windows application instance"));
+            return Err(SurfaceError::new(
+                "Could not acquire the Windows application instance",
+            ));
         }
 
         let class_name = to_wide("NeonLayerDockWindow");
@@ -50,7 +52,9 @@ impl WindowsLayerDock {
         };
 
         if unsafe { RegisterClassW(&window_class) } == 0 {
-            return Err(SurfaceError::new("Could not register the Neon Layer Dock window"));
+            return Err(SurfaceError::new(
+                "Could not register the Neon Layer Dock window",
+            ));
         }
 
         let width = 560;
@@ -85,18 +89,44 @@ impl WindowsLayerDock {
             )
         };
         if window.is_null() {
-            return Err(SurfaceError::new("Could not create the Neon Layer Dock window"));
+            return Err(SurfaceError::new(
+                "Could not create the Neon Layer Dock window",
+            ));
         }
 
-        create_label(window, instance, "NEON  /  THE INTELLIGENT LAYER", 22, 18, 500, 24);
-        create_label(window, instance, "Choose how you want to work.", 22, 48, 500, 24);
+        create_label(
+            window,
+            instance,
+            "NEON  /  THE INTELLIGENT LAYER",
+            22,
+            18,
+            500,
+            24,
+        );
+        create_label(
+            window,
+            instance,
+            "Choose how you want to work.",
+            22,
+            48,
+            500,
+            24,
+        );
 
         create_mode_button(window, instance, "Voice", MODE_VOICE, 22);
         create_mode_button(window, instance, "Interact", MODE_INTERACT, 198);
         create_mode_button(window, instance, "Conversation", MODE_CONVERSATION, 374);
 
         create_label(window, instance, "Speak a goal", 22, 132, 160, 28);
-        create_label(window, instance, "Work with your computer", 198, 132, 160, 28);
+        create_label(
+            window,
+            instance,
+            "Work with your computer",
+            198,
+            132,
+            160,
+            28,
+        );
         create_label(window, instance, "Think and shape ideas", 374, 132, 160, 28);
         create_label(
             window,
