@@ -16,8 +16,10 @@ impl PlanningProvider for DemoPlanner {
     fn create_plan(
         &mut self,
         request: &TaskRequest,
-        _observed_context: &ObservedContext,
+        observed_context: &ObservedContext,
     ) -> Result<TaskPlan, PlanningError> {
+        assert_eq!(observed_context.targets[0].elements[0].value.as_deref(), Some("Quarterly notes"));
+        assert_eq!(observed_context.targets[0].elements[1].value, None);
         Ok(TaskPlan {
             protocol_version: "v1".into(),
             task_id: request.task_id.clone(),
@@ -48,6 +50,7 @@ impl PerceptionAdapter for DemoComputer {
                     target_id: target.target_id.clone(),
                     application: target.application.clone(),
                     window_title: Some("Quarterly notes".into()),
+                    window_title_sensitivity: ContentSensitivity::Public,
                     source: ObservationSource::Accessibility,
                     observed_at_unix_ms: 10,
                     elements: vec![
