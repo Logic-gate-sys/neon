@@ -107,23 +107,19 @@ class LlamaCppRuntime:
     def _start_locked(self, model: CatalogueModel) -> RuntimeSession:
         if self._closed:
             raise LocalRuntimeError("The local model runtime has been shut down.")
-        active_session = self._live_session_locked()
-        if active_session is not None:
-            if active_session.model_id == model.profile.model_id:
-                self._last_used = time.monotonic()
-                return active_session
-            if self._active_requests:
-                raise LocalRuntimeError("Cannot switch models while a model request is active.")
-            # The router has explicitly selected a different eligible local model.
-            # Unload the previous model before admitting the next one.
-            self._stop_locked()
-
         if model.profile.location is not ExecutionLocation.LOCAL:
             raise LocalRuntimeError("The llama.cpp adapter only runs local models.")
         if model.runtime != "llama.cpp":
             raise LocalRuntimeError(f"Model runtime '{model.runtime}' is not supported by this adapter.")
         if Capability.REASONING not in model.profile.capabilities:
             raise LocalRuntimeError("This initial llama.cpp adapter supports reasoning models only.")
+
+        active_session = self._live_session_locked()
+        if active_session is not None and active_session.model_id == model.profile.model_id:
+            self._last_used = time.monotonic()
+            return active_session
+        if self._active_requests:
+            raise LocalRuntimeError("Cannot switch or restart models while a model request is active.")
 
         installed = self._registry.get(model.profile.model_id)
         if installed is None:
@@ -155,6 +151,9 @@ class LlamaCppRuntime:
             raise LocalRuntimeError("Registered model path escapes the managed model directory.") from exc
 
         executable = self._resolve_executable(self._config.executable)
+        # Keep the current model available if the newly selected model fails validation.
+        if active_session is not None:
+            self._stop_locked()
         port = _available_loopback_port()
         command = [
             str(executable),
