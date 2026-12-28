@@ -1,10 +1,29 @@
 """Neon's modular intelligence capabilities."""
 
+from .capabilities import (
+    EmbeddingCapability,
+    EmbeddingRequest,
+    EmbeddingResult,
+    ReasoningCapability,
+    SpeechAudio,
+    SpeechGenerationCapability,
+    SpeechRecognitionCapability,
+    SpeechSynthesisRequest,
+    Transcript,
+    TranscriptionRequest,
+    VisionCapability,
+    VisionRequest,
+    VisionResult,
+    VisualObservation,
+)
 from .contracts import ObservedTarget, PlannedAction, PlanningContext, RiskLevel, TaskPlan
 from .planner import PlanningError, create_plan
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
 
 __all__ = [
+    "EmbeddingCapability",
+    "EmbeddingRequest",
+    "EmbeddingResult",
     "ModelProvider",
     "ModelProviderError",
     "ObservedTarget",
@@ -12,7 +31,18 @@ __all__ = [
     "PlannedAction",
     "PlanningContext",
     "PlanningError",
+    "ReasoningCapability",
     "RiskLevel",
+    "SpeechAudio",
+    "SpeechGenerationCapability",
+    "SpeechRecognitionCapability",
+    "SpeechSynthesisRequest",
     "TaskPlan",
+    "Transcript",
+    "TranscriptionRequest",
+    "VisionCapability",
+    "VisionRequest",
+    "VisionResult",
+    "VisualObservation",
     "create_plan",
 ]
