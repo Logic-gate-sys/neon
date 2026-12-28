@@ -4,8 +4,9 @@ use neon_executor::{
 };
 use neon_harness::{PlanningError, PlanningProvider, run_workflow};
 use neon_proto::v1::{
-    ActionOutcome, ActionStep, ApprovalDecision, ApprovalResponse, ContextTarget, RiskLevel,
-    TaskContext, TaskId, TaskPlan, TaskRequest, TaskVerificationSummary,
+    ActionOutcome, ActionStep, ApprovalDecision, ApprovalResponse, ContentSensitivity,
+    ContextTarget, ObservationSource, ObservedContext, ObservedElement, RiskLevel, TaskContext,
+    TaskId, TaskPlan, TaskRequest, TaskVerificationSummary, TargetObservation,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 
@@ -15,7 +16,7 @@ impl PlanningProvider for DemoPlanner {
     fn create_plan(
         &mut self,
         request: &TaskRequest,
-        _observed_context: &TaskContext,
+        _observed_context: &ObservedContext,
     ) -> Result<TaskPlan, PlanningError> {
         Ok(TaskPlan {
             protocol_version: "v1".into(),
@@ -38,8 +39,40 @@ struct DemoComputer {
 }
 
 impl PerceptionAdapter for DemoComputer {
-    fn observe(&mut self, selected: &TaskContext) -> Result<TaskContext, ExecutorError> {
-        Ok(selected.clone())
+    fn observe(&mut self, selected: &TaskContext) -> Result<ObservedContext, ExecutorError> {
+        Ok(ObservedContext {
+            targets: selected
+                .selected_targets
+                .iter()
+                .map(|target| TargetObservation {
+                    target_id: target.target_id.clone(),
+                    application: target.application.clone(),
+                    window_title: Some("Quarterly notes".into()),
+                    source: ObservationSource::Accessibility,
+                    observed_at_unix_ms: 10,
+                    elements: vec![
+                        ObservedElement {
+                            element_id: "title".into(),
+                            role: "heading".into(),
+                            label: Some("Document title".into()),
+                            value: Some("Quarterly notes".into()),
+                            sensitivity: ContentSensitivity::Public,
+                            actionable: false,
+                        },
+                        ObservedElement {
+                            element_id: "private-field".into(),
+                            role: "text_field".into(),
+                            label: Some("Private note".into()),
+                            value: Some("private content".into()),
+                            sensitivity: ContentSensitivity::Sensitive,
+                            actionable: true,
+                        },
+                    ],
+                })
+                .collect(),
+            constraints: selected.constraints.clone(),
+            observed_at_unix_ms: 10,
+        })
     }
 }
 
