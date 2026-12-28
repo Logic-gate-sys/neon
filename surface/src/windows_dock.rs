@@ -254,7 +254,7 @@ impl WindowsLayerDock {
             640,
             28,
         );
-        create_label(window, instance, "Task goal", 22, 50, 120, 22);
+        create_label(window, instance, "Task goal (up to 512 characters)", 22, 50, 260, 22);
         if let Err(error) = create_goal_edit(window, instance) {
             unsafe { DestroyWindow(window) };
             return Err(error);
