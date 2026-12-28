@@ -52,6 +52,7 @@ def test_plan_requires_approval_even_if_model_says_otherwise():
                         "expected_outcome": "A concise summary is prepared",
                         "risk": "low",
                         "requires_approval": False,
+                        "command": {"kind": "focus_window", "target_id": "window-1"},
                     }
                 ],
             }
@@ -76,12 +77,14 @@ def test_rejects_duplicate_step_ids():
                         "description": "First",
                         "expected_outcome": "First outcome",
                         "risk": "low",
+                        "command": {"kind": "focus_window", "target_id": "window-1"},
                     },
                     {
                         "step_id": "same",
                         "description": "Second",
                         "expected_outcome": "Second outcome",
                         "risk": "low",
+                        "command": {"kind": "focus_window", "target_id": "window-1"},
                     },
                 ],
             }
