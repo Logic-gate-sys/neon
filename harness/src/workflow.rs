@@ -259,8 +259,8 @@ fn validate_snapshot(
     for element in &snapshot.accessibility_elements {
         match &element.parent_element_id {
             Some(parent_id) => {
-                let parent_depth = element_depths
-                    .get(&(element.target_id.as_str(), parent_id.as_str()));
+                let parent_depth =
+                    element_depths.get(&(element.target_id.as_str(), parent_id.as_str()));
                 if parent_depth.is_none_or(|depth| depth + 1 != element.depth) {
                     return Err(WorkflowError::UnexpectedObservedTarget);
                 }
