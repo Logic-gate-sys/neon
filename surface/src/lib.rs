@@ -7,7 +7,7 @@ use neon_proto::v1::{ApprovalResponse, TaskPlan};
 
 pub mod dock;
 pub mod review;
-pub use dock::DockMode;
+pub use dock::{DockMode, TargetSelection};
 pub use review::format_plan_review;
 
 #[cfg(target_os = "windows")]
