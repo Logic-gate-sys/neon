@@ -9,8 +9,8 @@ use crate::{
     perception::{PerceptionAdapter, TargetDiscoveryAdapter},
 };
 use neon_proto::v1::{
-    ActionCommand, ActionOutcome, AvailableTarget, ObservedTarget, PerceptionPolicy,
-    ObservedElement, PerceptionSnapshot, TaskContext, TaskId, TaskPlan,
+    ActionCommand, ActionOutcome, AvailableTarget, ObservedElement, ObservedTarget,
+    PerceptionPolicy, PerceptionSnapshot, TaskContext, TaskId, TaskPlan,
     TaskVerificationSummary, MAX_ACCESSIBILITY_DEPTH, MAX_ACCESSIBILITY_ELEMENTS,
     MAX_ACCESSIBILITY_LABEL_CHARS,
 };
@@ -226,17 +226,18 @@ fn observe_accessibility(
 
             if depth < MAX_ACCESSIBILITY_DEPTH
                 && elements.len() + pending.len() < MAX_ACCESSIBILITY_ELEMENTS
-                && let Ok(first_child) = walker.get_first_child(&element)
             {
-                let mut sibling = first_child;
-                loop {
-                    if elements.len() + pending.len() >= MAX_ACCESSIBILITY_ELEMENTS {
-                        break;
-                    }
-                    pending.push_back((sibling.clone(), Some(element_id.clone()), depth + 1));
-                    match walker.get_next_sibling(&sibling) {
-                        Ok(next) => sibling = next,
-                        Err(_) => break,
+                if let Ok(first_child) = walker.get_first_child(&element) {
+                    let mut sibling = first_child;
+                    loop {
+                        if elements.len() + pending.len() >= MAX_ACCESSIBILITY_ELEMENTS {
+                            break;
+                        }
+                        pending.push_back((sibling.clone(), Some(element_id.clone()), depth + 1));
+                        match walker.get_next_sibling(&sibling) {
+                            Ok(next) => sibling = next,
+                            Err(_) => break,
+                        }
                     }
                 }
             }
