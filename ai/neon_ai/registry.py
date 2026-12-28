@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
-from .catalogue import CatalogueModel, ModelArtifact
+from .catalogue import CatalogueModel, ModelArtifact, ModelCatalogue
+
 
 _REGISTRY_VERSION = 1
 _MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -135,8 +136,35 @@ class InstalledModelRegistry:
     def verify(self, model_id: str) -> bool:
         """Re-check every registered artifact; missing or modified files return False."""
         model = self.get(model_id)
-        if model is None:
-            return False
+        return self._verify_installed_model(model) if model is not None else False
+
+    def available_models(
+        self,
+        catalogue: ModelCatalogue,
+        capability: str | None = None,
+    ) -> tuple[CatalogueModel, ...]:
+        """Return catalogue models that are installed, current and byte-verified."""
+        available = []
+        for installed in self._read().values():
+            candidate = catalogue.get(installed.model_id)
+            if candidate is None:
+                continue
+            expected_capabilities = tuple(
+                sorted(value.value for value in candidate.profile.capabilities)
+            )
+            if (
+                installed.revision != candidate.revision
+                or installed.license_id != candidate.license_id
+                or installed.runtime != candidate.runtime
+                or installed.capabilities != expected_capabilities
+                or (capability is not None and capability not in expected_capabilities)
+            ):
+                continue
+            if self._verify_installed_model(installed):
+                available.append(candidate)
+        return tuple(available)
+
+    def _verify_installed_model(self, model: InstalledModel) -> bool:
         for artifact in model.artifacts:
             relative = PurePosixPath(artifact.relative_path)
             if (
