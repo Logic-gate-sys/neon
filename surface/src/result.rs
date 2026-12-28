@@ -91,7 +91,7 @@ fn truncate(value: &str, max_chars: usize) -> String {
 mod tests {
     use super::*;
     use neon_proto::v1::{
-        ActionCommand, ActionStep, RiskLevel, TaskId, VerificationStatus,
+        ActionCommand, ActionStep, RiskLevel, TaskId,
     };
 
     fn plan() -> TaskPlan {
