@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from math import isfinite
 
 
 class Capability(StrEnum):
@@ -69,6 +70,7 @@ class ModelProfile:
     quality_score: float
     supports_cpu: bool = True
     requires_gpu: bool = False
+    estimated_gpu_memory_mb: int = 0
     minimum_cpu_cores: int = 1
 
     def __post_init__(self) -> None:
@@ -76,9 +78,13 @@ class ModelProfile:
             raise ValueError("A model ID is required.")
         if not self.capabilities:
             raise ValueError("A model must declare at least one capability.")
-        if self.estimated_memory_mb < 0 or self.minimum_cpu_cores <= 0:
+        if (
+            self.estimated_memory_mb < 0
+            or self.estimated_gpu_memory_mb < 0
+            or self.minimum_cpu_cores <= 0
+        ):
             raise ValueError("Model resource requirements are invalid.")
-        if not 0.0 <= self.quality_score <= 1.0:
+        if not isfinite(self.quality_score) or not 0.0 <= self.quality_score <= 1.0:
             raise ValueError("Quality score must be between zero and one.")
 
 
@@ -168,7 +174,7 @@ class ModelRouter:
                 return "memory_budget_exceeded"
             if model.requires_gpu and (
                 not self._policy.allow_gpu
-                or hardware.gpu_memory_mb < model.estimated_memory_mb
+                or hardware.gpu_memory_mb < model.estimated_gpu_memory_mb
             ):
                 return "gpu_requirement_not_met"
             if not model.requires_gpu and not model.supports_cpu and hardware.gpu_memory_mb <= 0:
