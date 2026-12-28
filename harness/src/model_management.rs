@@ -57,7 +57,7 @@ impl PythonModelManager {
     pub fn new(executable: impl Into<OsString>, package_dir: Option<OsString>) -> Self {
         Self {
             executable: executable.into(),
-            package_dir: package_dir.map(Into::into),
+            package_dir,
         }
     }
 
