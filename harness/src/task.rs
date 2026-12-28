@@ -214,6 +214,7 @@ mod tests {
                 expected_outcome: "The selected item is updated".into(),
                 risk: RiskLevel::Low,
                 requires_approval: true,
+                command: None,
             }],
         };
 
