@@ -32,7 +32,7 @@ def create_planning_provider_from_env() -> RoutedModelProvider:
         max_memory_mb=_env_int("NEON_MAX_MODEL_MEMORY_MB", 4096, minimum=1),
         reserve_memory_mb=_env_int("NEON_RESERVE_MEMORY_MB", 1536, minimum=0),
         allow_gpu=False,
-        allow_battery_intensive_work=False,
+        allow_battery_intensive_work=_env_bool("NEON_ALLOW_BATTERY_INTENSIVE_WORK", False),
     )
     router = ModelRouter(policy)
 
@@ -148,3 +148,16 @@ def _env_float(name: str, default: float) -> float:
     if value <= 0:
         raise ModelProviderError(f"{name} must be positive.")
     return value
+
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    value = raw.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ModelProviderError(f"{name} must be a boolean value.")
