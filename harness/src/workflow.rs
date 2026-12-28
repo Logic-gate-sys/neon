@@ -254,3 +254,85 @@ pub enum WorkflowError {
     #[error(transparent)]
     Transition(#[from] TransitionError),
 }
+
+#[cfg(test)]
+mod perception_validation_tests {
+    use super::*;
+    use neon_proto::v1::{ContextTarget, ObservedTarget, PerceptionSnapshot, TaskId};
+
+    fn request() -> TaskRequest {
+        TaskRequest {
+            protocol_version: "v1".into(),
+            task_id: TaskId::new("perception-test").unwrap(),
+            goal: "Inspect selected editor".into(),
+            context: TaskContext {
+                selected_targets: vec![ContextTarget {
+                    target_id: "selected-window".into(),
+                    application: Some("Editor".into()),
+                    description: "Draft".into(),
+                }],
+                constraints: Vec::new(),
+            },
+            created_at_unix_ms: 1,
+        }
+    }
+
+    fn observed(target_id: &str, content_excerpt: Option<&str>) -> PerceptionSnapshot {
+        PerceptionSnapshot {
+            targets: vec![ObservedTarget {
+                target_id: target_id.into(),
+                application: Some("Editor".into()),
+                title: Some("Draft".into()),
+                content_excerpt: content_excerpt.map(str::to_owned),
+                observed_at_unix_ms: 2,
+            }],
+            warnings: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn accepts_an_observation_for_a_selected_target() {
+        assert!(validate_snapshot(
+            &request(),
+            &observed("selected-window", None),
+            PerceptionPolicy::default(),
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn rejects_observations_for_unselected_targets() {
+        assert!(matches!(
+            validate_snapshot(
+                &request(),
+                &observed("other-window", None),
+                PerceptionPolicy::default(),
+            ),
+            Err(WorkflowError::UnexpectedObservedTarget)
+        ));
+    }
+
+    #[test]
+    fn rejects_content_when_content_collection_is_disabled() {
+        assert!(matches!(
+            validate_snapshot(
+                &request(),
+                &observed("selected-window", Some("private text")),
+                PerceptionPolicy::default(),
+            ),
+            Err(WorkflowError::PerceptionLimitExceeded)
+        ));
+    }
+
+    #[test]
+    fn rejects_empty_perception_results() {
+        assert!(matches!(
+            validate_snapshot(
+                &request(),
+                &PerceptionSnapshot::default(),
+                PerceptionPolicy::default(),
+            ),
+            Err(WorkflowError::NoObservedTarget)
+        ));
+    }
+}
