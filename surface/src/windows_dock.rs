@@ -4,7 +4,7 @@ use crate::{
     SurfaceError,
     dock::{DockMode, TargetSelection},
 };
-use neon_proto::v1::AvailableTarget;
+use neon_proto::v1::{AvailableTarget, MAX_TASK_GOAL_CHARS};
 use std::sync::{
     Mutex,
     atomic::{AtomicU16, AtomicUsize, Ordering},
@@ -30,7 +30,6 @@ const MODE_CONVERSATION: u16 = 4103;
 const TARGET_LIST_ID: u16 = 4301;
 const TARGET_CONFIRM_ID: u16 = 4302;
 const GOAL_EDIT_ID: u16 = 4303;
-const MAX_GOAL_CHARS: usize = 512;
 static SELECTED_MODE: AtomicU16 = AtomicU16::new(0);
 static SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
 static SELECTED_GOAL: Mutex<Option<String>> = Mutex::new(None);
@@ -512,7 +511,7 @@ unsafe extern "system" fn target_picker_proc(
             }
             let selected = unsafe { SendMessageW(listbox, LB_GETCURSEL, 0, 0) };
             let goal_length = unsafe { GetWindowTextLengthW(goal_edit) };
-            if selected < 0 || goal_length <= 0 || goal_length as usize > MAX_GOAL_CHARS {
+            if selected < 0 || goal_length <= 0 || goal_length as usize > MAX_TASK_GOAL_CHARS {
                 return 0;
             }
 
