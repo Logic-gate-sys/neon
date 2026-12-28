@@ -5,8 +5,8 @@ import pytest
 
 from neon_ai.catalogue import load_catalogue
 from neon_ai.model_routing import ExecutionLocation
-from neon_ai.providers import ModelProviderError
 from neon_ai.provider_factory import create_planning_provider_from_env
+from neon_ai.providers import ModelProviderError, OpenAICompatibleProvider
 from neon_ai.registry import InstalledModelRegistry
 from neon_ai.routed_provider import RoutedModelProvider
 
@@ -117,8 +117,6 @@ def test_invalid_model_mode_is_rejected(monkeypatch):
 
 
 def test_openai_compatible_provider_rejects_insecure_remote_http_endpoint():
-    from neon_ai.providers import OpenAICompatibleProvider
-
     with pytest.raises(ModelProviderError, match="must use HTTPS"):
         OpenAICompatibleProvider(
             model="remote",
@@ -127,8 +125,6 @@ def test_openai_compatible_provider_rejects_insecure_remote_http_endpoint():
 
 
 def test_openai_compatible_provider_allows_loopback_http_endpoint():
-    from neon_ai.providers import OpenAICompatibleProvider
-
     provider = OpenAICompatibleProvider(
         model="local",
         base_url="http://127.0.0.1:8080/v1",
