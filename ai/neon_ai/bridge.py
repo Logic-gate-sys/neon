@@ -5,7 +5,7 @@ import json
 import sys
 from typing import Any
 
-from .contracts import ObservedTarget, PlanningContext
+from .contracts import ObservedAccessibilityElement, ObservedTarget, PlanningContext
 from .planner import create_plan
 from .provider_factory import create_planning_provider_from_env
 from .providers import ModelProvider
@@ -43,6 +43,33 @@ def plan_from_payload(
     if len(observed) != len(targets):
         raise ValueError("Perception snapshot contains an invalid target.")
 
+    raw_elements = snapshot.get("accessibility_elements", [])
+    if not isinstance(raw_elements, list) or len(raw_elements) > 64:
+        raise TypeError("Accessibility observation must be a bounded list.")
+    accessibility_elements = tuple(
+        ObservedAccessibilityElement(
+            target_id=item["target_id"],
+            element_id=item["element_id"],
+            parent_element_id=item.get("parent_element_id"),
+            role=item["role"],
+            label=item.get("label"),
+            depth=item["depth"],
+            is_password=item["is_password"],
+            is_enabled=item.get("is_enabled"),
+            is_offscreen=item.get("is_offscreen"),
+        )
+        for item in raw_elements
+        if isinstance(item, dict)
+        and isinstance(item.get("target_id"), str)
+        and isinstance(item.get("element_id"), str)
+        and isinstance(item.get("role"), str)
+        and isinstance(item.get("depth"), int)
+        and isinstance(item.get("is_password"), bool)
+        and (item.get("label") is None or isinstance(item.get("label"), str))
+    )
+    if len(accessibility_elements) != len(raw_elements):
+        raise ValueError("Perception snapshot contains an invalid accessibility element.")
+
     constraints = context.get("constraints", [])
     if not isinstance(constraints, list) or not all(
         isinstance(value, str) for value in constraints
@@ -54,6 +81,7 @@ def plan_from_payload(
         goal=goal,
         targets=observed,
         constraints=tuple(constraints),
+        accessibility_elements=accessibility_elements,
     )
     selected_provider = provider
     owns_provider = selected_provider is None
