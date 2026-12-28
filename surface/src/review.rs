@@ -1,6 +1,6 @@
 //! Human-readable rendering of a proposed plan for approval surfaces.
 
-use neon_proto::v1::{RiskLevel, TaskPlan};
+use neon_proto::v1::{ActionCommand, RiskLevel, TaskPlan};
 
 const MAX_SUMMARY_CHARS: usize = 640;
 const MAX_STEP_CHARS: usize = 320;
@@ -32,6 +32,13 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
             index + 1,
             truncate(&step.description, MAX_STEP_CHARS)
         ));
+        output.push(newline);
+        let operation = match &step.command {
+            Some(ActionCommand::FocusWindow { .. }) => "Focus the selected window",
+            None => "Unspecified operation",
+        };
+        output.push_str("   Operation: ");
+        output.push_str(operation);
         output.push(newline);
         output.push_str("   Expected: ");
         output.push_str(&truncate(&step.expected_outcome, MAX_STEP_CHARS));
@@ -81,7 +88,9 @@ mod tests {
                 expected_outcome: "The editor becomes the foreground window".into(),
                 risk: RiskLevel::Low,
                 requires_approval: true,
-                command: None,
+                command: Some(ActionCommand::FocusWindow {
+                    target_id: "window-1".into(),
+                }),
             }],
         }
     }
@@ -90,6 +99,7 @@ mod tests {
     fn preview_includes_expected_outcome_risk_and_explicit_choice() {
         let preview = format_plan_review(&plan());
 
+        assert!(preview.contains("Operation: Focus the selected window"));
         assert!(preview.contains("Expected: The editor becomes the foreground window"));
         assert!(preview.contains("Risk: LOW · Approval required"));
         assert!(preview.contains("Nothing will run until you approve"));
