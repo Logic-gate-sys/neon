@@ -9,7 +9,6 @@ import hashlib
 import os
 import re
 import shutil
-import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -137,7 +136,11 @@ class ModelDownloadManager:
                     range_start, range_end, range_total = map(int, match.groups())
                     if range_start != offset or range_total != artifact.size_bytes:
                         raise DownloadError("Server returned a mismatched partial artifact range.")
-                    if range_end < range_start or range_end >= range_total:
+                    if (
+                        range_end < range_start
+                        or range_end != range_total - 1
+                        or range_end >= range_total
+                    ):
                         raise DownloadError("Server returned an invalid partial artifact range.")
                     resumed = offset > 0
                 elif status == 200:
@@ -147,8 +150,13 @@ class ModelDownloadManager:
 
                 expected_remaining = artifact.size_bytes - response_offset
                 content_length = response.headers.get("Content-Length")
-                if content_length is not None and int(content_length) != expected_remaining:
-                    raise DownloadError("Server Content-Length does not match catalogue metadata.")
+                if content_length is not None:
+                    try:
+                        declared_length = int(content_length)
+                    except ValueError as exc:
+                        raise DownloadError("Server returned an invalid Content-Length header.") from exc
+                    if declared_length != expected_remaining:
+                        raise DownloadError("Server Content-Length does not match catalogue metadata.")
 
                 mode = "ab" if resumed else "wb"
                 written = response_offset
