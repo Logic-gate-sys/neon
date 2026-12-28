@@ -1,7 +1,7 @@
 //! Computer perception, application interaction and outcome verification.
 //!
-//! These ports are platform-neutral. Concrete OS-specific implementations
-//! belong behind adapters inside this component.
+//! Platform-native APIs are isolated behind adapter implementations. The
+//! shared contracts expose no OS handles or platform-specific types.
 
 pub mod interaction;
 pub mod perception;
