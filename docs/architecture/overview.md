@@ -144,8 +144,8 @@ floating branch names such as main are not acceptable for reproducible installs.
 \`\`\`mermaid
 flowchart LR
     Catalogue["Versioned catalogue\nmetadata only"] --> Validate["Schema and policy validation"]
-    Validate --> User["User selects a model"]
-    User --> Download["Explicit HTTPS download"]
+    Validate --> User["User selects a model and confirms download"]
+    User --> Download["Explicit user-triggered HTTPS download manager"]
     Download --> Verify["Verify size and SHA-256"]
     Verify --> Install["Atomic local registration"]
     Verify -->|Mismatch| Reject["Discard incomplete artifact"]
