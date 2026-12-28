@@ -1,4 +1,33 @@
 {
   "schema_version": 1,
-  "models": []
+  "models": [
+    {
+      "id": "qwen3-4b-q4-k-m",
+      "display_name": "Qwen3 4B · Q4_K_M",
+      "description": "A compact instruction-tuned reasoning model for local execution. Its artifact revision, Apache-2.0 license, size and SHA-256 are verified; its performance and memory estimate still require benchmarking on Neon-supported hardware.",
+      "publisher": "Qwen",
+      "repository": "https://huggingface.co/Qwen/Qwen3-4B-GGUF",
+      "revision": "a9a60d009fa7ff9606305047c2bf77ac25dbec49",
+      "license": "apache-2.0",
+      "runtime": "llama.cpp",
+      "capabilities": [
+        "reasoning"
+      ],
+      "location": "local",
+      "estimated_memory_mb": 3584,
+      "estimated_gpu_memory_mb": 0,
+      "quality_score": 0.8,
+      "supports_cpu": true,
+      "requires_gpu": false,
+      "minimum_cpu_cores": 2,
+      "artifacts": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/a9a60d009fa7ff9606305047c2bf77ac25dbec49/Qwen3-4B-Q4_K_M.gguf",
+          "filename": "Qwen3-4B-Q4_K_M.gguf",
+          "size_bytes": 2497280256,
+          "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+        }
+      ]
+    }
+  ]
 }
