@@ -22,3 +22,6 @@ target-version = "py311"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+neon_ai = ["data/*.json"]
