@@ -158,3 +158,38 @@ def test_rejects_revision_change_without_explicit_registry_removal(tmp_path):
 
     with pytest.raises(RegistryError, match="different revision"):
         registry.register_verified_artifact(changed_model, artifact, model_file)
+
+
+@pytest.mark.parametrize("relative_path", ["../escape.gguf", "sample-reasoner\\\\..\\\\escape.gguf"])
+def test_rejects_unsafe_paths_in_persisted_registry(tmp_path, relative_path):
+    import json
+
+    root = tmp_path / "models"
+    root.mkdir()
+    registry_file = root / "registry.json"
+    registry_file.write_text(
+        json.dumps({
+            "version": 1,
+            "models": [{
+                "model_id": "sample-reasoner",
+                "display_name": "Sample Reasoner",
+                "revision": "0123456789abcdef0123456789abcdef01234567",
+                "license_id": "apache-2.0",
+                "runtime": "test-runtime",
+                "capabilities": ["reasoning"],
+                "installed_at": "2026-12-28T00:00:00+00:00",
+                "artifacts": [{
+                    "filename": "escape.gguf",
+                    "relative_path": relative_path,
+                    "size_bytes": 10,
+                    "sha256": "a" * 64,
+                }],
+            }],
+        }),
+        encoding="utf-8",
+    )
+
+    registry = InstalledModelRegistry(root)
+
+    with pytest.raises(RegistryError, match="unsafe artifact path"):
+        registry.list_models()
