@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neon:proto:v1:available-target.schema.json",
+  "title": "Neon Available Target v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["target_id", "application", "title"],
+  "properties": {
+    "target_id": { "type": "string", "minLength": 1 },
+    "application": { "type": "string" },
+    "title": { "type": "string" }
+  }
+}
