@@ -20,6 +20,7 @@ from .model_routing import Capability
 
 _REGISTRY_VERSION = 1
 _MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_ARTIFACT_FILENAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,254}$")
 
 
 class RegistryError(ValueError):
@@ -300,8 +301,11 @@ def _parse_installed_model(raw: object) -> InstalledModel:
                 raise RegistryError("Installed artifact size is invalid.")
             if not isinstance(item["sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"]):
                 raise RegistryError("Installed artifact digest is invalid.")
+            filename = _required_string(item["filename"])
+            if not _ARTIFACT_FILENAME.fullmatch(filename):
+                raise RegistryError("Installed artifact filename is invalid.")
             artifacts.append(InstalledArtifact(
-                filename=_required_string(item["filename"]),
+                filename=filename,
                 relative_path=_required_string(item["relative_path"]),
                 size_bytes=item["size_bytes"],
                 sha256=item["sha256"],
