@@ -60,3 +60,51 @@ Keep provider-specific code behind `ModelProvider`. The capability layer must
 not own desktop access or task lifecycle. Future capabilities (voice, visual
 grounding, document understanding, learning) should remain independently
 installable modules rather than becoming mandatory dependencies of the core.
+
+## Hardware-aware model routing
+
+`model_routing.py` defines provider-neutral capability and resource contracts:
+`Capability`, `ExecutionLocation`, `HardwareSnapshot`, `ModelProfile`,
+`ResourcePolicy`, and `ModelRouter`. It does not import an inference SDK,
+inspect the operating system, or call a model endpoint. Platform adapters
+supply a point-in-time hardware snapshot; the catalogue supplies measured or
+conservatively estimated model requirements.
+
+The router filters candidates by capability, explicitly permitted execution
+locations, memory budget, CPU/GPU requirements, battery policy and foreground
+resource pressure. It then selects the highest-quality eligible candidate.
+An explicitly preferred model that is unavailable or ineligible produces no
+selection; the router does not silently substitute a different model or move
+work to a hosted provider.
+
+The memory budget is bounded by both the configured Neon limit and currently
+available memory after a reserve for the operating system and other apps.
+These estimates are admission-control inputs, not guarantees of runtime memory
+use. A real runtime manager must additionally observe actual process memory,
+load failures, latency and device conditions.
+
+```mermaid
+flowchart TD
+    Request["Capability request"]
+    Catalogue["Curated model profiles"]
+    Snapshot["Platform hardware snapshot"]
+    Policy["User resource and privacy policy"]
+    Filter["Eligibility checks\ncapability · location · memory · compute"]
+    Rank["Rank eligible models by measured quality"]
+    Decision{"Eligible model?"}
+    Selected["Selected model profile\npassed to runtime adapter"]
+    Explain["Explain unavailable capability\nno silent fallback"]
+
+    Request --> Filter
+    Catalogue --> Filter
+    Snapshot --> Filter
+    Policy --> Filter
+    Filter --> Decision
+    Decision -->|"Yes"| Rank --> Selected
+    Decision -->|"No"| Explain
+```
+
+This is the selection foundation, not yet a complete model manager. The current
+live planner still uses its configured OpenAI-compatible provider. Catalogue
+distribution, verified downloads, local runtime lifecycle, live hardware
+telemetry and UI model selection remain subsequent implementation work.
