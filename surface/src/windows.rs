@@ -85,24 +85,23 @@ impl ApprovalPresenter for WindowsApprovalPresenter {
         }
 
         let review_text = format_plan_review(plan);
-        let edit = create_control(
+        let _edit = create_control(
             window,
             instance,
             "EDIT",
             &review_text,
             WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL
-                | ES_MULTILINE
-                | ES_READONLY
-                | ES_AUTOVSCROLL,
+                | ES_MULTILINE as u32
+                | ES_READONLY as u32
+                | ES_AUTOVSCROLL as u32,
             20,
             20,
             700,
             410,
             None,
         )?;
-        let _ = edit;
 
-        let approve = create_control(
+        let _approve = create_control(
             window,
             instance,
             "BUTTON",
@@ -126,7 +125,6 @@ impl ApprovalPresenter for WindowsApprovalPresenter {
             36,
             Some(REJECT_BUTTON),
         )?;
-        let _ = approve;
 
         unsafe {
             ShowWindow(window, SW_SHOW);
