@@ -361,3 +361,18 @@ fresh JSON snapshot before launching the downloader as a child process.
 Download progress currently appears in the application's console; in-surface
 progress, cancellation and completion feedback remain to be implemented. The
 CLI is still the underlying installer and can also be used directly.
+
+
+## Live local-runtime resource telemetry
+
+The local llama.cpp adapter exposes a point-in-time `resource_usage()`
+measurement while a model server is running. The dependency-free telemetry
+reports resident memory (working-set/RSS), virtual or private memory, and
+cumulative CPU time for the inference process. Linux uses procfs; Windows uses
+the native process memory and timing APIs. The method returns no measurement
+when no local model is loaded.
+
+These measurements are observable runtime data, not yet an enforcement
+mechanism. Sampled CPU utilization, memory-limit enforcement, GPU telemetry
+and representative-device benchmarks remain future work. Catalogue estimates
+must not be presented as measured resource usage.
