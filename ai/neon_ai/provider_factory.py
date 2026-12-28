@@ -97,7 +97,7 @@ def create_planning_provider_from_env() -> RoutedModelProvider:
             context_size=_env_int("NEON_MODEL_CONTEXT_SIZE", 4096, minimum=1),
             threads=_env_int(
                 "NEON_MODEL_THREADS",
-                min(hardware.cpu_cores, 4),
+                max(1, min(hardware.cpu_cores - 1, 4)),
                 minimum=1,
             ),
             gpu_layers=_env_int("NEON_MODEL_GPU_LAYERS", 0, minimum=0),
