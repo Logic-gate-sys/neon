@@ -354,6 +354,10 @@ ID and artifact filename against a fresh catalogue response before starting a
 download child process. The caller can poll that process while keeping its UI
 responsive. No arbitrary URL or model-provided command crosses this boundary.
 
-The native model catalogue screen and in-surface download progress/cancellation
-controls are not implemented yet. Until then, the CLI remains the supported
-early-access installation interface.
+The native Windows Layer Dock now opens a model library screen that shows
+catalogue entries and installation state and returns an explicit selection of
+the next missing artifact. The Rust harness validates the selection against a
+fresh JSON snapshot before launching the downloader as a child process.
+Download progress currently appears in the application's console; in-surface
+progress, cancellation and completion feedback remain to be implemented. The
+CLI is still the underlying installer and can also be used directly.
