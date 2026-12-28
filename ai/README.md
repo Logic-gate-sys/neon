@@ -182,3 +182,11 @@ revision without an explicit removal first.
 This is a registry foundation, not yet a complete installer: the explicit
 download flow, cancellation/resume, progress reporting, disk-space checks and
 runtime integration remain separate work.
+
+
+The registry's `available_models(catalogue, capability)` method is the
+selection boundary between catalogue metadata and the router: it returns only
+models whose exact catalogue revision and declared runtime/license/capabilities
+match the installed record and whose registered files still pass integrity
+verification. Uninstalled, stale or modified models are not offered as local
+runtime candidates.
