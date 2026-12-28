@@ -121,6 +121,7 @@ class LlamaCppRuntime:
             str(model_path),
             "--alias",
             model.profile.model_id,
+            "--no-webui",
             "--host",
             "127.0.0.1",
             "--port",
