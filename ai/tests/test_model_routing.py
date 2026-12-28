@@ -144,3 +144,39 @@ def test_rejects_invalid_hardware_memory_snapshot():
             available_memory_mb=9_000,
             cpu_cores=4,
         )
+
+
+def test_gpu_requirement_uses_vram_estimate_not_system_ram_estimate():
+    hardware = HardwareSnapshot(
+        total_memory_mb=32_768,
+        available_memory_mb=20_000,
+        cpu_cores=12,
+        gpu_memory_mb=2_000,
+    )
+    model = ModelProfile(
+        model_id="gpu-vision",
+        capabilities=frozenset({Capability.VISION}),
+        location=ExecutionLocation.LOCAL,
+        estimated_memory_mb=4_000,
+        estimated_gpu_memory_mb=3_000,
+        quality_score=0.9,
+        requires_gpu=True,
+        supports_cpu=False,
+    )
+    router = ModelRouter(ResourcePolicy(max_memory_mb=8_000))
+
+    decision = router.select(Capability.VISION, (model,), hardware)
+
+    assert decision.selected is None
+    assert decision.rejected == (("gpu-vision", "gpu_requirement_not_met"),)
+
+
+def test_rejects_non_finite_quality_scores():
+    with pytest.raises(ValueError, match="Quality score"):
+        ModelProfile(
+            model_id="invalid-score",
+            capabilities=frozenset({Capability.REASONING}),
+            location=ExecutionLocation.LOCAL,
+            estimated_memory_mb=1024,
+            quality_score=float("nan"),
+        )
