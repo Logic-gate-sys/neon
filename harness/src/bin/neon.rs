@@ -56,7 +56,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     })?;
     let target = targets
         .get(selected_index)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number"))?
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "Choose a valid window number")
+        })?
         .clone();
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
