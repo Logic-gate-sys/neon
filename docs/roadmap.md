@@ -57,7 +57,8 @@
 - [x] Add hardware-aware model admission and routing primitives with explicit local/hosted policy.
 - [x] Connect reasoning-model routing to the live planner provider boundary with per-request hardware checks and no implicit hosted fallback.
 - [ ] Generalize routing across all capability adapters and connect model runtime lifecycle management.
-- [ ] Add a curated, versioned model catalogue with a maximum of three carefully evaluated entries per capability.
+- [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
+- [ ] Curate verified model entries with pinned revisions, licenses, artifact sizes, checksums and ordinary-hardware measurements.
 - [ ] Add verified, user-initiated model downloads and a local model registry.
 - [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
 - [ ] Add live platform hardware telemetry and enforce user-configurable resource budgets.
