@@ -9,9 +9,9 @@ use neon_executor::{
     verification::VerificationAdapter,
 };
 use neon_proto::v1::{
-    ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy,
-    PerceptionSnapshot, TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
-    MAX_TASK_GOAL_CHARS,
+    ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, MAX_TASK_GOAL_CHARS,
+    PerceptionPolicy, PerceptionSnapshot, TaskPlan, TaskRequest, TaskStatus,
+    TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
