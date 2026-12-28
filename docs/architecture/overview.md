@@ -93,9 +93,11 @@ are idle. Hosted execution is never an implicit escape hatch. A user's explicit
 local-model choice must fail visibly when it cannot run rather than silently
 switching execution location.
 
-The current implementation contains the first provider-neutral routing
-primitives. It does not yet include live telemetry, model downloads, runtime
-lifecycle management or complete local inference integration.
+The current implementation includes per-request hardware snapshots, local-first
+routing, explicit hosted-mode opt-in, a verified local registry, a user-triggered
+artifact downloader and a loopback llama.cpp reasoning adapter. Resource
+admission still uses estimates and point-in-time snapshots; process-level
+telemetry, adaptive GPU budgeting and ordinary-device benchmarks remain open.
 
 
 ### Planning model routing path
@@ -153,18 +155,21 @@ flowchart LR
     Router --> Runtime["Capability-specific runtime adapter"]
 \`\`\`
 
-The first catalogue loader is implemented, but the checked-in catalogue is
-empty until exact model revisions, artifacts, licenses and device performance
-are verified. Model weights are never downloaded or installed automatically.
+The first catalogue entry now pins a Qwen3 4B GGUF revision, Apache-2.0
+license, artifact size and SHA-256. Its memory estimate and quality score remain
+provisional until ordinary-device benchmarks are available. The user-facing
+model catalogue command is read-only; downloading still requires an explicit
+model-and-artifact request. Model weights are never downloaded or installed
+automatically.
 
 
 ### Local model registry boundary
 
-The local registry records verified files already placed in a managed model
-directory. It does not download or execute model artifacts. Registration is
-accepted only when the file path remains inside the managed directory and the
-file's exact size and SHA-256 match an artifact declared by the selected
-catalogue revision. Re-verification detects files modified after registration.
+The local registry records verified files in a managed model directory. The
+explicit downloader obtains only artifacts declared by the selected catalogue
+revision, verifies exact size and SHA-256, and places verified bytes atomically.
+Registration is accepted only when the file path remains inside the managed
+directory. Re-verification detects files modified after registration.
 Unregistration removes metadata only and never deletes model files.
 
 \`\`\`mermaid
@@ -222,8 +227,9 @@ sequenceDiagram
     L->>P: Launch server on 127.0.0.1
     P-->>L: Health endpoint ready
     L-->>H: Loopback OpenAI-compatible endpoint
-    H->>L: Stop when capability is no longer needed
-    L->>P: Terminate process
+    Note over L,P: After the configured idle timeout, the adapter terminates the local server.
+    H->>L: Next task requests the model
+    L->>P: Start a fresh local server on loopback
 \`\`\`
 
 
@@ -259,3 +265,43 @@ sequenceDiagram
     W-->>H: Next JSON TaskPlan line
     Note over H,L: On application exit, Rust closes stdin and the worker stops the runtime.
 ```
+
+
+
+### Native model-management integration boundary
+
+The model catalogue CLI exposes a versioned JSON snapshot with curated model
+metadata, artifact names and installation state. It deliberately omits artifact
+download URLs from the UI response. The Rust harness validates the selected
+model and artifact against a fresh catalogue snapshot before starting the
+Python downloader as a separate child process.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant S as Native Surface
+    participant H as Rust Harness
+    participant C as Python Model CLI
+    participant D as Download Manager
+    participant R as Local Registry
+
+    U->>S: Open model catalogue
+    S->>H: Request catalogue snapshot
+    H->>C: neon-models list --json
+    C->>R: Read verified installation state
+    R-->>C: Installed artifact records
+    C-->>H: Versioned model metadata and status
+    H-->>S: Validated catalogue snapshot
+    U->>S: Select model and confirm artifact download
+    S->>H: Request selected model/artifact
+    H->>C: Validate against fresh catalogue snapshot
+    H->>D: Start explicit download child process
+    D->>D: HTTPS transfer, size and SHA-256 checks
+    D->>R: Register verified artifact atomically
+    R-->>S: Refreshable installation state
+```
+
+The JSON contract and harness process adapter are implemented. The native
+catalogue screen, interactive progress controls and in-surface cancellation
+are still outstanding; the early-access CLI remains the working installation
+surface.
