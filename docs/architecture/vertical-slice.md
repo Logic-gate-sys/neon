@@ -20,6 +20,35 @@ are still outstanding.
 9. `executor/` performs the bounded typed action and independently verifies its outcome.
 10. The harness marks the task complete only if verification covers every planned step exactly.
 
+## End-to-end control flow
+
+```mermaid
+flowchart TD
+    Start(["Launch Neon"])
+    Dock["Native Layer Dock\nVoice · Interact · Conversation"]
+    Choice{"Selected entry mode?"}
+    Cancel(["Close without selection"])
+    Unsupported["Voice / Conversation\nnot connected in this bootstrap"]
+    Discover["Discover visible windows\n(metadata only)"]
+    Select["User selects one window"]
+    Observe["Executor observes selected metadata"]
+    Plan["AI planner proposes typed focus_window plan"]
+    Review["Native plan review\nNo is the default"]
+    Approved{"Explicitly approved?"}
+    Reject(["Reject — no action"])
+    Execute["Focus selected window"]
+    Verify["Verify foreground-window state"]
+    Complete(["Report verified result"])
+
+    Start --> Dock --> Choice
+    Choice -->|"Close"| Cancel
+    Choice -->|"Voice or Conversation"| Unsupported
+    Choice -->|"Interact"| Discover --> Select --> Observe --> Plan --> Review
+    Review --> Approved
+    Approved -->|"No / dismiss"| Reject
+    Approved -->|"Yes"| Execute --> Verify --> Complete
+```
+
 ## Current implementation
 
 - Platform-neutral target discovery, perception, interaction and verification adapter traits.
@@ -32,6 +61,7 @@ are still outstanding.
 - Typed command validation: the planner can currently propose only `focus_window`, and that command must reference a user-selected target.
 - A bounded plan-review renderer that limits model-provided text before display.
 - A Windows-native approval dialog with the No button selected by default; closing it rejects the plan.
+- A compact, always-on-top Windows Layer Dock entry selector with equal-sized Voice, Interact and Conversation choices. Interact enters the connected desktop workflow; Voice and Conversation are selectable but not yet wired to capabilities.
 - Explicit approval and task/plan-revision validation in the harness.
 - Deterministic integration tests using in-memory adapters for approved and rejected workflows.
 
@@ -62,9 +92,11 @@ $env:NEON_MODEL = "your-model-id"
 cargo run -p neon-harness --features windows-desktop --bin neon
 ```
 
-The bootstrap lists visible windows, asks the user to select one, requests a
-plan for focusing that window, shows the native approval dialog, and verifies
-the foreground window after approval. The dialog defaults to No; closing it
+The bootstrap first opens the native Layer Dock. Select Interact to continue;
+Voice and Conversation are visible peer entry modes but currently return an
+explicit not-yet-connected notice. The Interact flow lists visible windows,
+asks the user to select one, requests a plan for focusing that window, shows
+the native approval dialog, and verifies the foreground window after approval. The dialog defaults to No; closing it
 rejects the plan. This is a deliberately narrow end-to-end demonstration, not
 the finished Neon interaction model.
 
@@ -79,13 +111,14 @@ failure rather than claiming success.
 The Python planner is now wired to the Rust planning-provider boundary, but its
 model call requires a configured compatible endpoint. The planner deliberately
 emits only the currently supported `focus_window` command; it does not yet
-translate general goals into executable app operations. The Windows `ApprovalPresenter` currently uses a blocking native message box
-as a bootstrap review surface. It is not the intended Layer Dock: there is no
-system-wide overlay, three-mode dock, contextual panel, or running desktop shell yet. The CI suite validates compilation and deterministic
+translate general goals into executable app operations. The Windows `ApprovalPresenter` still uses a blocking native message box as a
+bootstrap review surface. The Layer Dock is currently a compact mode selector,
+not a persistent system-wide overlay; it does not yet host contextual task
+cards, live progress, direct manipulation, or the plan review itself. The CI suite validates compilation and deterministic
 workflow behavior, not a live model call or interactive Windows session.
 
-The next product step is replacing the bootstrap message box with the polished
-Layer Dock and contextual plan-review experience that can host the connected
-workflow. Expand interaction only through typed, bounded
+The next product step is turning the mode selector into the persistent Layer
+Dock and moving contextual plan review, task progress and recovery controls
+into that surface. Expand interaction only through typed, bounded
 commands with independent verification. Keep platform-specific implementations
 behind adapters within the existing five component boundaries.
