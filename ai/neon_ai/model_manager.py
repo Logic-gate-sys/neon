@@ -64,8 +64,15 @@ class ModelManager:
                 if matching_revision and installed is not None
                 else set()
             )
+            missing_artifacts = tuple(
+                artifact.filename
+                for artifact in model.artifacts
+                if artifact.filename not in installed_files
+            )
             verified = bool(
-                matching_revision and self.registry.verify(model.profile.model_id)
+                matching_revision
+                and not missing_artifacts
+                and self.registry.verify(model.profile.model_id)
             )
             results.append(
                 ModelAvailability(
@@ -73,11 +80,7 @@ class ModelManager:
                     installed=verified,
                     verified=verified,
                     installed_artifacts=tuple(sorted(installed_files)),
-                    missing_artifacts=tuple(
-                        artifact.filename
-                        for artifact in model.artifacts
-                        if artifact.filename not in installed_files
-                    ),
+                    missing_artifacts=missing_artifacts,
                 )
             )
         return tuple(results)
@@ -143,6 +146,9 @@ class ModelManager:
             or installed.runtime != model.runtime
             or installed.capabilities
             != tuple(sorted(value.value for value in model.profile.capabilities))
+            or not {
+                artifact.filename for artifact in model.artifacts
+            }.issubset({artifact.filename for artifact in installed.artifacts})
         ):
             return False
         return self.registry.verify(model_id)
