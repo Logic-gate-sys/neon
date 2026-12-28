@@ -10,7 +10,7 @@ use neon_harness::{PythonPlanningProvider, run_workflow};
 #[cfg(target_os = "windows")]
 use neon_proto::v1::{ApprovalDecision, ContextTarget, TaskContext, TaskId, TaskRequest};
 #[cfg(target_os = "windows")]
-use neon_surface::WindowsApprovalPresenter;
+use neon_surface::{DockMode, WindowsApprovalPresenter, WindowsLayerDock};
 #[cfg(target_os = "windows")]
 use std::{
     error::Error,
@@ -28,6 +28,19 @@ fn main() {
 
 #[cfg(target_os = "windows")]
 fn run() -> Result<(), Box<dyn Error>> {
+    let mut dock = WindowsLayerDock;
+    let Some(mode) = dock.select_mode()? else {
+        println!("Neon Layer Dock closed without selecting a mode.");
+        return Ok(());
+    };
+    if mode != DockMode::Interact {
+        println!(
+            "{} mode is visible in the Layer Dock but is not connected to the desktop workflow yet.",
+            mode.label()
+        );
+        return Ok(());
+    }
+
     let mut computer = WindowsDesktopAdapter::new();
     let targets = computer.discover_targets()?;
     if targets.is_empty() {
