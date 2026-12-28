@@ -10,7 +10,10 @@ use neon_harness::{PythonPlanningProvider, run_workflow};
 #[cfg(target_os = "windows")]
 use neon_proto::v1::{ApprovalDecision, ContextTarget, TaskContext, TaskId, TaskRequest};
 #[cfg(target_os = "windows")]
-use neon_surface::{DockMode, WindowsApprovalPresenter, WindowsLayerDock};
+use neon_surface::{
+    DockMode, ResultPresenter, WindowsApprovalPresenter, WindowsLayerDock,
+    WindowsResultPresenter,
+};
 #[cfg(target_os = "windows")]
 use std::{
     error::Error,
@@ -78,9 +81,22 @@ fn run() -> Result<(), Box<dyn Error>> {
     };
 
     let mut planner = PythonPlanningProvider::from_env();
-    let mut surface = WindowsApprovalPresenter;
+    let mut approval_surface = WindowsApprovalPresenter;
     println!("\nNeon is preparing a bounded plan for your review...");
-    let result = run_workflow(&request, &mut planner, &mut computer, &mut surface)?;
+    let result = run_workflow(
+        &request,
+        &mut planner,
+        &mut computer,
+        &mut approval_surface,
+    )?;
+
+    let mut result_surface = WindowsResultPresenter;
+    result_surface.present_result(
+        result.status(),
+        &result.plan,
+        &result.action_outcomes,
+        result.verification.as_ref(),
+    )?;
 
     if result.approval.decision == ApprovalDecision::Rejected {
         println!("Plan rejected. No action was taken.");
