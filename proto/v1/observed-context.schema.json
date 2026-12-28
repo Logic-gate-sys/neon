@@ -11,11 +11,12 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["target_id", "source", "observed_at_unix_ms", "elements"],
+        "required": ["target_id", "window_title_sensitivity", "source", "observed_at_unix_ms", "elements"],
         "properties": {
           "target_id": { "type": "string", "minLength": 1 },
           "application": { "type": ["string", "null"] },
           "window_title": { "type": ["string", "null"] },
+          "window_title_sensitivity": { "enum": ["public", "personal", "sensitive", "unknown"] },
           "source": { "enum": ["accessibility", "application_api", "visual"] },
           "observed_at_unix_ms": { "type": "integer", "minimum": 0 },
           "elements": {
