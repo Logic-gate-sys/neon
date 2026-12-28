@@ -89,6 +89,9 @@ pub struct PerceptionSnapshot {
     pub warnings: Vec<String>,
 }
 
+/// Maximum user goal length accepted by protocol-v1 task requests.
+pub const MAX_TASK_GOAL_CHARS: usize = 512;
+
 /// A task request entering the harness.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskRequest {
