@@ -308,3 +308,28 @@ harness revalidates that selection against a fresh catalogue snapshot before
 launching the downloader. Transfer progress currently appears in the
 application console; in-surface progress and cancellation controls remain
 outstanding.
+
+
+### Observing local inference resource use
+
+The runtime exposes process-level measurements separately from catalogue
+estimates. This distinction is important: catalogue values are admission hints;
+live RSS, virtual/private memory and cumulative CPU time describe the running
+inference process.
+
+```mermaid
+flowchart TD
+    A[Harness requests runtime metrics] --> B{Local model loaded?}
+    B -- No --> C[Return no active process measurement]
+    B -- Yes --> D[Read inference child process]
+    D --> E[Windows native process APIs]
+    D --> F[Linux procfs]
+    E --> G[Normalize memory and CPU time]
+    F --> G
+    G --> H[Return timestamped resource snapshot]
+    H --> I[Future: sampled utilization and budget enforcement]
+```
+
+The current API reports resident memory, virtual/private memory and cumulative
+CPU time. It does not yet calculate sampled CPU utilization or terminate a
+process that exceeds a resource ceiling.
