@@ -11,8 +11,7 @@ use neon_harness::{PythonPlanningProvider, run_workflow};
 use neon_proto::v1::{ApprovalDecision, ContextTarget, TaskContext, TaskId, TaskRequest};
 #[cfg(target_os = "windows")]
 use neon_surface::{
-    DockMode, ResultPresenter, WindowsApprovalPresenter, WindowsLayerDock,
-    WindowsResultPresenter,
+    DockMode, ResultPresenter, WindowsApprovalPresenter, WindowsLayerDock, WindowsResultPresenter,
 };
 #[cfg(target_os = "windows")]
 use std::{
@@ -83,12 +82,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut planner = PythonPlanningProvider::from_env();
     let mut approval_surface = WindowsApprovalPresenter;
     println!("\nNeon is preparing a bounded plan for your review...");
-    let result = run_workflow(
-        &request,
-        &mut planner,
-        &mut computer,
-        &mut approval_surface,
-    )?;
+    let result = run_workflow(&request, &mut planner, &mut computer, &mut approval_surface)?;
 
     let mut result_surface = WindowsResultPresenter;
     result_surface.present_result(
