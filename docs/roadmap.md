@@ -6,6 +6,8 @@
 - [x] Add CI for Rust formatting, linting and tests.
 - [x] Add AI component linting and test checks.
 - [ ] Select and document the project license.
+- [x] Add a reproducible Windows x64 package script and automated Actions artifact/tagged-release workflow.
+- [x] Bundle the Python AI package with the desktop executable and provide a PowerShell launcher plus Windows quickstart.
 
 ## Milestone 1 — Contracts and task lifecycle
 - [x] Define shared task, context, action, approval and verification types in `proto/`.
@@ -87,3 +89,21 @@ the connected desktop workflow validates the architecture.
 - [ ] Establish baseline idle CPU, memory, startup and foreground-responsiveness budgets.
 - [ ] Measure task quality and resource impact together for every supported model/runtime combination.
 - [ ] Ensure model selection never silently changes a user's execution-location or privacy choice.
+
+
+## MVP acceptance boundary — Windows early access
+
+The first distributable MVP is intentionally a narrow, verified desktop control loop rather than broad autonomous computer control.
+
+- [x] Downloadable Windows x64 package with the Rust executable and bundled Python AI package.
+- [x] PowerShell launcher that configures the bundled AI package path without silently selecting a hosted provider.
+- [x] Document local-model setup, explicit hosted-provider opt-in, and current capability boundaries.
+- [x] Build the distributable on pushes to main and attach it to tagged GitHub releases.
+- [x] Keep model weights and llama.cpp outside the bundle; users explicitly install the runtime and choose/download model artifacts.
+- [ ] Validate installation, model download, inference and one complete approved task on a clean Windows 10/11 machine.
+- [ ] Replace console-only model download progress with native progress, cancellation and completion feedback.
+- [ ] Connect at least one useful Voice capability and one useful Conversation capability before presenting those modes as functional.
+- [ ] Expand beyond focus_window only after each new typed action has an explicit approval representation and independent verification.
+- [ ] Benchmark idle and active CPU/RAM impact on ordinary hardware and finalize the initial model catalogue based on measured results.
+
+A package build passing CI is not equivalent to a user-validated desktop MVP. Do not mark the live-machine acceptance items complete based only on compilation.
