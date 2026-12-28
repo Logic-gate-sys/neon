@@ -11,9 +11,9 @@ import shutil
 import socket
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
