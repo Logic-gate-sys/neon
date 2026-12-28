@@ -113,7 +113,7 @@ def test_rejects_artifact_path_traversal_filename(tmp_path):
     entry = model_entry()
     entry["artifacts"][0]["filename"] = "../model.gguf"
 
-    with pytest.raises(CatalogueError, match="plain filename"):
+    with pytest.raises(CatalogueError, match="unsupported or unsafe"):
         load_catalogue(write_catalogue(tmp_path, [entry]))
 
 
