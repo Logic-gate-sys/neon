@@ -20,7 +20,7 @@ between the five components with deterministic test adapters.
 
 ## Current implementation
 
-- Platform-neutral target discovery, perception, interaction and verification adapter traits.
+- Platform-neutral target discovery, perception, interaction and verification adapter traits.\n- A Windows-native adapter that enumerates visible windows and observes metadata only for explicitly selected targets.
 - Explicit target-selection and bounded-perception contracts with JSON Schemas.
 - Harness validation rejects observations of unselected/duplicate targets and over-limit content.
 - A replaceable planning-provider interface.
