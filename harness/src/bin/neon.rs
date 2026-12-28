@@ -53,10 +53,8 @@ fn run() -> Result<(), Box<dyn Error>> {
                     "Starting explicit model download: {} / {}",
                     selection.model_id, selection.artifact_filename
                 );
-                let mut download = manager.start_download(
-                    &selection.model_id,
-                    &selection.artifact_filename,
-                )?;
+                let mut download =
+                    manager.start_download(&selection.model_id, &selection.artifact_filename)?;
                 let status = download.wait()?;
                 if status.success() {
                     println!("Model artifact download and registration completed.");
