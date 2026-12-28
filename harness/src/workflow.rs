@@ -236,7 +236,8 @@ fn validate_plan(request: &TaskRequest, plan: &TaskPlan) -> Result<(), WorkflowE
     for step in &plan.steps {
         if let Some(
             ActionCommand::FocusWindow { target_id } | ActionCommand::MinimizeWindow { target_id },
-        ) = &step.command {
+        ) = &step.command
+        {
             let is_selected = request
                 .context
                 .selected_targets
