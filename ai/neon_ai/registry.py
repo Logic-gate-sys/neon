@@ -153,11 +153,14 @@ class InstalledModelRegistry:
             expected_capabilities = tuple(
                 sorted(value.value for value in candidate.profile.capabilities)
             )
+            expected_artifacts = {artifact.filename for artifact in candidate.artifacts}
+            registered_artifacts = {artifact.filename for artifact in installed.artifacts}
             if (
                 installed.revision != candidate.revision
                 or installed.license_id != candidate.license_id
                 or installed.runtime != candidate.runtime
                 or installed.capabilities != expected_capabilities
+                or not expected_artifacts.issubset(registered_artifacts)
                 or (capability is not None and capability.value not in expected_capabilities)
             ):
                 continue
