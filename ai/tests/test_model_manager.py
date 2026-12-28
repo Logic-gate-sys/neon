@@ -157,3 +157,47 @@ def test_download_cancellation_is_not_hidden_by_manager(tmp_path):
             artifact.filename,
             cancelled=lambda: True,
         )
+
+
+
+def test_partial_multifile_model_is_verified_but_not_runnable(tmp_path):
+    first_data = b"first model shard"
+    second_data = b"second model shard"
+    model, first_artifact = build_model(first_data)
+    second_artifact = ModelArtifact(
+        url="https://models.example.org/manager-shard-2.gguf",
+        filename="manager-shard-2.gguf",
+        size_bytes=len(second_data),
+        sha256=hashlib.sha256(second_data).hexdigest(),
+    )
+    multi_file_model = CatalogueModel(
+        profile=model.profile,
+        display_name=model.display_name,
+        description=model.description,
+        publisher=model.publisher,
+        repository=model.repository,
+        revision=model.revision,
+        license_id=model.license_id,
+        runtime=model.runtime,
+        artifacts=(first_artifact, second_artifact),
+    )
+    root = tmp_path / "models"
+    registry = InstalledModelRegistry(root)
+    model_dir = root / model.profile.model_id
+    model_dir.mkdir(parents=True)
+    first_file = model_dir / first_artifact.filename
+    first_file.write_bytes(first_data)
+    registry.register_verified_artifact(multi_file_model, first_artifact, first_file)
+    downloader = ModelDownloadManager(root, opener=Opener(second_data), reserve_disk_bytes=0)
+    manager = ModelManager(
+        ModelCatalogue(version=1, models=(multi_file_model,)),
+        registry,
+        downloader,
+    )
+
+    availability = manager.list_models(Capability.REASONING)[0]
+
+    assert availability.verified is True
+    assert availability.installed is False
+    assert availability.missing_artifacts == ("manager-shard-2.gguf",)
+    assert registry.available_models(manager.catalogue, Capability.REASONING) == ()
