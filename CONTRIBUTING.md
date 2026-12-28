@@ -6,6 +6,28 @@ Thanks for your interest in contributing.
 
 The project has five top-level components: `harness/`, `executor/`, `surface/`, `ai/` and `proto/`. Keep new code inside the component whose responsibility it serves. Do not create additional top-level architecture components for internal capabilities; for example, perception belongs inside `executor/`.
 
+## Architecture diagrams
+
+Use Mermaid for system architecture, component relationships, sequence flows,
+state transitions and other diagrams that explain how Neon works. Keep labels
+descriptive: name the component, responsibility, data or event crossing a
+boundary, and important decisions. Prefer a small number of readable diagrams
+over unlabeled boxes or screenshots of diagrams. Keep diagrams beside the
+prose they explain and update them whenever component responsibilities or
+control flow changes.
+
+Use fenced Mermaid blocks, for example:
+
+```mermaid
+flowchart LR
+    Surface["surface/ — user experience"]
+    Harness["harness/ — orchestration"]
+    Executor["executor/ — computer interaction"]
+    Surface -->|"intent and approval"| Harness
+    Harness -->|"bounded actions"| Executor
+    Executor -->|"observed outcomes"| Harness
+```
+
 ## Principles
 
 1. Preserve the platform-independent core.
