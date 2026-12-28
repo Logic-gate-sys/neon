@@ -239,10 +239,13 @@ impl crate::interaction::InteractionAdapter for WindowsDesktopAdapter {
         step: &neon_proto::v1::ActionStep,
     ) -> Result<ActionOutcome, ExecutorError> {
         let Some(command) = &step.command else {
-            return Err(ExecutorError::new("Windows adapter requires a typed desktop command"));
+            return Err(ExecutorError::new(
+                "Windows adapter requires a typed desktop command",
+            ));
         };
         let target_id = match command {
-            ActionCommand::FocusWindow { target_id } | ActionCommand::MinimizeWindow { target_id } => target_id,
+            ActionCommand::FocusWindow { target_id }
+            | ActionCommand::MinimizeWindow { target_id } => target_id,
         };
         let Some(hwnd) = self.selected_handle(target_id) else {
             return Err(ExecutorError::new(
@@ -262,20 +265,26 @@ impl crate::interaction::InteractionAdapter for WindowsDesktopAdapter {
                 }
                 unsafe { SetForegroundWindow(hwnd) };
                 let focused = unsafe { GetForegroundWindow() } == hwnd;
-                (focused, if focused {
-                    format!("Focused selected window '{target_id}'")
-                } else {
-                    format!("Windows did not grant foreground focus to '{target_id}'")
-                })
+                (
+                    focused,
+                    if focused {
+                        format!("Focused selected window '{target_id}'")
+                    } else {
+                        format!("Windows did not grant foreground focus to '{target_id}'")
+                    },
+                )
             }
             ActionCommand::MinimizeWindow { .. } => {
                 unsafe { ShowWindow(hwnd, SW_MINIMIZE) };
                 let minimized = unsafe { IsIconic(hwnd) } != 0;
-                (minimized, if minimized {
-                    format!("Minimized selected window '{target_id}'")
-                } else {
-                    format!("Windows did not minimize '{target_id}'")
-                })
+                (
+                    minimized,
+                    if minimized {
+                        format!("Minimized selected window '{target_id}'")
+                    } else {
+                        format!("Windows did not minimize '{target_id}'")
+                    },
+                )
             }
         };
 
@@ -300,9 +309,12 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
         let mut verified_step_ids = Vec::new();
 
         for step in &plan.steps {
-            let Some(command) = &step.command else { continue; };
+            let Some(command) = &step.command else {
+                continue;
+            };
             let target_id = match command {
-                ActionCommand::FocusWindow { target_id } | ActionCommand::MinimizeWindow { target_id } => target_id,
+                ActionCommand::FocusWindow { target_id }
+                | ActionCommand::MinimizeWindow { target_id } => target_id,
             };
             let Some(hwnd) = self.selected_handle(target_id) else {
                 continue;
