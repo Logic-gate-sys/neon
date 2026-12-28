@@ -139,3 +139,26 @@ def test_rejects_unknown_schema_version(tmp_path):
 
     with pytest.raises(CatalogueError, match="Unsupported catalogue schema"):
         load_catalogue(path)
+
+
+def test_rejects_unpinned_repository_revision(tmp_path):
+    entry = model_entry()
+    entry["revision"] = "main"
+
+    with pytest.raises(CatalogueError, match="immutable"):
+        load_catalogue(write_catalogue(tmp_path, [entry]))
+
+
+def test_rejects_non_https_repository_url(tmp_path):
+    entry = model_entry()
+    entry["repository"] = "http://huggingface.co/example/reasoner"
+
+    with pytest.raises(CatalogueError, match="repositories must use"):
+        load_catalogue(write_catalogue(tmp_path, [entry]))
+
+
+def test_rejects_duplicate_capability_values(tmp_path):
+    entry = model_entry(capabilities=["reasoning", "reasoning"])
+
+    with pytest.raises(CatalogueError, match="must not contain duplicates"):
+        load_catalogue(write_catalogue(tmp_path, [entry]))
