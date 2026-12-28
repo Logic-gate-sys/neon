@@ -6,9 +6,13 @@ compile_error!("The Neon bootstrap desktop executable currently targets Windows.
 #[cfg(target_os = "windows")]
 use neon_executor::{perception::TargetDiscoveryAdapter, windows::WindowsDesktopAdapter};
 #[cfg(target_os = "windows")]
-use neon_harness::{PythonModelManager, PythonPlanningProvider, run_workflow};
+use neon_harness::{
+    PythonModelManager, PythonPlanningProvider, run_workflow_with_policy,
+};
 #[cfg(target_os = "windows")]
-use neon_proto::v1::{ApprovalDecision, ContextTarget, TaskContext, TaskId, TaskRequest};
+use neon_proto::v1::{
+    ApprovalDecision, ContextTarget, PerceptionPolicy, TaskContext, TaskId, TaskRequest,
+};
 #[cfg(target_os = "windows")]
 use neon_surface::{
     DockAction, DockMode, ResultPresenter, WindowsApprovalPresenter, WindowsLayerDock,
@@ -97,6 +101,13 @@ fn run() -> Result<(), Box<dyn Error>> {
 
         let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as u64;
         let task_id = TaskId::new(format!("neon-task-{now}"))?;
+        let accessibility_enabled =
+            std::env::var("NEON_ENABLE_ACCESSIBILITY").is_ok_and(|value| value == "1");
+        if accessibility_enabled {
+            println!(
+                "Accessibility observation is enabled for this task. Neon will inspect bounded control structure and selected control labels, not field values or document text."
+            );
+        }
         let request = TaskRequest {
             protocol_version: "v1".into(),
             task_id,
@@ -108,7 +119,8 @@ fn run() -> Result<(), Box<dyn Error>> {
                     description: target.title,
                 }],
                 constraints: vec![
-                    "Do not read or modify application content.".into(),
+                    "Do not read document text, editable field values, or password content.".into(),
+                    "Only observe the explicitly selected window.".into(),
                     "Only focus the explicitly selected window.".into(),
                 ],
             },
@@ -117,7 +129,16 @@ fn run() -> Result<(), Box<dyn Error>> {
 
         let mut approval_surface = WindowsApprovalPresenter;
         println!("\nNeon is preparing a bounded plan for your review...");
-        let result = run_workflow(&request, &mut planner, &mut computer, &mut approval_surface)?;
+        let result = run_workflow_with_policy(
+            &request,
+            PerceptionPolicy {
+                include_accessibility: accessibility_enabled,
+                ..PerceptionPolicy::default()
+            },
+            &mut planner,
+            &mut computer,
+            &mut approval_surface,
+        )?;
 
         let mut result_surface = WindowsResultPresenter;
         result_surface.present_result(
