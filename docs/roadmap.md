@@ -70,6 +70,8 @@
 - [x] Expose only installed, integrity-verified models matching the current catalogue revision to capability selection.
 - [x] Add explicit HTTPS model artifact downloads with progress callbacks, cancellation, resume, disk-space checks, exact size/SHA-256 verification and atomic placement.
 - [x] Add an early-access `neon-models` CLI for explicit list, download, verify and unregister operations.
+- [x] Expose a versioned JSON catalogue snapshot with installation state for native-surface integration.
+- [x] Add a Rust harness adapter that validates catalogue selections and starts explicit artifact downloads.
 - [ ] Add the native model-management surface with progress, cancellation and explicit install confirmation.
 - [x] Add a UI-facing model manager API for read-only catalogue state and explicit download-plus-registration operations.
 - [x] Add local reasoning runtime load/unload lifecycle, idle timeout and active-request protection.
