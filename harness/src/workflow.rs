@@ -358,12 +358,14 @@ mod perception_validation_tests {
             max_excerpt_bytes: 32,
             include_content: true,
         };
-        assert!(validate_snapshot(
-            &request(),
-            &observed("selected-window", Some("selected document excerpt")),
-            policy,
-        )
-        .is_ok());
+        assert!(
+            validate_snapshot(
+                &request(),
+                &observed("selected-window", Some("selected document excerpt")),
+                policy,
+            )
+            .is_ok()
+        );
     }
 
     #[test]
