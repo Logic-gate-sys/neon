@@ -57,7 +57,7 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
     }
 
     output.push(newline);
-    output.push_str("Nothing will run until you approve. Choose Yes to approve or No to reject.");
+    output.push_str("Nothing runs until you approve. Select Approve plan to continue or Reject to cancel.");
     output
 }
 
@@ -122,7 +122,7 @@ mod tests {
         assert!(preview.contains("Operation: Focus the selected window"));
         assert!(preview.contains("Expected: The editor becomes the foreground window"));
         assert!(preview.contains("Risk: LOW · Approval required"));
-        assert!(preview.contains("Nothing will run until you approve"));
+        assert!(preview.contains("Nothing runs until you approve"));
     }
 
     #[test]
