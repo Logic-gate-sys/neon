@@ -10,9 +10,9 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_DEFPUSHBUTTON, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW,
-        DestroyWindow, DispatchMessageW, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, GetMessageW,
+        DestroyWindow, DispatchMessageW, ES_AUTOVSCROLL, ES_MULTILINE, ES_READONLY, GetMessageW, GetSystemMetrics,
         HMENU, RegisterClassW, SetFocus, ShowWindow, TranslateMessage, WNDCLASSW, WM_COMMAND,
-        WM_DESTROY, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WM_DESTROY, SM_CXSCREEN, SM_CYSCREEN, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
         WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_VSCROLL, SW_SHOW,
     },
 };
@@ -62,16 +62,23 @@ impl ApprovalPresenter for WindowsApprovalPresenter {
             ));
         }
 
+        let width = 760;
+        let height = 540;
+        let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+        let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+        let x = (screen_width - width).max(0) / 2;
+        let y = (screen_height - height).max(0) / 2;
+
         let window = unsafe {
             CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
                 class_name.as_ptr(),
                 window_title.as_ptr(),
                 WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
-                0,
-                0,
-                760,
-                540,
+                x,
+                y,
+                width,
+                height,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
                 instance,
@@ -85,46 +92,58 @@ impl ApprovalPresenter for WindowsApprovalPresenter {
         }
 
         let review_text = format_plan_review(plan);
-        let _edit = create_control(
-            window,
-            instance,
-            "EDIT",
-            &review_text,
-            WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL
-                | ES_MULTILINE as u32
-                | ES_READONLY as u32
-                | ES_AUTOVSCROLL as u32,
-            20,
-            20,
-            700,
-            410,
-            None,
-        )?;
+        let controls_result: Result<HWND, SurfaceError> = (|| {
+            let _edit = create_control(
+                window,
+                instance,
+                "EDIT",
+                &review_text,
+                WS_CHILD
+                    | WS_VISIBLE
+                    | WS_BORDER
+                    | WS_VSCROLL
+                    | ES_MULTILINE as u32
+                    | ES_READONLY as u32
+                    | ES_AUTOVSCROLL as u32,
+                20,
+                20,
+                700,
+                410,
+                None,
+            )?;
 
-        let _approve = create_control(
-            window,
-            instance,
-            "BUTTON",
-            "Approve plan",
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
-            480,
-            450,
-            112,
-            36,
-            Some(APPROVE_BUTTON),
-        )?;
-        let reject = create_control(
-            window,
-            instance,
-            "BUTTON",
-            "Reject",
-            WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON as u32,
-            608,
-            450,
-            112,
-            36,
-            Some(REJECT_BUTTON),
-        )?;
+            let _approve = create_control(
+                window,
+                instance,
+                "BUTTON",
+                "Approve plan",
+                WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
+                480,
+                450,
+                112,
+                36,
+                Some(APPROVE_BUTTON),
+            )?;
+            create_control(
+                window,
+                instance,
+                "BUTTON",
+                "Reject",
+                WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON as u32,
+                608,
+                450,
+                112,
+                36,
+                Some(REJECT_BUTTON),
+            )
+        })();
+        let reject = match controls_result {
+            Ok(button) => button,
+            Err(error) => {
+                unsafe { DestroyWindow(window) };
+                return Err(error);
+            }
+        };
 
         unsafe {
             ShowWindow(window, SW_SHOW);
