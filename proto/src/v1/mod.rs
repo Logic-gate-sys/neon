@@ -246,8 +246,8 @@ mod tests {
             targets: vec![TargetObservation {
                 target_id: "target-01".into(),
                 application: Some("Example Editor".into()),
-                window_title: Some("Notes".into()),
-                window_title_sensitivity: ContentSensitivity::Public,
+                window_title: Some("Private file - notes".into()),
+                window_title_sensitivity: ContentSensitivity::Sensitive,
                 source: ObservationSource::Accessibility,
                 observed_at_unix_ms: 10,
                 elements: vec![
@@ -282,12 +282,19 @@ mod tests {
         };
 
         let reasoning = context.for_reasoning();
-        assert_eq!(reasoning.targets[0].elements[0].value.as_deref(), Some("Project notes"));
+        assert_eq!(reasoning.targets[0].window_title, None);
+        assert_eq!(
+            reasoning.targets[0].elements[0].value.as_deref(),
+            Some("Project notes")
+        );
         assert_eq!(reasoning.targets[0].elements[1].label, None);
         assert_eq!(reasoning.targets[0].elements[1].value, None);
         assert_eq!(reasoning.targets[0].elements[2].label, None);
         assert_eq!(reasoning.targets[0].elements[2].value, None);
-        assert_eq!(context.targets[0].elements[1].value.as_deref(), Some("not-for-model"));
+        assert_eq!(
+            context.targets[0].elements[1].value.as_deref(),
+            Some("not-for-model")
+        );
     }
 
     #[test]
