@@ -53,7 +53,7 @@ Do not put API keys in source files or commit them. Hosted requests leave the co
 
 ## 5. Current MVP boundaries
 
-The connected desktop workflow currently supports selecting a visible window, proposing a typed focus_window action, reviewing and approving the plan, and verifying the foreground window. Other goals are rejected rather than converted into arbitrary commands.
+The connected desktop workflow currently supports selecting a visible window, proposing a typed focus_window or minimize_window action, reviewing and approving the plan, and independently verifying the resulting window state. Minimizing is reversible by focusing the same window again. Other goals are rejected rather than converted into arbitrary commands.
 
 Voice and Conversation are visible Layer Dock modes but are not wired to live capabilities yet. Neon does not currently read screen contents, inspect accessibility trees, type into applications, click controls, or manipulate files. The model library is available from the Layer Dock; download progress is currently reported in the launching console, and cancelling a download uses Ctrl+C in that console.
 
