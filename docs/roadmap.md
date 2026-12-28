@@ -29,6 +29,7 @@
 - [x] Verify foreground-window state independently after the action.
 - [x] Add a bounded plan-review renderer and native Windows plan-review window with explicit approval/rejection controls.
 - [x] Add a runnable Windows bootstrap executable connecting selection, planning, approval, execution and verification.
+- [x] Move Interact target selection from the console into a native application-window picker.
 - [ ] Replace the bootstrap dialog with the polished Layer Dock plan-review experience.
 - [ ] Validate the complete workflow in a live Windows session with a configured model endpoint.
 - [ ] Support interruption and user hand-back.
