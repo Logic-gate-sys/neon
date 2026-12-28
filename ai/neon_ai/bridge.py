@@ -7,7 +7,7 @@ from typing import Any
 
 from .contracts import ObservedTarget, PlanningContext
 from .planner import create_plan
-from .providers import ModelProvider, OpenAICompatibleProvider
+from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
 
 _MAX_INPUT_BYTES = 1_048_576
 
