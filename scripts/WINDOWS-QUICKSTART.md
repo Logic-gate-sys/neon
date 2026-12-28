@@ -51,7 +51,25 @@ $env:NEON_API_KEY = "your-key"
 
 Do not put API keys in source files or commit them. Hosted requests leave the computer and are subject to the selected provider's data handling policies.
 
-## 5. Current MVP boundaries
+## 5. Optional accessibility observation
+
+By default, Neon observes only metadata for the window you select. If you
+intentionally want it to inspect the selected window's control layout and
+allowlisted control labels, enable this for the current PowerShell session:
+
+~~~powershell
+$env:NEON_ENABLE_ACCESSIBILITY = "1"
+.\launch-neon.ps1
+~~~
+
+Neon displays a notice when this is enabled. Observation is limited to the
+selected window, 64 controls and four levels. It does not read editable field
+values, document text, or password labels. Accessible control labels may
+still contain private information, so leave this disabled unless that
+observation is needed. Remove the setting or start a fresh PowerShell session
+to return to metadata-only behavior.
+
+## 6. Current MVP boundaries
 
 The connected desktop workflow currently supports selecting a visible window, proposing a typed focus_window or minimize_window action, reviewing and approving the plan, and independently verifying the resulting window state. Minimizing is reversible by focusing the same window again. Other goals are rejected rather than converted into arbitrary commands.
 
