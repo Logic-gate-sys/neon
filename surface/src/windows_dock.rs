@@ -1,15 +1,15 @@
 //! Minimal native Windows Layer Dock entry surface.
 
-use crate::{SurfaceError, dock::DockMode};
+use crate::{SurfaceError, dock::{DockMode, TargetSelection}};
 use neon_proto::v1::AvailableTarget;
-use std::sync::atomic::{AtomicU16, AtomicUsize, Ordering};
+use std::sync::{Mutex, atomic::{AtomicU16, AtomicUsize, Ordering}};
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM},
     Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
-        DispatchMessageW, GetDlgItem, GetMessageW, GetSystemMetrics, HMENU, LB_ADDSTRING,
+        DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics, GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING,
         LB_GETCURSEL, LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SM_CXSCREEN,
         SM_CYSCREEN, SW_SHOW, SendMessageW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
         WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED,
@@ -22,8 +22,11 @@ const MODE_INTERACT: u16 = 4102;
 const MODE_CONVERSATION: u16 = 4103;
 const TARGET_LIST_ID: u16 = 4301;
 const TARGET_CONFIRM_ID: u16 = 4302;
+const GOAL_EDIT_ID: u16 = 4303;
+const MAX_GOAL_CHARS: usize = 512;
 static SELECTED_MODE: AtomicU16 = AtomicU16::new(0);
 static SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
+static SELECTED_GOAL: Mutex<Option<String>> = Mutex::new(None);
 
 /// Opens the compact, always-on-top entry dock and returns the selected mode.
 ///
@@ -180,11 +183,12 @@ impl WindowsLayerDock {
     pub fn select_target(
         &mut self,
         targets: &[AvailableTarget],
-    ) -> Result<Option<usize>, SurfaceError> {
+    ) -> Result<Option<TargetSelection>, SurfaceError> {
         if targets.is_empty() {
             return Ok(None);
         }
         SELECTED_TARGET_INDEX.store(0, Ordering::Relaxed);
+        *SELECTED_GOAL.lock().unwrap_or_else(|error| error.into_inner()) = None;
 
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
         if instance.is_null() {
@@ -244,12 +248,17 @@ impl WindowsLayerDock {
         create_label(
             window,
             instance,
-            "Choose the application window Neon should work with.",
+            "Choose a window and describe what you want Neon to do.",
             22,
             18,
             640,
             28,
         );
+        create_label(window, instance, "Task goal", 22, 50, 120, 22);
+        if let Err(error) = create_goal_edit(window, instance) {
+            unsafe { DestroyWindow(window) };
+            return Err(error);
+        }
         let list_class = to_wide("LISTBOX");
         let listbox = unsafe {
             CreateWindowExW(
@@ -263,9 +272,9 @@ impl WindowsLayerDock {
                     | LBS_NOTIFY as u32
                     | LBS_HASSTRINGS as u32,
                 22,
-                60,
+                100,
                 640,
-                410,
+                340,
                 window,
                 TARGET_LIST_ID as usize as HMENU,
                 instance,
@@ -299,9 +308,9 @@ impl WindowsLayerDock {
         create_label(
             window,
             instance,
-            "Only the selected window's metadata is used in this workflow.",
+            "Current desktop action support is limited to focusing a selected window.",
             22,
-            484,
+            452,
             470,
             28,
         );
@@ -330,7 +339,14 @@ impl WindowsLayerDock {
         }
 
         let selected = SELECTED_TARGET_INDEX.load(Ordering::Relaxed);
-        Ok((selected > 0).then_some(selected - 1))
+        let goal = SELECTED_GOAL
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .take();
+        Ok(match (selected.checked_sub(1), goal) {
+            (Some(target_index), Some(goal)) => Some(TargetSelection { target_index, goal }),
+            _ => None,
+        })
     }
 }
 
@@ -387,6 +403,32 @@ fn create_mode_button(
             instance,
             std::ptr::null(),
         );
+    }
+}
+
+fn create_goal_edit(parent: HWND, instance: HINSTANCE) -> Result<(), SurfaceError> {
+    let class = to_wide("EDIT");
+    let default_goal = to_wide("Focus the selected window and bring it to the foreground.");
+    let edit = unsafe {
+        CreateWindowExW(
+            0,
+            class.as_ptr(),
+            default_goal.as_ptr(),
+            WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL as u32,
+            22,
+            72,
+            640,
+            28,
+            parent,
+            GOAL_EDIT_ID as usize as HMENU,
+            instance,
+            std::ptr::null(),
+        )
+    };
+    if edit.is_null() {
+        Err(SurfaceError::new("Could not create the Interact task-goal input"))
+    } else {
+        Ok(())
     }
 }
 
@@ -453,14 +495,36 @@ unsafe extern "system" fn target_picker_proc(
                 && (wparam & 0xffff) as u16 == TARGET_CONFIRM_ID =>
         {
             let listbox = unsafe { GetDlgItem(window, TARGET_LIST_ID as i32) };
-            if listbox.is_null() {
+            let goal_edit = unsafe { GetDlgItem(window, GOAL_EDIT_ID as i32) };
+            if listbox.is_null() || goal_edit.is_null() {
                 return 0;
             }
             let selected = unsafe { SendMessageW(listbox, LB_GETCURSEL, 0, 0) };
-            if selected < 0 {
+            let goal_length = unsafe { GetWindowTextLengthW(goal_edit) };
+            if selected < 0 || goal_length <= 0 || goal_length as usize > MAX_GOAL_CHARS {
                 return 0;
             }
+
+            let mut goal_buffer = vec![0u16; goal_length as usize + 1];
+            let copied = unsafe {
+                GetWindowTextW(
+                    goal_edit,
+                    goal_buffer.as_mut_ptr(),
+                    goal_buffer.len() as i32,
+                )
+            };
+            if copied <= 0 {
+                return 0;
+            }
+            let goal = String::from_utf16_lossy(&goal_buffer[..copied as usize])
+                .trim()
+                .to_owned();
+            if goal.is_empty() {
+                return 0;
+            }
+
             SELECTED_TARGET_INDEX.store(selected as usize + 1, Ordering::Relaxed);
+            *SELECTED_GOAL.lock().unwrap_or_else(|error| error.into_inner()) = Some(goal);
             unsafe { DestroyWindow(window) };
             0
         }
