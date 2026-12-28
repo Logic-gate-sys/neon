@@ -62,13 +62,33 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
 }
 
 fn truncate(value: &str, max_chars: usize) -> String {
-    let mut chars = value.chars();
-    let truncated: String = chars.by_ref().take(max_chars).collect();
-    if chars.next().is_some() {
-        format!("{truncated}…")
-    } else {
-        truncated
+    let mut output = String::new();
+    let mut char_count = 0;
+    let mut previous_was_space = false;
+    let mut truncated = false;
+
+    for character in value.chars() {
+        let character = if character.is_control() || character.is_whitespace() {
+            ' '
+        } else {
+            character
+        };
+        if character == ' ' && previous_was_space {
+            continue;
+        }
+        if char_count == max_chars {
+            truncated = true;
+            break;
+        }
+        output.push(character);
+        char_count += 1;
+        previous_was_space = character == ' ';
     }
+
+    if truncated {
+        output.push('…');
+    }
+    output.trim_end().to_owned()
 }
 
 #[cfg(test)]
