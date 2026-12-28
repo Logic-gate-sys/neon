@@ -9,10 +9,9 @@ use crate::{
     perception::{PerceptionAdapter, TargetDiscoveryAdapter},
 };
 use neon_proto::v1::{
-    ActionCommand, ActionOutcome, AvailableTarget, ObservedElement, ObservedTarget,
-    PerceptionPolicy, PerceptionSnapshot, TaskContext, TaskId, TaskPlan,
-    TaskVerificationSummary, MAX_ACCESSIBILITY_DEPTH, MAX_ACCESSIBILITY_ELEMENTS,
-    MAX_ACCESSIBILITY_LABEL_CHARS,
+    ActionCommand, ActionOutcome, AvailableTarget, MAX_ACCESSIBILITY_DEPTH,
+    MAX_ACCESSIBILITY_ELEMENTS, MAX_ACCESSIBILITY_LABEL_CHARS, ObservedElement, ObservedTarget,
+    PerceptionPolicy, PerceptionSnapshot, TaskContext, TaskId, TaskPlan, TaskVerificationSummary,
 };
 use std::{
     collections::{HashMap, VecDeque},
@@ -204,8 +203,7 @@ fn observe_accessibility(
                     if bounded.is_empty() {
                         return None;
                     }
-                    label_bytes_remaining =
-                        label_bytes_remaining.saturating_sub(bounded.len());
+                    label_bytes_remaining = label_bytes_remaining.saturating_sub(bounded.len());
                     Some(bounded)
                 })
             } else {
