@@ -27,7 +27,7 @@
 - [x] Require explicit user approval before execution through the harness approval boundary.
 - [x] Execute the first bounded Windows action (`focus_window`) only against a discovered, explicitly selected target.
 - [x] Verify foreground-window state independently after the action.
-- [x] Add a bounded plan-review renderer and bootstrap Windows-native approval dialog.
+- [x] Add a bounded plan-review renderer and native Windows plan-review window with explicit approval/rejection controls.
 - [x] Add a runnable Windows bootstrap executable connecting selection, planning, approval, execution and verification.
 - [ ] Replace the bootstrap dialog with the polished Layer Dock plan-review experience.
 - [ ] Validate the complete workflow in a live Windows session with a configured model endpoint.
