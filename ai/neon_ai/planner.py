@@ -2,15 +2,9 @@
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
-from .contracts import (
-    PlannedAction,
-    PlanningContext,
-    RiskLevel,
-    TaskPlan,
-)
+from .contracts import PlannedAction, PlanningContext, RiskLevel, TaskPlan
 from .providers import ModelProvider, ModelProviderError
 
 
@@ -50,11 +44,14 @@ def _context_payload(context: PlanningContext) -> dict[str, Any]:
 
 
 def _extract_json(raw: str) -> dict[str, Any]:
-    text = raw.strip()
-    if text.startswith("```"):
-        text = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", text)
+    content = raw.strip()
+    if content.startswith("```"):
+        lines = content.splitlines()
+        content = "
+".join(lines[1:-1]) if lines[-1].strip() == "```" else "
+".join(lines[1:])
     try:
-        value = json.loads(text)
+        value = json.loads(content)
     except json.JSONDecodeError as exc:
         raise PlanningError("The model did not return valid JSON.") from exc
     if not isinstance(value, dict):
@@ -95,8 +92,8 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
         step_id = item.get("step_id")
         description = item.get("description")
         expected = item.get("expected_outcome")
-        if not all(isinstance(value, str) and value.strip()
-                   for value in (step_id, description, expected)):
+        required_text = (step_id, description, expected)
+        if not all(isinstance(value, str) and value.strip() for value in required_text):
             raise PlanningError(f"Step {index} is missing required text.")
         if step_id in seen_ids:
             raise PlanningError(f"Duplicate step ID: {step_id}")
@@ -105,13 +102,15 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
             risk = RiskLevel(item.get("risk", "moderate"))
         except ValueError as exc:
             raise PlanningError(f"Step {index} has an invalid risk level.") from exc
-        steps.append(PlannedAction(
-            step_id=step_id,
-            description=description,
-            expected_outcome=expected,
-            risk=risk,
-            # Never allow a model to bypass the approval boundary.
-            requires_approval=True,
-        ))
+        steps.append(
+            PlannedAction(
+                step_id=step_id,
+                description=description,
+                expected_outcome=expected,
+                risk=risk,
+                # Never allow a model to bypass the approval boundary.
+                requires_approval=True,
+            )
+        )
 
     return TaskPlan(task_id=context.task_id, summary=summary, steps=tuple(steps))
