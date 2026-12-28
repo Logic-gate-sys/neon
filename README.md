@@ -39,6 +39,12 @@ Neon now has a connected planning path: the Rust harness can pass a task request
 
 A compact, always-on-top Windows Layer Dock now presents Voice, Interact and Conversation as equal entry choices. Interact connects to a Windows bootstrap workflow with a native application-window and task-goal picker, AI planning, native plan review and approval, focus execution, independent verification and a native task-result view. Voice and Conversation are visible but not yet connected to their capabilities. It can be run with `cargo run -p neon-harness --features windows-desktop --bin neon` after configuring the Python model provider. This is a narrow proof of the full control loop, not yet a complete desktop product. The persistent, contextual Layer Dock is not implemented yet; the current native dock is an entry-mode selector. Windows perception is metadata-only, and `focus_window` is the only real desktop action. A configured OpenAI-compatible model endpoint is required for live planning. See [the vertical slice design](docs/architecture/vertical-slice.md).
 
+## Windows MVP package
+
+A Windows x64 package is built automatically on pushes to main and attached to tagged GitHub releases. Download the **Neon-windows-x86_64** artifact from the latest successful [Windows package workflow](https://github.com/Logic-gate-sys/neon/actions/workflows/windows-package.yml), extract it, and run `launch-neon.ps1` from PowerShell. Python 3.11+ is required. The bundle includes the Neon executable and AI package; it does not bundle model weights or llama.cpp. See [the Windows quickstart](scripts/WINDOWS-QUICKSTART.md) for local and explicitly hosted model configuration.
+
+The current MVP is deliberately narrow: one verified desktop action (focus a selected window), explicit plan approval, independent verification, and a local model library. Voice, Conversation, accessibility perception and general application interaction are not complete. The package workflow proves build and packaging, not a live model run on every supported computer.
+
 See [docs/architecture/overview.md](docs/architecture/overview.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Design direction
