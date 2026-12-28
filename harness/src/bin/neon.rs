@@ -86,6 +86,11 @@ fn run() -> Result<(), Box<dyn Error>> {
     println!("\nNeon is preparing a bounded plan for your review...");
     let result = run_workflow(&request, &mut planner, &mut computer, &mut surface)?;
 
+    if result.approval.decision == ApprovalDecision::Rejected {
+        println!("Plan rejected. No action was taken.");
+        return Ok(());
+    }
+
     println!("\nTask status: {:?}", result.status());
     if let Some(verification) = result.verification {
         println!("Verification: {}", verification.evidence_summary);
