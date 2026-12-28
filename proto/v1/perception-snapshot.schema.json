@@ -4,23 +4,122 @@
   "title": "Neon Perception Snapshot v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["targets", "warnings"],
+  "required": [
+    "targets",
+    "warnings",
+    "accessibility_elements"
+  ],
   "properties": {
     "targets": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["target_id", "application", "title", "content_excerpt", "observed_at_unix_ms"],
+        "required": [
+          "target_id",
+          "application",
+          "title",
+          "content_excerpt",
+          "observed_at_unix_ms"
+        ],
         "properties": {
-          "target_id": { "type": "string", "minLength": 1 },
-          "application": { "type": ["string", "null"] },
-          "title": { "type": ["string", "null"] },
-          "content_excerpt": { "type": ["string", "null"] },
-          "observed_at_unix_ms": { "type": "integer", "minimum": 0 }
+          "target_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "application": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_excerpt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at_unix_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       }
     },
-    "warnings": { "type": "array", "items": { "type": "string" } }
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "accessibility_elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_id",
+          "element_id",
+          "parent_element_id",
+          "role",
+          "label",
+          "depth",
+          "is_enabled",
+          "is_offscreen"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent_element_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "is_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "is_offscreen": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "maxItems": 64
+    }
   }
 }
