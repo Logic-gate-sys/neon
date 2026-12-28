@@ -21,11 +21,25 @@ class ObservedTarget:
 
 
 @dataclass(frozen=True, slots=True)
+class ObservedAccessibilityElement:
+    target_id: str
+    element_id: str
+    parent_element_id: str | None
+    role: str
+    label: str | None
+    depth: int
+    is_password: bool
+    is_enabled: bool | None = None
+    is_offscreen: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class PlanningContext:
     task_id: str
     goal: str
     targets: tuple[ObservedTarget, ...]
     constraints: tuple[str, ...] = ()
+    accessibility_elements: tuple[ObservedAccessibilityElement, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
