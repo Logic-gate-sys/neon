@@ -108,7 +108,6 @@ def test_hardware_is_rechecked_for_each_planning_request():
 
 
 def test_only_registered_provider_profiles_are_considered():
-    provider = StubProvider()
     routed = RoutedModelProvider(
         router=ModelRouter(ResourcePolicy(max_memory_mb=2_000)),
         candidates=(profile("not-installed"),),
