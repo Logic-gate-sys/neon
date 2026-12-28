@@ -1,12 +1,10 @@
 import hashlib
-from pathlib import Path
-
 import pytest
 
 from neon_ai.catalogue import CatalogueModel, ModelArtifact
 from neon_ai.model_routing import Capability, ExecutionLocation, ModelProfile
 from neon_ai.registry import InstalledModelRegistry
-from neon_ai.runtime import LlamaCppConfig, LlamaCppRuntime, RuntimeErrorBase
+from neon_ai.runtime import LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError
 
 
 class FakeProcess:
@@ -108,7 +106,7 @@ def test_does_not_start_unregistered_model(tmp_path):
         health_probe=lambda _url, _timeout: True,
     )
 
-    with pytest.raises(RuntimeErrorBase, match="not installed"):
+    with pytest.raises(LocalRuntimeError, match="not installed"):
         runtime.start(model)
 
 
@@ -125,7 +123,7 @@ def test_refuses_to_start_second_model_until_first_is_stopped(tmp_path):
     )
 
     runtime.start(model)
-    with pytest.raises(RuntimeErrorBase, match="already active"):
+    with pytest.raises(LocalRuntimeError, match="already active"):
         runtime.start(model)
 
     runtime.stop()
@@ -162,7 +160,7 @@ def test_refuses_hosted_models(tmp_path):
         health_probe=lambda _url, _timeout: True,
     )
 
-    with pytest.raises(RuntimeErrorBase, match="only runs local"):
+    with pytest.raises(LocalRuntimeError, match="only runs local"):
         runtime.start(hosted)
 
 
@@ -179,7 +177,7 @@ def test_rejects_model_with_unverified_files(tmp_path):
         health_probe=lambda _url, _timeout: True,
     )
 
-    with pytest.raises(RuntimeErrorBase, match="integrity verification"):
+    with pytest.raises(LocalRuntimeError, match="integrity verification"):
         runtime.start(model)
 
 
