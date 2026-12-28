@@ -9,8 +9,8 @@ use neon_executor::{
     verification::VerificationAdapter,
 };
 use neon_proto::v1::{
-    ActionOutcome, ApprovalDecision, ApprovalResponse, TaskContext, TaskPlan, TaskRequest,
-    TaskStatus, TaskVerificationSummary,
+    ActionOutcome, ApprovalDecision, ApprovalResponse, ObservedContext, TaskContext, TaskPlan,
+    TaskRequest, TaskStatus, TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 use std::collections::HashSet;
@@ -21,7 +21,7 @@ pub trait PlanningProvider {
     fn create_plan(
         &mut self,
         request: &TaskRequest,
-        observed_context: &TaskContext,
+        observed_context: &ObservedContext,
     ) -> Result<TaskPlan, PlanningError>;
 }
 
@@ -72,7 +72,9 @@ where
 
     let mut lifecycle = TaskLifecycle::new(request.task_id.clone());
     let observed_context = computer.observe(&request.context)?;
-    let plan = planner.create_plan(request, &observed_context)?;
+    validate_observation(&request.context, &observed_context)?;
+    let reasoning_context = observed_context.for_reasoning();
+    let plan = planner.create_plan(request, &reasoning_context)?;
     validate_plan(request, &plan)?;
 
     lifecycle.mark_ready()?;
@@ -143,13 +145,51 @@ fn validate_request(request: &TaskRequest) -> Result<(), WorkflowError> {
     if request.context.selected_targets.is_empty() {
         return Err(WorkflowError::NoSelectedTarget);
     }
-    if request
+    let selected_ids: HashSet<&str> = request
         .context
         .selected_targets
         .iter()
-        .any(|target| target.target_id.trim().is_empty())
+        .map(|target| target.target_id.as_str())
+        .collect();
+    if selected_ids.len() != request.context.selected_targets.len()
+        || selected_ids.iter().any(|target_id| target_id.trim().is_empty())
     {
         return Err(WorkflowError::InvalidSelectedTarget);
+    }
+    Ok(())
+}
+
+fn validate_observation(
+    selected: &TaskContext,
+    observed: &ObservedContext,
+) -> Result<(), WorkflowError> {
+    let selected_ids: HashSet<&str> = selected
+        .selected_targets
+        .iter()
+        .map(|target| target.target_id.as_str())
+        .collect();
+    let observed_ids: HashSet<&str> = observed
+        .targets
+        .iter()
+        .map(|target| target.target_id.as_str())
+        .collect();
+
+    if observed.targets.len() != observed_ids.len()
+        || observed_ids.len() != selected_ids.len()
+        || observed_ids != selected_ids
+    {
+        return Err(WorkflowError::ObservationTargetMismatch);
+    }
+
+    for target in &observed.targets {
+        let mut element_ids = HashSet::with_capacity(target.elements.len());
+        if target.elements.iter().any(|element| {
+            element.element_id.trim().is_empty()
+                || element.role.trim().is_empty()
+                || !element_ids.insert(element.element_id.as_str())
+        }) {
+            return Err(WorkflowError::InvalidObservation);
+        }
     }
     Ok(())
 }
@@ -190,6 +230,10 @@ pub enum WorkflowError {
     NoSelectedTarget,
     #[error("selected target identifier cannot be empty")]
     InvalidSelectedTarget,
+    #[error("perception returned missing, duplicate or unselected targets")]
+    ObservationTargetMismatch,
+    #[error("perception returned an invalid or duplicate element")]
+    InvalidObservation,
     #[error("AI plan belongs to a different task")]
     PlanTaskMismatch,
     #[error("AI returned an invalid or empty plan")]

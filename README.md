@@ -34,9 +34,9 @@ These are the architectural boundaries. Internal implementation details may be o
 
 ## Development status
 
-Neon has its shared contracts and task lifecycle in place. The first vertical slice now defines and tests the end-to-end orchestration across perception, planning, approval, execution and verification using deterministic simulated adapters. Real desktop, model and native-surface adapters are not implemented yet. See [the vertical slice design](docs/architecture/vertical-slice.md).
+Neon has its shared contracts and task lifecycle in place. The first vertical slice defines and tests orchestration across perception, planning, approval, execution and verification using deterministic adapters. The perception boundary now has normalized observation contracts, selected-target validation and conservative privacy redaction. Native desktop perception, live model planning and native surfaces are not implemented yet. See [the vertical slice design](docs/architecture/vertical-slice.md) and [the perception boundary](docs/architecture/perception.md).
 
-See [docs/architecture/overview.md](docs/architecture/overview.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+See [docs/architecture/overview.md](docs/architecture/overview.md), [the perception boundary](docs/architecture/perception.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Design direction
 

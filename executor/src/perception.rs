@@ -1,12 +1,13 @@
 //! Observes explicitly selected computer/application context.
 
 use crate::ExecutorError;
-use neon_proto::v1::TaskContext;
+use neon_proto::v1::{ObservedContext, TaskContext};
 
-/// Adapter boundary for observing a user-selected target.
+/// Adapter boundary for observing user-selected targets.
 ///
-/// Implementations may use accessibility APIs, application APIs or visual
-/// perception. The protocol does not expose platform-native handles.
+/// Native accessibility, application API and visual implementations live
+/// behind this port. They normalize results into ObservedContext and must not
+/// widen observation beyond the selected targets.
 pub trait PerceptionAdapter {
-    fn observe(&mut self, selected: &TaskContext) -> Result<TaskContext, ExecutorError>;
+    fn observe(&mut self, selected: &TaskContext) -> Result<ObservedContext, ExecutorError>;
 }

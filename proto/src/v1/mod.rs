@@ -45,6 +45,79 @@ pub struct TaskContext {
     pub constraints: Vec<String>,
 }
 
+/// Origin of an observation. Platform-specific implementations map native
+/// accessibility and application APIs into these stable values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ObservationSource {
+    Accessibility,
+    ApplicationApi,
+    Visual,
+}
+
+/// Sensitivity classification applied before observed content is sent to AI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentSensitivity {
+    Public,
+    Personal,
+    Sensitive,
+    Unknown,
+}
+
+/// A normalized item observed inside a selected application target.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedElement {
+    pub element_id: String,
+    pub role: String,
+    pub label: Option<String>,
+    pub value: Option<String>,
+    pub sensitivity: ContentSensitivity,
+    pub actionable: bool,
+}
+
+/// Structured observation of one explicitly selected application target.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TargetObservation {
+    pub target_id: String,
+    pub application: Option<String>,
+    pub window_title: Option<String>,
+    pub window_title_sensitivity: ContentSensitivity,
+    pub source: ObservationSource,
+    pub observed_at_unix_ms: u64,
+    pub elements: Vec<ObservedElement>,
+}
+
+/// Result of perceiving the user-selected targets for a task.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedContext {
+    pub targets: Vec<TargetObservation>,
+    pub constraints: Vec<String>,
+    pub observed_at_unix_ms: u64,
+}
+
+impl ObservedContext {
+    /// Return the subset safe to pass to a general reasoning provider.
+    ///
+    /// Only explicitly public element content is forwarded. Personal,
+    /// sensitive and unclassified values are removed by default.
+    pub fn for_reasoning(&self) -> Self {
+        let mut context = self.clone();
+        for target in &mut context.targets {
+            if target.window_title_sensitivity != ContentSensitivity::Public {
+                target.window_title = None;
+            }
+            for element in &mut target.elements {
+                if element.sensitivity != ContentSensitivity::Public {
+                    element.label = None;
+                    element.value = None;
+                }
+            }
+        }
+        context
+    }
+}
+
 /// A task request entering the harness.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskRequest {
@@ -165,6 +238,63 @@ mod tests {
     fn task_id_rejects_blank_values() {
         assert_eq!(TaskId::new("  "), Err(ContractError::EmptyTaskId));
         assert!(serde_json::from_str::<TaskId>(r#""  ""#).is_err());
+    }
+
+    #[test]
+    fn reasoning_context_redacts_non_public_element_content() {
+        let context = ObservedContext {
+            targets: vec![TargetObservation {
+                target_id: "target-01".into(),
+                application: Some("Example Editor".into()),
+                window_title: Some("Private file - notes".into()),
+                window_title_sensitivity: ContentSensitivity::Sensitive,
+                source: ObservationSource::Accessibility,
+                observed_at_unix_ms: 10,
+                elements: vec![
+                    ObservedElement {
+                        element_id: "public".into(),
+                        role: "heading".into(),
+                        label: Some("Document title".into()),
+                        value: Some("Project notes".into()),
+                        sensitivity: ContentSensitivity::Public,
+                        actionable: false,
+                    },
+                    ObservedElement {
+                        element_id: "private".into(),
+                        role: "text_field".into(),
+                        label: Some("Password".into()),
+                        value: Some("not-for-model".into()),
+                        sensitivity: ContentSensitivity::Sensitive,
+                        actionable: true,
+                    },
+                    ObservedElement {
+                        element_id: "unknown".into(),
+                        role: "text".into(),
+                        label: Some("Unclassified".into()),
+                        value: Some("unknown data".into()),
+                        sensitivity: ContentSensitivity::Unknown,
+                        actionable: false,
+                    },
+                ],
+            }],
+            constraints: vec![],
+            observed_at_unix_ms: 10,
+        };
+
+        let reasoning = context.for_reasoning();
+        assert_eq!(reasoning.targets[0].window_title, None);
+        assert_eq!(
+            reasoning.targets[0].elements[0].value.as_deref(),
+            Some("Project notes")
+        );
+        assert_eq!(reasoning.targets[0].elements[1].label, None);
+        assert_eq!(reasoning.targets[0].elements[1].value, None);
+        assert_eq!(reasoning.targets[0].elements[2].label, None);
+        assert_eq!(reasoning.targets[0].elements[2].value, None);
+        assert_eq!(
+            context.targets[0].elements[1].value.as_deref(),
+            Some("not-for-model")
+        );
     }
 
     #[test]
