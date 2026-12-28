@@ -34,10 +34,12 @@
 - [ ] Support interruption and user hand-back.
 
 ## Milestone 3 — Interaction surface
-- [ ] Prototype the native overlay and Layer Dock.
+- [x] Add a compact, always-on-top Windows Layer Dock entry selector with Voice, Interact and Conversation as peer choices.
+- [ ] Turn the selector into a persistent native overlay with contextual task cards and plan review.
 - [ ] Add contextual overlays and direct-manipulation controls.
 - [ ] Show execution state, per-step outcomes and recovery controls.
-- [ ] Keep voice, interact and conversation as peer entry modes.
+- [x] Define Voice, Interact and Conversation as peer entry modes in the surface model and native selector.
+- [ ] Connect Voice and Conversation to their respective capabilities.
 
 ## Milestone 4 — Broader perception and interaction
 - [ ] Add bounded Windows accessibility-tree perception.
