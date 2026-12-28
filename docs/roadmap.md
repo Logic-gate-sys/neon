@@ -48,7 +48,7 @@
 - [ ] Connect Voice and Conversation to their respective capabilities.
 
 ## Milestone 4 — Broader perception and interaction
-- [ ] Add bounded Windows accessibility-tree perception.
+- [x] Add opt-in bounded Windows UI Automation control-tree perception for explicitly selected windows, with password-label redaction and harness validation.
 - [ ] Add opt-in visual perception with clear capture scope and retention behavior.
 - [ ] Expand typed desktop actions with independent verification and reversible behavior.
 
