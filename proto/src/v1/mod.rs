@@ -45,6 +45,75 @@ pub struct TaskContext {
     pub constraints: Vec<String>,
 }
 
+/// Origin of an observation. Platform-specific implementations map native
+/// accessibility and application APIs into these stable values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ObservationSource {
+    Accessibility,
+    ApplicationApi,
+    Visual,
+}
+
+/// Sensitivity classification applied before observed content is sent to AI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentSensitivity {
+    Public,
+    Personal,
+    Sensitive,
+    Unknown,
+}
+
+/// A normalized item observed inside a selected application target.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedElement {
+    pub element_id: String,
+    pub role: String,
+    pub label: Option<String>,
+    pub value: Option<String>,
+    pub sensitivity: ContentSensitivity,
+    pub actionable: bool,
+}
+
+/// Structured observation of one explicitly selected application target.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TargetObservation {
+    pub target_id: String,
+    pub application: Option<String>,
+    pub window_title: Option<String>,
+    pub source: ObservationSource,
+    pub observed_at_unix_ms: u64,
+    pub elements: Vec<ObservedElement>,
+}
+
+/// Result of perceiving the user-selected targets for a task.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedContext {
+    pub targets: Vec<TargetObservation>,
+    pub constraints: Vec<String>,
+    pub observed_at_unix_ms: u64,
+}
+
+impl ObservedContext {
+    /// Return the subset safe to pass to a general reasoning provider.
+    ///
+    /// Only explicitly public element content is forwarded. Personal,
+    /// sensitive and unclassified values are removed by default.
+    pub fn for_reasoning(&self) -> Self {
+        let mut context = self.clone();
+        for target in &mut context.targets {
+            for element in &mut target.elements {
+                if element.sensitivity != ContentSensitivity::Public {
+                    element.label = None;
+                    element.value = None;
+                }
+            }
+        }
+        context
+    }
+}
+
 /// A task request entering the harness.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskRequest {
