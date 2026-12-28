@@ -45,6 +45,50 @@ pub struct TaskContext {
     pub constraints: Vec<String>,
 }
 
+/// A candidate application/window exposed for explicit user selection.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AvailableTarget {
+    pub target_id: String,
+    pub application: String,
+    pub title: String,
+}
+
+/// A bounded observation of a target selected by the user.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedTarget {
+    pub target_id: String,
+    pub application: Option<String>,
+    pub title: Option<String>,
+    /// Optional, policy-limited text from an accessibility or application API.
+    pub content_excerpt: Option<String>,
+    pub observed_at_unix_ms: u64,
+}
+
+/// Explicit limits applied to one perception pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PerceptionPolicy {
+    pub max_targets: usize,
+    pub max_excerpt_bytes: usize,
+    pub include_content: bool,
+}
+
+impl Default for PerceptionPolicy {
+    fn default() -> Self {
+        Self {
+            max_targets: 4,
+            max_excerpt_bytes: 4_096,
+            include_content: false,
+        }
+    }
+}
+
+/// Structured result of observing selected targets only.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PerceptionSnapshot {
+    pub targets: Vec<ObservedTarget>,
+    pub warnings: Vec<String>,
+}
+
 /// A task request entering the harness.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskRequest {
