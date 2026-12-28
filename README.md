@@ -34,7 +34,9 @@ These are the architectural boundaries. Internal implementation details may be o
 
 ## Development status
 
-Neon has its shared contracts and task lifecycle in place. The first vertical slice now defines and tests the end-to-end orchestration across perception, planning, approval, execution and verification using deterministic simulated adapters. Real desktop, model and native-surface adapters are not implemented yet. See [the vertical slice design](docs/architecture/vertical-slice.md).
+Neon now has a connected planning path: the Rust harness can pass a task request and bounded desktop observation to the Python AI planner, which returns a protocol-v1 plan. The Windows adapter can discover visible windows, focus an explicitly selected window and verify foreground state. The harness also enforces approval and plan-revision checks.
+
+This is not yet a complete desktop product. The native Layer Dock and plan-preview surface are not implemented; Windows perception is metadata-only; and `focus_window` is the only real desktop action. A configured OpenAI-compatible model endpoint is required for live planning. See [the vertical slice design](docs/architecture/vertical-slice.md).
 
 See [docs/architecture/overview.md](docs/architecture/overview.md), [docs/roadmap.md](docs/roadmap.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
