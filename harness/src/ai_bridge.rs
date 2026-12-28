@@ -51,8 +51,9 @@ impl PlanningProvider for PythonPlanningProvider {
             "request": request,
             "observed_context": observed_context,
         });
-        let input = serde_json::to_vec(&payload)
-            .map_err(|error| PlanningError::new(format!("Could not encode planning input: {error}")))?;
+        let input = serde_json::to_vec(&payload).map_err(|error| {
+            PlanningError::new(format!("Could not encode planning input: {error}"))
+        })?;
 
         let mut command = Command::new(&self.executable);
         command
@@ -66,25 +67,28 @@ impl PlanningProvider for PythonPlanningProvider {
             if let Some(existing) = env::var_os("PYTHONPATH") {
                 paths.extend(env::split_paths(&existing));
             }
-            let joined = env::join_paths(paths)
-                .map_err(|error| PlanningError::new(format!("Invalid Python package path: {error}")))?;
+            let joined = env::join_paths(paths).map_err(|error| {
+                PlanningError::new(format!("Invalid Python package path: {error}"))
+            })?;
             command.env("PYTHONPATH", joined);
         }
 
-        let mut child = command
-            .spawn()
-            .map_err(|error| PlanningError::new(format!("Could not start Python AI bridge: {error}")))?;
+        let mut child = command.spawn().map_err(|error| {
+            PlanningError::new(format!("Could not start Python AI bridge: {error}"))
+        })?;
 
         child
             .stdin
             .take()
             .ok_or_else(|| PlanningError::new("Python AI bridge stdin was unavailable"))?
             .write_all(&input)
-            .map_err(|error| PlanningError::new(format!("Could not send planning input: {error}")))?;
+            .map_err(|error| {
+                PlanningError::new(format!("Could not send planning input: {error}"))
+            })?;
 
-        let output = child
-            .wait_with_output()
-            .map_err(|error| PlanningError::new(format!("Could not read Python AI bridge output: {error}")))?;
+        let output = child.wait_with_output().map_err(|error| {
+            PlanningError::new(format!("Could not read Python AI bridge output: {error}"))
+        })?;
 
         if !output.status.success() {
             return Err(PlanningError::new(format!(
@@ -93,8 +97,11 @@ impl PlanningProvider for PythonPlanningProvider {
             )));
         }
 
-        serde_json::from_slice(&output.stdout)
-            .map_err(|error| PlanningError::new(format!("Python AI bridge returned an invalid TaskPlan: {error}")))
+        serde_json::from_slice(&output.stdout).map_err(|error| {
+            PlanningError::new(format!(
+                "Python AI bridge returned an invalid TaskPlan: {error}"
+            ))
+        })
     }
 }
 
