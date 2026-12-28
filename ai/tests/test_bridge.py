@@ -51,12 +51,35 @@ def test_bridge_maps_rust_request_and_observation_to_protocol_plan():
                     "observed_at_unix_ms": 100,
                 }
             ],
+            "accessibility_elements": [
+                {
+                    "target_id": "window-1",
+                    "element_id": "uia-1",
+                    "parent_element_id": None,
+                    "role": "button",
+                    "label": "Save",
+                    "depth": 1,
+                    "is_password": False,
+                    "is_enabled": True,
+                    "is_offscreen": False,
+                }
+            ],
             "warnings": [],
         },
     }
 
-    result = plan_from_payload(payload, FakeProvider())
+    class CapturingProvider(FakeProvider):
+        def __init__(self):
+            self.context = None
 
+        def complete(self, *, system: str, prompt: str) -> str:
+            self.context = json.loads(prompt)
+            return super().complete(system=system, prompt=prompt)
+
+    provider = CapturingProvider()
+    result = plan_from_payload(payload, provider)
+
+    assert provider.context["accessibility_elements"][0]["label"] == "Save"
     assert result["protocol_version"] == "v1"
     assert result["task_id"] == "task-01"
     assert result["steps"][0]["requires_approval"] is True
