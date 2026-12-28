@@ -13,20 +13,22 @@
 - [x] Implement validated task state transitions, including cancellation, in `harness/`.
 - [x] Add structured tracing and typed error conventions.
 
-## Milestone 2 — First vertical slice
+## Milestone 2 — Connected planning and first desktop action
 - [x] Define platform-neutral perception, interaction, verification, planning and approval ports.
 - [x] Implement harness orchestration across the five component boundaries.
 - [x] Add deterministic integration tests for approved and rejected workflows.
 - [x] Define explicit target discovery and bounded selected-target perception contracts.
 - [x] Validate perception snapshots against user selection and collection limits.
 - [x] Add perception contract tests and versioned JSON Schemas.
-- [x] Implement the first native Windows adapter for visible-window discovery and selected-window metadata.
-- [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
+- [x] Implement Windows visible-window discovery and selected-window metadata observation.
+- [x] Implement the Python model planner and OpenAI-compatible provider adapter.
+- [x] Connect the Rust harness to the Python planner through a JSON process bridge.
+- [x] Validate model-proposed typed commands against explicitly selected targets.
 - [x] Require explicit user approval before execution through the harness approval boundary.
 - [x] Execute the first bounded Windows action (`focus_window`) only against a discovered, explicitly selected target.
 - [x] Verify foreground-window state independently after the action.
-- [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
-
+- [ ] Build a native plan preview and approval experience in `surface/`.
+- [ ] Validate the complete workflow in a live Windows session with a configured model endpoint.
 - [ ] Support interruption and user hand-back.
 
 ## Milestone 3 — Interaction surface
@@ -35,10 +37,16 @@
 - [ ] Show execution state, per-step outcomes and recovery controls.
 - [ ] Keep voice, interact and conversation as peer entry modes.
 
-## Milestone 4 — Learning and extensibility
+## Milestone 4 — Broader perception and interaction
+- [ ] Add bounded Windows accessibility-tree perception.
+- [ ] Add opt-in visual perception with clear capture scope and retention behavior.
+- [ ] Expand typed desktop actions with independent verification and reversible behavior.
+
+## Milestone 5 — Learning and extensibility
 - [ ] Define an application knowledge representation.
 - [ ] Add documentation-grounded app learning under `ai/`.
 - [ ] Add optional application-specific integration interfaces under `executor/`.
 - [ ] Define capability and model provider extension points under `ai/`.
 
-Milestones are outcome-based. Avoid implementing speculative modules before the vertical slice validates the architecture.
+Milestones are outcome-based. Avoid implementing speculative modules before
+the connected desktop workflow validates the architecture.
