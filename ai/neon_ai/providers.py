@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 
 class ModelProviderError(RuntimeError):
@@ -22,20 +23,42 @@ class OpenAICompatibleProvider:
     """Connect to any chat-completions endpoint using the OpenAI wire format."""
 
     model: str
+    base_url: str
     api_key: str | None = None
-    base_url: str = "https://api.openai.com/v1"
     timeout_seconds: float = 45.0
+
+    def __post_init__(self) -> None:
+        if not self.model.strip():
+            raise ModelProviderError("A model identifier is required.")
+        parsed = urlsplit(self.base_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ModelProviderError("Model endpoint must be an absolute HTTP or HTTPS URL.")
+        if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ModelProviderError("Non-loopback model endpoints must use HTTPS.")
+        if parsed.query or parsed.fragment:
+            raise ModelProviderError("Model endpoint URLs must not contain a query or fragment.")
+        if self.timeout_seconds <= 0:
+            raise ModelProviderError("Model request timeout must be positive.")
 
     @classmethod
     def from_env(cls) -> OpenAICompatibleProvider:
         model = os.getenv("NEON_MODEL")
         if not model:
             raise ModelProviderError("NEON_MODEL must identify the model to use.")
+        base_url = os.getenv("NEON_BASE_URL")
+        if not base_url:
+            raise ModelProviderError(
+                "NEON_BASE_URL must be explicitly configured; Neon never chooses a hosted endpoint implicitly."
+            )
+        try:
+            timeout = float(os.getenv("NEON_MODEL_TIMEOUT", "45"))
+        except ValueError as exc:
+            raise ModelProviderError("NEON_MODEL_TIMEOUT must be a number.") from exc
         return cls(
             model=model,
             api_key=os.getenv("NEON_API_KEY"),
-            base_url=os.getenv("NEON_BASE_URL", "https://api.openai.com/v1"),
-            timeout_seconds=float(os.getenv("NEON_MODEL_TIMEOUT", "45")),
+            base_url=base_url,
+            timeout_seconds=timeout,
         )
 
     def complete(self, *, system: str, prompt: str) -> str:
