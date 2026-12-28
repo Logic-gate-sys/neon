@@ -34,7 +34,7 @@ class ModelArtifact:
         parsed = urlparse(self.url)
         if parsed.scheme != "https" or not parsed.netloc:
             raise CatalogueError("Model artifacts must use an absolute HTTPS URL.")
-        if not self.filename or self.filename in {".", ".."} or "/" in self.filename or "\\\\" in self.filename:
+        if not self.filename or self.filename in {".", ".."} or "/" in self.filename or "\\" in self.filename:
             raise CatalogueError("Artifact filename must be a plain filename.")
         if self.size_bytes <= 0:
             raise CatalogueError("Artifact size must be positive.")
