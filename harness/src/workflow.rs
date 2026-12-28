@@ -243,6 +243,7 @@ fn validate_plan(request: &TaskRequest, plan: &TaskPlan) -> Result<(), WorkflowE
         if step.step_id.trim().is_empty()
             || step.description.trim().is_empty()
             || step.expected_outcome.trim().is_empty()
+            || !step.requires_approval
             || !ids.insert(step.step_id.as_str())
         {
             return Err(WorkflowError::InvalidPlan);
@@ -273,6 +274,8 @@ pub enum WorkflowError {
     InvalidPlan,
     #[error("planned action targets a window the user did not select")]
     UnselectedActionTarget,
+    #[error("every planned action must require explicit user approval")]
+    ApprovalRequired,
     #[error("executor returned an outcome for an unexpected task or step")]
     InvalidActionOutcome,
     #[error("action step failed: {0}")]
