@@ -17,10 +17,10 @@ from .capabilities import (
     VisualObservation,
 )
 from .catalogue import CatalogueError, CatalogueModel, ModelCatalogue, load_catalogue
-from .registry import InstalledArtifact, InstalledModel, InstalledModelRegistry, RegistryError
 from .contracts import ObservedTarget, PlannedAction, PlanningContext, RiskLevel, TaskPlan
 from .planner import PlanningError, create_plan
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
+from .registry import InstalledArtifact, InstalledModel, InstalledModelRegistry, RegistryError
 from .routed_provider import RoutedModelProvider
 
 __all__ = [
@@ -57,5 +57,4 @@ __all__ = [
     "VisionRequest",
     "VisionResult",
     "VisualObservation",
-
 ]
