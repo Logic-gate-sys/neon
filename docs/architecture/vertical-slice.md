@@ -38,7 +38,7 @@ flowchart TD
     Review["Native plan review\nReject is focused by default"]
     Approved{"Explicitly approved?"}
     Reject(["Reject — no action"])
-    Execute["Focus selected window"]
+    Execute["Focus or minimize selected window"]
     Verify["Verify foreground-window state"]
     Complete(["Native task result\nstatus · actions · verification"])
 
@@ -109,15 +109,18 @@ the finished Neon interaction model.
 
 ## Deliberate limitations
 
-The current Windows adapter supports one real interaction: focusing an
-explicitly selected visible window. It does not capture a screen, inspect an
+The current Windows adapter supports two real interactions: focusing an
+explicitly selected visible window and minimizing that selected window. Both
+operations are typed, require plan approval, and are independently checked
+against the resulting foreground/minimized window state. Minimizing is
+reversible by focusing the same window again. It does not capture a screen, inspect an
 accessibility tree, read document content, or perform general keyboard/mouse
 input. Windows may deny foreground activation; in that case the action reports
 failure rather than claiming success.
 
 The Python planner is now wired to the Rust planning-provider boundary, but its
 model call requires a configured compatible endpoint. The planner deliberately
-emits only the currently supported `focus_window` command; it rejects goals
+emits only the currently supported `focus_window` and `minimize_window` commands; it rejects goals
 that cannot be mapped to that operation and does not translate general goals
 into arbitrary app operations. The Windows `ApprovalPresenter` now uses a dedicated native plan-review
 window with a read-only scrollable plan and explicit Approve and Reject controls. The Layer Dock is currently a compact mode selector,
