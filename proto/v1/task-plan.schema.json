@@ -21,7 +21,18 @@
           "description": { "type": "string", "minLength": 1 },
           "expected_outcome": { "type": "string", "minLength": 1 },
           "risk": { "enum": ["low", "moderate", "high"] },
-          "requires_approval": { "type": "boolean" }
+          "requires_approval": { "type": "boolean" },
+          "command": {
+            "oneOf": [{
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "target_id"],
+              "properties": {
+                "kind": { "const": "focus_window" },
+                "target_id": { "type": "string", "minLength": 1 }
+              }
+            }]
+          }
         }
       }
     }
