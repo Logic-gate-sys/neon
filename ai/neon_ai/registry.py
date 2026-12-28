@@ -13,7 +13,7 @@ import re
 import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .catalogue import CatalogueModel, ModelArtifact
 
@@ -138,7 +138,17 @@ class InstalledModelRegistry:
         if model is None:
             return False
         for artifact in model.artifacts:
-            path = (self.model_root / artifact.relative_path).resolve()
+            relative = PurePosixPath(artifact.relative_path)
+            if (
+                relative.is_absolute()
+                or ".." in relative.parts
+                or "\\" in artifact.relative_path
+                or not relative.parts
+                or relative.parts[0] != model.model_id
+                or relative.name != artifact.filename
+            ):
+                return False
+            path = (self.model_root / Path(*relative.parts)).resolve()
             try:
                 path.relative_to(self.model_root)
             except ValueError:
@@ -176,8 +186,15 @@ class InstalledModelRegistry:
             if model.model_id in models:
                 raise RegistryError("Installed registry contains duplicate model IDs.")
             for artifact in model.artifacts:
-                relative = Path(artifact.relative_path)
-                if relative.is_absolute() or ".." in relative.parts:
+                relative = PurePosixPath(artifact.relative_path)
+                if (
+                    relative.is_absolute()
+                    or ".." in relative.parts
+                    or "\\" in artifact.relative_path
+                    or not relative.parts
+                    or relative.parts[0] != model.model_id
+                    or relative.name != artifact.filename
+                ):
                     raise RegistryError("Installed registry contains an unsafe artifact path.")
             models[model.model_id] = model
         return models
