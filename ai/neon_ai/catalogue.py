@@ -15,6 +15,7 @@ from .model_routing import Capability, ExecutionLocation, ModelProfile
 
 _SCHEMA_VERSION = 1
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
+_REVISION = re.compile(r"^[a-f0-9]{40,64}$")
 _MAX_MODELS_PER_CAPABILITY = 3
 
 
@@ -67,6 +68,11 @@ class CatalogueModel:
             )
         ):
             raise CatalogueError("Catalogue display, source, revision, license and runtime fields are required.")
+        repository = urlparse(self.repository)
+        if repository.scheme != "https" or not repository.netloc:
+            raise CatalogueError("Model repositories must use an absolute HTTPS URL.")
+        if not _REVISION.fullmatch(self.revision):
+            raise CatalogueError("Model revision must be an immutable 40-64 character commit hash.")
         if not self.artifacts:
             raise CatalogueError("A downloadable catalogue model must declare verified artifacts.")
         if len({artifact.filename for artifact in self.artifacts}) != len(self.artifacts):
@@ -138,7 +144,10 @@ def _parse_model(raw: object) -> CatalogueModel:
         raise CatalogueError("Catalogue model fields do not match the supported format.")
 
     try:
-        capabilities = frozenset(Capability(value) for value in _string_list(raw["capabilities"]))
+        capability_values = _string_list(raw["capabilities"])
+        if len(capability_values) != len(set(capability_values)):
+            raise CatalogueError("Model capabilities must not contain duplicates.")
+        capabilities = frozenset(Capability(value) for value in capability_values)
         profile = ModelProfile(
             model_id=_string(raw["id"]),
             capabilities=capabilities,
