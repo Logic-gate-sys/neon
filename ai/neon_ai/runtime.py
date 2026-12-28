@@ -18,7 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from .catalogue import CatalogueModel
-from .model_routing import ExecutionLocation
+from .model_routing import Capability, ExecutionLocation
 from .registry import InstalledModelRegistry
 
 
@@ -84,6 +84,8 @@ class LlamaCppRuntime:
             raise RuntimeErrorBase("The llama.cpp adapter only runs local models.")
         if model.runtime != "llama.cpp":
             raise RuntimeErrorBase(f"Model runtime '{model.runtime}' is not supported by this adapter.")
+        if Capability.REASONING not in model.profile.capabilities:
+            raise RuntimeErrorBase("This initial llama.cpp adapter supports reasoning models only.")
 
         installed = self._registry.get(model.profile.model_id)
         if installed is None:
