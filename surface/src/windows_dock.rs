@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
-        BS_PUSHBUTTON, BN_CLICKED, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW,
-        DestroyWindow, DispatchMessageW, GetMessageW, GetSystemMetrics, RegisterClassW,
+        BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW,
+        DestroyWindow, DispatchMessageW, GetMessageW, GetSystemMetrics, HMENU, RegisterClassW,
         ShowWindow, TranslateMessage, UpdateWindow, WNDCLASSW, WM_COMMAND, WM_DESTROY,
         WS_CAPTION, WS_CHILD, WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_EX_TOOLWINDOW,
         WS_EX_TOPMOST, SW_SHOW, SM_CXSCREEN, SM_CYSCREEN,
@@ -115,9 +115,7 @@ impl WindowsLayerDock {
 
         let mut message = unsafe { std::mem::zeroed() };
         loop {
-            let status = unsafe {
-                GetMessageW(&mut message, std::ptr::null_mut(), 0, 0)
-            };
+            let status = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
             if status == -1 {
                 return Err(SurfaceError::new("The Layer Dock message loop failed"));
             }
@@ -182,13 +180,13 @@ fn create_mode_button(
             0,
             class.as_ptr(),
             label.as_ptr(),
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
             x,
             88,
             164,
             36,
             parent,
-            identifier as usize as windows_sys::Win32::Foundation::HMENU,
+            identifier as usize as HMENU,
             instance,
             std::ptr::null(),
         );
@@ -202,7 +200,7 @@ unsafe extern "system" fn window_proc(
     lparam: isize,
 ) -> isize {
     match message {
-        WM_COMMAND if ((wparam >> 16) & 0xffff) as u16 == BN_CLICKED => {
+        WM_COMMAND if ((wparam >> 16) & 0xffff) as u32 == BN_CLICKED => {
             let selected = (wparam & 0xffff) as u16;
             if matches!(selected, MODE_VOICE | MODE_INTERACT | MODE_CONVERSATION) {
                 SELECTED_MODE.store(selected, Ordering::Relaxed);
