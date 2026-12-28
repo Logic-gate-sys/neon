@@ -132,6 +132,8 @@ pub enum RiskLevel {
 pub enum ActionCommand {
     /// Bring an explicitly selected desktop window to the foreground.
     FocusWindow { target_id: String },
+    /// Minimize an explicitly selected desktop window; this is reversible by focusing it again.
+    MinimizeWindow { target_id: String },
 }
 
 /// One bounded action proposed by an intelligence capability.
