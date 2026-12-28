@@ -61,3 +61,16 @@ class RoutedModelProvider:
             raise ModelProviderError(
                 f"Selected model '{decision.selected.model_id}' failed: {exc}"
             ) from exc
+
+
+    def shutdown(self) -> None:
+        """Release resources owned by configured providers after a planning request."""
+        seen: set[int] = set()
+        for provider in self.providers.values():
+            identity = id(provider)
+            if identity in seen:
+                continue
+            seen.add(identity)
+            shutdown = getattr(provider, "shutdown", None)
+            if callable(shutdown):
+                shutdown()
