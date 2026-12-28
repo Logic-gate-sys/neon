@@ -171,3 +171,15 @@ def test_rejects_artifact_filename_with_nonportable_characters(tmp_path):
 
     with pytest.raises(CatalogueError, match="unsupported or unsafe"):
         load_catalogue(write_catalogue(tmp_path, [entry]))
+
+
+
+def test_bundled_catalogue_has_only_the_curated_reasoning_entry():
+    from pathlib import Path
+
+    catalogue_path = Path(__file__).parents[1] / "neon_ai" / "data" / "models.json"
+    catalogue = load_catalogue(catalogue_path)
+
+    assert len(catalogue.by_capability(Capability.REASONING)) == 1
+    assert len(catalogue.models) <= 3
+    assert catalogue.models[0].profile.model_id == "qwen3-4b-q4-k-m"
