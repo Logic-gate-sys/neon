@@ -1,4 +1,5 @@
 import hashlib
+
 import pytest
 
 from neon_ai.catalogue import CatalogueModel, ModelArtifact
