@@ -19,6 +19,7 @@ from .capabilities import (
 from .contracts import ObservedTarget, PlannedAction, PlanningContext, RiskLevel, TaskPlan
 from .planner import PlanningError, create_plan
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
+from .routed_provider import RoutedModelProvider
 
 __all__ = [
     "EmbeddingCapability",
@@ -33,6 +34,7 @@ __all__ = [
     "PlanningError",
     "ReasoningCapability",
     "RiskLevel",
+    "RoutedModelProvider",
     "SpeechAudio",
     "SpeechGenerationCapability",
     "SpeechRecognitionCapability",
