@@ -27,7 +27,7 @@ class OpenAICompatibleProvider:
     timeout_seconds: float = 45.0
 
     @classmethod
-    def from_env(cls) -> "OpenAICompatibleProvider":
+    def from_env(cls) -> OpenAICompatibleProvider:
         model = os.getenv("NEON_MODEL")
         if not model:
             raise ModelProviderError("NEON_MODEL must identify the model to use.")
