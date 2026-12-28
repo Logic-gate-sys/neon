@@ -234,7 +234,9 @@ fn validate_plan(request: &TaskRequest, plan: &TaskPlan) -> Result<(), WorkflowE
 
     let mut ids = HashSet::with_capacity(plan.steps.len());
     for step in &plan.steps {
-        if let Some(ActionCommand::FocusWindow { target_id }) = &step.command {
+        if let Some(
+            ActionCommand::FocusWindow { target_id } | ActionCommand::MinimizeWindow { target_id },
+        ) = &step.command {
             let is_selected = request
                 .context
                 .selected_targets
