@@ -350,7 +350,6 @@ mod perception_validation_tests {
         ));
     }
 
-
     #[test]
     fn allows_bounded_content_only_when_explicitly_enabled() {
         let policy = PerceptionPolicy {
