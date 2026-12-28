@@ -96,3 +96,38 @@ switching execution location.
 The current implementation contains the first provider-neutral routing
 primitives. It does not yet include live telemetry, model downloads, runtime
 lifecycle management or complete local inference integration.
+
+
+### Planning model routing path
+
+The first routed reasoning provider now connects model admission to the
+existing planning interface. The hardware snapshot is requested for each
+planning operation; the router chooses only among profiles with registered
+providers. The selected provider remains behind the existing `ModelProvider`
+contract, so the planner and Rust harness do not know which model or runtime
+was selected.
+
+```mermaid
+sequenceDiagram
+    participant H as Harness
+    participant P as Planner
+    participant R as RoutedModelProvider
+    participant S as Hardware Snapshot
+    participant M as ModelRouter
+    participant A as Selected Provider
+
+    H->>P: Plan task with bounded context
+    P->>R: complete(system, prompt)
+    R->>S: Read current resource snapshot
+    S-->>R: RAM, CPU, GPU, battery, foreground pressure
+    R->>M: Select reasoning profile under policy
+    M-->>R: Eligible profile or rejection reasons
+    alt Eligible profile exists
+        R->>A: Complete structured planning request
+        A-->>R: Model response
+        R-->>P: Response text
+    else No eligible profile
+        R-->>P: Explicit provider error (no fallback)
+    end
+    P-->>H: Validated plan or failure
+```
