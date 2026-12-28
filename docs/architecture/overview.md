@@ -333,3 +333,34 @@ flowchart TD
 The current API reports resident memory, virtual/private memory and cumulative
 CPU time. It does not yet calculate sampled CPU utilization or terminate a
 process that exceeds a resource ceiling.
+
+
+## Typed desktop action boundary
+
+The executor accepts a deliberately small set of typed operations. A model
+cannot submit arbitrary shell commands or raw input events. The harness checks
+that every target ID belongs to the user's explicit selection, and every
+state-changing operation is presented for approval before the Windows adapter
+is called.
+
+```mermaid
+flowchart TD
+    Goal["User goal + selected window"] --> Planner["AI proposes typed command"]
+    Planner --> Validate["Harness validates command and selected target"]
+    Validate --> Review["Surface presents exact operation for approval"]
+    Review --> Decision{"Approved?"}
+    Decision -->|No| Stop["No desktop action is executed"]
+    Decision -->|Yes| Adapter["Windows interaction adapter"]
+    Adapter --> Focus["focus_window: foreground selected window"]
+    Adapter --> Minimize["minimize_window: minimize selected window"]
+    Focus --> Verify["Read actual Windows window state"]
+    Minimize --> Verify
+    Verify --> Result["Mark step complete only with matching evidence"]
+```
+
+The current Windows action set is intentionally limited to focusing a
+selected window and minimizing that same selected window. Focus also restores
+a minimized window, providing a reversible path back. Minimization is verified
+through the native minimized-state query; focus is verified against the actual
+foreground window. The planner and harness share the same typed command
+contract, and unsupported commands are rejected.
