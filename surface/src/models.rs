@@ -44,6 +44,13 @@ pub struct ModelInstallationState {
     pub missing_artifacts: Vec<String>,
 }
 
+/// A model artifact selected explicitly by the user in the native surface.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelArtifactSelection {
+    pub model_id: String,
+    pub artifact_filename: String,
+}
+
 /// Safe display metadata for a downloadable artifact.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
