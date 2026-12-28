@@ -11,7 +11,7 @@ Layer Dock and native desktop shell are still outstanding.
 ## Flow
 
 1. The Windows executor discovers visible candidate windows without reading their contents.
-2. The user explicitly selects one or more targets; the task request contains only those selections.
+2. The user selects one target and enters a natural-language task goal in the native Interact picker; the task request contains only that selection and goal.
 3. `executor/` observes selected targets through `PerceptionAdapter`, applying a bounded `PerceptionPolicy`.
 4. The harness validates that observations contain only selected, non-duplicate targets and respect the requested content limits.
 5. `PythonPlanningProvider` sends the task request and bounded observation to `python -m neon_ai.bridge`.
@@ -31,7 +31,7 @@ flowchart TD
     Cancel(["Close without selection"])
     Unsupported["Voice / Conversation\nnot connected in this bootstrap"]
     Discover["Discover visible windows\n(metadata only)"]
-    Select["Native target picker\nUser selects one window"]
+    Select["Native target picker\nSelect window + describe task goal"]
     Observe["Executor observes selected metadata"]
     Plan["AI planner proposes typed focus_window plan"]
     Review["Native plan review\nNo is the default"]
@@ -63,7 +63,7 @@ flowchart TD
 - A bounded plan-review renderer that limits model-provided text before display.
 - A native Windows plan-review window that displays the bounded plan in a read-only scrollable view. Reject is focused by default; closing the window rejects the plan.
 - A compact, always-on-top Windows Layer Dock entry selector with equal-sized Voice, Interact and Conversation choices. Interact enters the connected desktop workflow; Voice and Conversation are selectable but not yet wired to capabilities.
-- A native application-window picker that displays discovered application names and titles, lets the user select one target, and passes only that target into the task context.
+- A native Interact picker that displays discovered application names and titles, lets the user select one target, and captures a bounded natural-language task goal for planning.
 - Explicit approval and task/plan-revision validation in the harness.
 - Deterministic integration tests using in-memory adapters for approved and rejected workflows.
 
@@ -96,10 +96,12 @@ cargo run -p neon-harness --features windows-desktop --bin neon
 
 The bootstrap first opens the native Layer Dock. Select Interact to continue;
 Voice and Conversation are visible peer entry modes but currently return an
-explicit not-yet-connected notice. The Interact flow discovers visible windows and opens a native target picker.
-The selected target is passed into the planning context; Neon then requests a
-plan for focusing that window, shows the native plan-review window, and verifies
-the foreground window after approval. Reject is focused by default; closing the review window rejects the
+explicit not-yet-connected notice. The Interact flow discovers visible windows and opens a native picker where the
+user selects a target and describes the task goal. The selected target and goal
+are passed into the planning context. The current planner accepts goals it can
+map to the supported focus-window operation; unsupported goals are rejected
+rather than converted into arbitrary commands. Neon then shows the native
+plan-review window and verifies the foreground window after approval. Reject is focused by default; closing the review window rejects the
 plan. This is a deliberately narrow end-to-end demonstration, not
 the finished Neon interaction model.
 
@@ -113,8 +115,9 @@ failure rather than claiming success.
 
 The Python planner is now wired to the Rust planning-provider boundary, but its
 model call requires a configured compatible endpoint. The planner deliberately
-emits only the currently supported `focus_window` command; it does not yet
-translate general goals into executable app operations. The Windows `ApprovalPresenter` now uses a dedicated native plan-review
+emits only the currently supported `focus_window` command; it rejects goals
+that cannot be mapped to that operation and does not translate general goals
+into arbitrary app operations. The Windows `ApprovalPresenter` now uses a dedicated native plan-review
 window with a read-only scrollable plan and explicit Approve and Reject controls. The Layer Dock is currently a compact mode selector,
 not a persistent system-wide overlay; it does not yet host contextual task
 cards, live progress, direct manipulation, or the plan review itself. The CI suite validates compilation and deterministic
