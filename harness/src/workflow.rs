@@ -526,6 +526,7 @@ mod perception_validation_tests {
             max_targets: 1,
             max_excerpt_bytes: 4,
             include_content: true,
+            include_accessibility: false,
         };
         assert!(matches!(
             validate_snapshot(
