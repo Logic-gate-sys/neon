@@ -57,7 +57,9 @@ pub fn format_plan_review(plan: &TaskPlan) -> String {
     }
 
     output.push(newline);
-    output.push_str("Nothing runs until you approve. Select Approve plan to continue or Reject to cancel.");
+    output.push_str(
+        "Nothing runs until you approve. Select Approve plan to continue or Reject to cancel.",
+    );
     output
 }
 
