@@ -10,6 +10,7 @@ use std::{
     env,
     ffi::OsString,
     io::Write,
+    path::PathBuf,
     process::{Command, Stdio},
 };
 
@@ -61,7 +62,7 @@ impl PlanningProvider for PythonPlanningProvider {
             .stderr(Stdio::inherit());
 
         if let Some(package_dir) = env::var_os("NEON_AI_PACKAGE_DIR") {
-            let mut paths = vec![package_dir];
+            let mut paths = vec![PathBuf::from(package_dir)];
             if let Some(existing) = env::var_os("PYTHONPATH") {
                 paths.extend(env::split_paths(&existing));
             }
