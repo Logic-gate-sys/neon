@@ -1,9 +1,7 @@
 //! Native Windows result surface for completed, rejected and failed workflows.
 
 use crate::{ResultPresenter, SurfaceError, format_task_result};
-use neon_proto::v1::{
-    ActionOutcome, TaskPlan, TaskStatus, TaskVerificationSummary,
-};
+use neon_proto::v1::{ActionOutcome, TaskPlan, TaskStatus, TaskVerificationSummary};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     MB_ICONINFORMATION, MB_OK, MB_TASKMODAL, MessageBoxW,
 };
