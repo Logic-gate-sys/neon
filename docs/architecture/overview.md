@@ -4,6 +4,40 @@
 
 Neon is an intelligent harness operating across the user's computing environment. It coordinates specialized components; it is not one monolithic agent and it is not coupled to a particular operating system.
 
+## Component architecture
+
+The five components are the only top-level architectural boundaries. The
+diagram shows the direction of work and the shared contract dependency; it
+does not imply that the AI component can call the executor directly.
+
+```mermaid
+flowchart TB
+    Person["User"]
+    subgraph Neon["Neon — platform-independent core"]
+        Surface["surface/\nLayer Dock · native overlays · interactive experiences"]
+        Harness["harness/\nTask state · context · orchestration · approvals"]
+        AI["ai/\nReasoning · planning · voice · grounding · learning"]
+        Executor["executor/\nPerception · application interaction · verification"]
+        Proto[("proto/\nVersioned shared contracts")]
+    end
+    Computer["Operating system and applications"]
+    Model["Configured model provider"]
+
+    Person <--> Surface
+    Surface <-->|"mode, preview, approval, progress"| Harness
+    Harness -->|"bounded planning context"| AI
+    AI -->|"typed proposed plan"| Harness
+    Harness -->|"observe, execute, verify"| Executor
+    Executor -->|"observations and evidence"| Harness
+    Executor <-->|"platform adapters"| Computer
+    AI <-->|"provider interface"| Model
+
+    Proto -. "contracts" .- Surface
+    Proto -. "contracts" .- Harness
+    Proto -. "contracts" .- AI
+    Proto -. "contracts" .- Executor
+```
+
 ## The five components
 
 - **`harness/` — Central coordinator, context, state and orchestration.** Owns task lifecycle and coordinates the other components.
