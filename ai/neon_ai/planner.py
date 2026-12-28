@@ -45,11 +45,12 @@ def _context_payload(context: PlanningContext) -> dict[str, Any]:
 
 def _extract_json(raw: str) -> dict[str, Any]:
     content = raw.strip()
-    if content.startswith("```"):
+    if content.startswith("\`\`\`"):
         lines = content.splitlines()
-        content = "
-".join(lines[1:-1]) if lines[-1].strip() == "```" else "
-".join(lines[1:])
+        if len(lines) >= 3 and lines[-1].strip() == "\`\`\`":
+            content = "\n".join(lines[1:-1])
+        else:
+            content = "\n".join(lines[1:])
     try:
         value = json.loads(content)
     except json.JSONDecodeError as exc:
