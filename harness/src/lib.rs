@@ -4,10 +4,12 @@
 //! execution and user-facing surfaces through the shared protocol contracts.
 
 pub mod ai_bridge;
+pub mod model_management;
 pub mod task;
 pub mod workflow;
 
 pub use ai_bridge::PythonPlanningProvider;
+pub use model_management::{ModelManagementError, PythonModelManager};
 pub use task::{ApprovalError, CompletionError, TaskLifecycle, TransitionError};
 pub use workflow::{
     PlanningError, PlanningProvider, WorkflowError, WorkflowResult, run_workflow,
