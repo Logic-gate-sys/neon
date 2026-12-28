@@ -160,3 +160,24 @@ def test_supported_focus_command_is_preserved_in_protocol_plan():
         "kind": "focus_window",
         "target_id": "window-1",
     }
+
+
+def test_rejects_plans_without_a_supported_executable_command():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Summarize the selected report",
+                "steps": [
+                    {
+                        "step_id": "step-1",
+                        "description": "Summarize the report",
+                        "expected_outcome": "A summary is prepared",
+                        "risk": "low",
+                    }
+                ],
+            }
+        )
+    )
+
+    with pytest.raises(PlanningError, match="no executable command"):
+        create_plan(context(), provider)
