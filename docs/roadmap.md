@@ -72,7 +72,8 @@
 - [x] Add an early-access `neon-models` CLI for explicit list, download, verify and unregister operations.
 - [x] Expose a versioned JSON catalogue snapshot with installation state for native-surface integration.
 - [x] Add a Rust harness adapter that validates catalogue selections and starts explicit artifact downloads.
-- [ ] Add the native model-management surface with progress, cancellation and explicit install confirmation.
+- [x] Add a native Windows model library screen with explicit model/artifact selection and installation-state visibility.
+- [ ] Add in-surface download progress, cancellation controls and installation-complete feedback.
 - [x] Add a UI-facing model manager API for read-only catalogue state and explicit download-plus-registration operations.
 - [x] Add local reasoning runtime load/unload lifecycle, idle timeout and active-request protection.
 - [ ] Add process-level resource telemetry and cross-capability concurrency controls.
