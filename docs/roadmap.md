@@ -53,7 +53,19 @@
 - [ ] Define an application knowledge representation.
 - [ ] Add documentation-grounded app learning under `ai/`.
 - [ ] Add optional application-specific integration interfaces under `executor/`.
-- [ ] Define capability and model provider extension points under `ai/`.
+- [x] Define provider-neutral capability identifiers and model profile contracts under `ai/`.
+- [x] Add hardware-aware model admission and routing primitives with explicit local/hosted policy.
+- [ ] Connect capability routing to the live planner and runtime adapters.
+- [ ] Add a curated, versioned model catalogue with a maximum of three carefully evaluated entries per capability.
+- [ ] Add verified, user-initiated model downloads and a local model registry.
+- [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
+- [ ] Add live platform hardware telemetry and enforce user-configurable resource budgets.
 
 Milestones are outcome-based. Avoid implementing speculative modules before
 the connected desktop workflow validates the architecture.
+
+## Cross-cutting product requirement — ordinary-computer performance
+
+- [ ] Establish baseline idle CPU, memory, startup and foreground-responsiveness budgets.
+- [ ] Measure task quality and resource impact together for every supported model/runtime combination.
+- [ ] Ensure model selection never silently changes a user's execution-location or privacy choice.
