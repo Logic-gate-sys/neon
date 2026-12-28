@@ -59,7 +59,8 @@
 - [ ] Generalize routing across all capability adapters and connect model runtime lifecycle management.
 - [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
 - [ ] Curate verified model entries with pinned revisions, licenses, artifact sizes, checksums and ordinary-hardware measurements.
-- [ ] Add verified, user-initiated model downloads and a local model registry.
+- [x] Add a local registry for explicitly installed model artifacts, verifying managed-directory containment, exact size and SHA-256 before registration.
+- [ ] Add verified, user-initiated model downloads with progress, cancellation, resume and disk-space checks.
 - [ ] Add local runtime lifecycle management with resource telemetry, load/unload and concurrency controls.
 - [ ] Add live platform hardware telemetry and enforce user-configurable resource budgets.
 
