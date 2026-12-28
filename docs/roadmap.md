@@ -17,6 +17,9 @@
 - [x] Define platform-neutral perception, interaction, verification, planning and approval ports.
 - [x] Implement harness orchestration across the five component boundaries.
 - [x] Add deterministic integration tests for approved and rejected workflows.
+- [x] Define normalized perception contracts and validate selected-target boundaries.
+- [x] Redact non-public observed content before it reaches general AI reasoning.
+- [ ] Implement and test a native perception adapter for a first supported platform.
 - [ ] Perceive a user-selected target through `executor/`.
 - [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
 - [ ] Require user approval before the first state-changing action.
