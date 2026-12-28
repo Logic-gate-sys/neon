@@ -11,7 +11,7 @@ pub mod dock;
 pub mod models;
 pub mod result;
 pub mod review;
-pub use dock::{DockMode, TargetSelection};
+pub use dock::{DockAction, DockMode, TargetSelection};
 pub use models::{ModelArtifactInfo, ModelCatalogueEntry, ModelCatalogueSnapshot, ModelInstallationState};
 pub use result::format_task_result;
 pub use review::format_plan_review;
