@@ -40,9 +40,11 @@ loopback addresses. There is no default OpenAI endpoint and no automatic
 hosted fallback.
 
 Local mode currently supports verified, installed reasoning models using the
-llama.cpp adapter. The catalogue is intentionally empty until exact model
-artifacts, revisions, licenses, checksums and ordinary-hardware performance
-have been curated. Neon does not download or install models automatically.
+llama.cpp adapter. The first catalogue entry is Qwen3 4B Q4_K_M, with a pinned
+revision, Apache-2.0 license, declared artifact size and verified SHA-256. Its
+resource estimate and quality-ranking score are provisional; Neon has not yet
+benchmarked latency or peak memory across supported hardware. Neon does not
+download or install models automatically.
 
 
 ## Rust harness integration
@@ -152,8 +154,9 @@ so local reasoning becomes usable after curated entries and user-initiated
 downloads are implemented. The current runtime supports only one local
 reasoning model at a time. Hardware snapshots currently cover system RAM, CPU
 cores, CPU load pressure, battery state on Windows/Linux and low available
-memory. Larger local models are deferred under resource pressure, and the
-runtime leaves at least one CPU core available by default. GPU memory telemetry
+memory. Larger local models are deferred under resource pressure or on battery
+unless the user explicitly opts in. The runtime leaves at least one CPU core
+available by default. GPU memory telemetry
 and dynamic process-level resource monitoring remain outstanding.
 
 
