@@ -63,7 +63,8 @@
 - [x] Add an optional local llama.cpp reasoning runtime adapter for verified GGUF installations, loopback-only serving and explicit lifecycle control.
 - [ ] Generalize runtime lifecycle management across capabilities, including live resource telemetry and adaptive load/unload.
 - [x] Add a versioned model catalogue format, schema and strict loader enforcing a maximum of three entries per capability.
-- [ ] Curate verified model entries with pinned revisions, licenses, artifact sizes, checksums and ordinary-hardware measurements.
+- [x] Add the first curated local reasoning entry with a pinned revision, declared license, artifact size and SHA-256.
+- [ ] Benchmark its peak memory and latency on ordinary hardware before finalizing its resource estimate or adding more reasoning candidates.
 - [x] Add a local registry for explicitly installed model artifacts, verifying managed-directory containment, exact size and SHA-256 before registration.
 - [x] Expose only installed, integrity-verified models matching the current catalogue revision to capability selection.
 - [x] Add explicit HTTPS model artifact downloads with progress callbacks, cancellation, resume, disk-space checks, exact size/SHA-256 verification and atomic placement.
