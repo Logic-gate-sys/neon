@@ -63,12 +63,31 @@ def plan_from_payload(
         and isinstance(item.get("target_id"), str)
         and isinstance(item.get("element_id"), str)
         and isinstance(item.get("role"), str)
+        and 0 < len(item.get("role", "")) <= 64
         and isinstance(item.get("depth"), int)
+        and 1 <= item.get("depth", 0) <= 4
         and isinstance(item.get("is_password"), bool)
+        and (item.get("parent_element_id") is None or isinstance(item.get("parent_element_id"), str))
         and (item.get("label") is None or isinstance(item.get("label"), str))
+        and (item.get("label") is None or len(item.get("label", "")) <= 120)
+        and (not item.get("is_password") or item.get("label") is None)
+        and (item.get("is_enabled") is None or isinstance(item.get("is_enabled"), bool))
+        and (item.get("is_offscreen") is None or isinstance(item.get("is_offscreen"), bool))
     )
     if len(accessibility_elements) != len(raw_elements):
         raise ValueError("Perception snapshot contains an invalid accessibility element.")
+    selected_target_ids = {target.target_id for target in observed}
+    element_keys = {(item.target_id, item.element_id) for item in accessibility_elements}
+    if any(item.target_id not in selected_target_ids for item in accessibility_elements):
+        raise ValueError("Accessibility observation references an unselected window.")
+    if len(element_keys) != len(accessibility_elements):
+        raise ValueError("Accessibility observation contains duplicate element IDs.")
+    for item in accessibility_elements:
+        if item.parent_element_id is not None and (
+            item.target_id,
+            item.parent_element_id,
+        ) not in element_keys:
+            raise ValueError("Accessibility observation contains an unknown parent element.")
 
     constraints = context.get("constraints", [])
     if not isinstance(constraints, list) or not all(
