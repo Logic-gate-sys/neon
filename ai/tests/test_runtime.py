@@ -111,8 +111,38 @@ def test_does_not_start_unregistered_model(tmp_path):
         runtime.start(model)
 
 
-def test_refuses_to_start_second_model_until_first_is_stopped(tmp_path):
+def test_switching_models_unloads_previous_runtime_before_loading_next(tmp_path):
     registry, model = installed_reasoning_model(tmp_path)
+    second_data = b"second fake gguf bytes"
+    second_artifact = ModelArtifact(
+        url="https://models.example.org/second.gguf",
+        filename="second.gguf",
+        size_bytes=len(second_data),
+        sha256=hashlib.sha256(second_data).hexdigest(),
+    )
+    second_model = CatalogueModel(
+        profile=ModelProfile(
+            model_id="local-reasoner-second",
+            capabilities=frozenset({Capability.REASONING}),
+            location=ExecutionLocation.LOCAL,
+            estimated_memory_mb=1024,
+            quality_score=0.85,
+        ),
+        display_name="Second Local Reasoner",
+        description="Second test fixture.",
+        publisher="Example",
+        repository="https://huggingface.co/example/second-reasoner",
+        revision="abcdef0123456789abcdef0123456789abcdef01",
+        license_id="apache-2.0",
+        runtime="llama.cpp",
+        artifacts=(second_artifact,),
+    )
+    second_dir = registry.model_root / second_model.profile.model_id
+    second_dir.mkdir(parents=True)
+    second_file = second_dir / second_artifact.filename
+    second_file.write_bytes(second_data)
+    registry.register_verified_artifact(second_model, second_artifact, second_file)
+
     executable = tmp_path / "llama-server"
     executable.write_text("placeholder", encoding="utf-8")
     processes = []
@@ -124,12 +154,14 @@ def test_refuses_to_start_second_model_until_first_is_stopped(tmp_path):
     )
 
     runtime.start(model)
-    with pytest.raises(LocalRuntimeError, match="already active"):
-        runtime.start(model)
-
-    runtime.stop()
+    runtime.start(second_model)
 
     assert processes[0].terminated is True
+    assert runtime.session.model_id == "local-reasoner-second"
+    assert len(processes) == 2
+
+    runtime.stop()
+    assert processes[1].terminated is True
     assert runtime.session is None
 
 
