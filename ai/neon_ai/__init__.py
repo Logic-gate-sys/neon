@@ -21,6 +21,7 @@ from .contracts import ObservedTarget, PlannedAction, PlanningContext, RiskLevel
 from .downloader import DownloadCancelled, DownloadError, DownloadResult, ModelDownloadManager
 from .hardware import current_hardware_snapshot
 from .local_provider import LlamaCppPlanningProvider
+from .model_manager import ModelAvailability, ModelInstallResult, ModelManager, ModelManagerError
 from .planner import PlanningError, create_plan
 from .provider_factory import create_planning_provider_from_env
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
@@ -44,8 +45,12 @@ __all__ = [
     "LlamaCppPlanningProvider",
     "LlamaCppRuntime",
     "LocalRuntimeError",
+    "ModelAvailability",
     "ModelCatalogue",
     "ModelDownloadManager",
+    "ModelInstallResult",
+    "ModelManager",
+    "ModelManagerError",
     "ModelProvider",
     "ModelProviderError",
     "ObservedTarget",
