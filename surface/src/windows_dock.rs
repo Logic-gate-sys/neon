@@ -360,7 +360,10 @@ impl WindowsLayerDock {
             .unwrap_or_else(|error| error.into_inner())
             .take();
         Ok(match (selected.checked_sub(1), goal) {
-            (Some(target_index), Some(goal)) => Some(TargetSelection { target_index, goal }),
+            (Some(index), Some(goal)) => targets.get(index).map(|target| TargetSelection {
+                target_id: target.target_id.clone(),
+                goal,
+            }),
             _ => None,
         })
     }
