@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://neon.dev/schemas/model-catalogue-v1.schema.json",
+  "title": "Neon Model Catalogue v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "models"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "display_name", "description", "publisher", "repository",
+          "revision", "license", "runtime", "capabilities", "location",
+          "estimated_memory_mb", "estimated_gpu_memory_mb", "quality_score",
+          "supports_cpu", "requires_gpu", "minimum_cpu_cores", "artifacts"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "display_name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "publisher": { "type": "string", "minLength": 1 },
+          "repository": { "type": "string", "format": "uri", "pattern": "^https://" },
+          "revision": { "type": "string", "pattern": "^[a-f0-9]{40,64}$" },
+          "license": { "type": "string", "minLength": 1 },
+          "runtime": { "type": "string", "minLength": 1 },
+          "capabilities": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": ["reasoning", "vision", "speech_recognition", "speech_generation", "embeddings"]
+            }
+          },
+          "location": { "enum": ["local", "hosted"] },
+          "estimated_memory_mb": { "type": "integer", "minimum": 0 },
+          "estimated_gpu_memory_mb": { "type": "integer", "minimum": 0 },
+          "quality_score": { "type": "number", "minimum": 0, "maximum": 1 },
+          "supports_cpu": { "type": "boolean" },
+          "requires_gpu": { "type": "boolean" },
+          "minimum_cpu_cores": { "type": "integer", "minimum": 1 },
+          "artifacts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "filename", "size_bytes", "sha256"],
+              "properties": {
+                "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+                "filename": { "type": "string", "minLength": 1, "pattern": "^[^/\\\\]+$" },
+                "size_bytes": { "type": "integer", "minimum": 1 },
+                "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
