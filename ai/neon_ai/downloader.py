@@ -12,6 +12,7 @@ import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -76,8 +77,28 @@ class ModelDownloadManager:
         self.chunk_size = chunk_size
         self.reserve_disk_bytes = reserve_disk_bytes
         self._opener = opener or build_opener(HTTPSOnlyRedirectHandler())
+        self._download_lock = Lock()
 
     def download_artifact(
+        self,
+        model: CatalogueModel,
+        artifact: ModelArtifact,
+        *,
+        progress: Callable[[int, int], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
+        resume: bool = True,
+    ) -> DownloadResult:
+        """Serialize downloads through this manager to protect partial files."""
+        with self._download_lock:
+            return self._download_artifact(
+                model,
+                artifact,
+                progress=progress,
+                cancelled=cancelled,
+                resume=resume,
+            )
+
+    def _download_artifact(
         self,
         model: CatalogueModel,
         artifact: ModelArtifact,
@@ -94,6 +115,8 @@ class ModelDownloadManager:
             raise DownloadError("Model ID contains characters unsafe for a managed directory.")
 
         model_dir = self.model_root / model_id
+        if model_dir.is_symlink():
+            raise DownloadError("Managed model directory must not be a symbolic link.")
         model_dir.mkdir(parents=True, exist_ok=True)
         resolved_dir = model_dir.resolve()
         try:
@@ -103,6 +126,10 @@ class ModelDownloadManager:
 
         destination = resolved_dir / artifact.filename
         partial = resolved_dir / f".{artifact.filename}.part"
+        if destination.is_symlink():
+            destination.unlink()
+        if destination.exists() and not destination.is_file():
+            raise DownloadError("Artifact destination is not a regular file.")
         if destination.is_file() and _matches_artifact(destination, artifact):
             return DownloadResult(destination, artifact.size_bytes, artifact.sha256, False)
 
