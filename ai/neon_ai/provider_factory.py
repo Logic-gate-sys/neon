@@ -102,6 +102,9 @@ def create_planning_provider_from_env() -> RoutedModelProvider:
             ),
             gpu_layers=_env_int("NEON_MODEL_GPU_LAYERS", 0, minimum=0),
             startup_timeout_seconds=_env_float("NEON_MODEL_STARTUP_TIMEOUT", 120.0),
+            idle_timeout_seconds=_env_nonnegative_float(
+                "NEON_MODEL_IDLE_TIMEOUT_SECONDS", 300.0
+            ),
         ),
     )
     timeout = _env_float("NEON_MODEL_TIMEOUT", 90.0)
@@ -161,3 +164,15 @@ def _env_bool(name: str, default: bool) -> bool:
     if value in {"0", "false", "no", "off"}:
         return False
     raise ModelProviderError(f"{name} must be a boolean value.")
+
+
+
+def _env_nonnegative_float(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    try:
+        value = default if raw is None else float(raw)
+    except ValueError as exc:
+        raise ModelProviderError(f"{name} must be a number.") from exc
+    if value < 0:
+        raise ModelProviderError(f"{name} must not be negative.")
+    return value
