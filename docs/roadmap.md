@@ -17,7 +17,10 @@
 - [x] Define platform-neutral perception, interaction, verification, planning and approval ports.
 - [x] Implement harness orchestration across the five component boundaries.
 - [x] Add deterministic integration tests for approved and rejected workflows.
-- [ ] Perceive a user-selected target through `executor/`.
+- [x] Define explicit target discovery and bounded selected-target perception contracts.
+- [x] Validate perception snapshots against user selection and collection limits.
+- [x] Add perception contract tests and versioned JSON Schemas.
+- [ ] Implement the first native platform adapter for target discovery and selected-window metadata.
 - [ ] Produce a structured plan through `ai/` and preview it in `surface/`.
 - [ ] Require user approval before the first state-changing action.
 - [ ] Execute one bounded action and verify its outcome through `executor/`.
