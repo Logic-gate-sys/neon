@@ -29,6 +29,7 @@ impl PlanningProvider for DemoPlanner {
                 expected_outcome: "The document title is Notes".into(),
                 risk: RiskLevel::Low,
                 requires_approval: true,
+                command: None,
             }],
         })
     }
