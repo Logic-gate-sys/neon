@@ -181,3 +181,51 @@ def test_rejects_plans_without_a_supported_executable_command():
 
     with pytest.raises(PlanningError, match="no executable command"):
         create_plan(context(), provider)
+
+
+def test_supported_minimize_command_is_preserved_in_protocol_plan():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Minimize the selected window",
+                "steps": [
+                    {
+                        "step_id": "step-1",
+                        "description": "Minimize the selected window",
+                        "expected_outcome": "The selected window is minimized",
+                        "risk": "low",
+                        "command": {"kind": "minimize_window", "target_id": "window-1"},
+                    }
+                ],
+            }
+        )
+    )
+
+    plan = create_plan(context(), provider)
+
+    assert plan.steps[0].command == {
+        "kind": "minimize_window",
+        "target_id": "window-1",
+    }
+
+
+def test_minimize_command_must_reference_a_user_selected_target():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Minimize another window",
+                "steps": [
+                    {
+                        "step_id": "step-1",
+                        "description": "Minimize another window",
+                        "expected_outcome": "The other window is minimized",
+                        "risk": "low",
+                        "command": {"kind": "minimize_window", "target_id": "other-window"},
+                    }
+                ],
+            }
+        )
+    )
+
+    with pytest.raises(PlanningError, match="not selected by the user"):
+        create_plan(context(), provider)
