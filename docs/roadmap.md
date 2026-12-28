@@ -31,7 +31,8 @@
 - [x] Add a runnable Windows bootstrap executable connecting selection, planning, approval, execution and verification.
 - [x] Move Interact target selection from the console into a native application-window picker.
 - [x] Capture the user's natural-language task goal in the native Interact picker and pass it to AI planning.
-- [x] Present completed and rejected workflows in a native result surface with per-step execution state and independent verification evidence.\n- [ ] Replace the bootstrap dialog with the polished Layer Dock plan-review experience.
+- [x] Present completed and rejected workflows in a native result surface with per-step execution state and independent verification evidence.
+- [ ] Replace the bootstrap dialog with the polished Layer Dock plan-review experience.
 - [ ] Validate the complete workflow in a live Windows session with a configured model endpoint.
 - [ ] Support interruption and user hand-back.
 
