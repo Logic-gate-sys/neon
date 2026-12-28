@@ -158,9 +158,9 @@ outstanding.
 
 ## Versioned model catalogue
 
-The catalogue is a separate, versioned metadata document at
-`ai/catalogue/models.json`, validated against
-`ai/catalogue/model-catalogue-v1.schema.json`. Load it with
+The catalogue is a separate, versioned metadata document packaged at
+`neon_ai/data/models.json`, validated against
+`neon_ai/data/model-catalogue-v1.schema.json`. Load it with
 `neon_ai.catalogue.load_catalogue(path)`. The loader exposes model metadata
 and indexes entries by capability; it does not download weights or initialize
 a runtime.
@@ -189,7 +189,7 @@ installed model only after verification. No model is installed automatically.
 ## Installed model registry
 
 The persisted registry format is documented in
-`ai/catalogue/installed-model-registry-v1.schema.json`. It is versioned
+`neon_ai/data/installed-model-registry-v1.schema.json`. It is versioned
 separately from the distributable catalogue because installed state is local
 to each user's machine.
 
