@@ -47,12 +47,12 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    let Some(selected_index) = dock.select_target(&targets)? else {
+    let Some(selection) = dock.select_target(&targets)? else {
         println!("No application window was selected.");
         return Ok(());
     };
     let target = targets
-        .get(selected_index)
+        .get(selection.target_index)
         .ok_or_else(|| std::io::Error::other("The selected window is no longer available"))?
         .clone();
 
@@ -61,7 +61,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     let request = TaskRequest {
         protocol_version: "v1".into(),
         task_id,
-        goal: "Focus the selected window and bring it to the foreground.".into(),
+        goal: selection.goal,
         context: TaskContext {
             selected_targets: vec![ContextTarget {
                 target_id: target.target_id,
