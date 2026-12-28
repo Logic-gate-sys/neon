@@ -5,14 +5,20 @@
 
 use neon_proto::v1::{ApprovalResponse, TaskPlan};
 
+pub mod dock;
 pub mod review;
+pub use dock::DockMode;
 pub use review::format_plan_review;
 
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(target_os = "windows")]
+mod windows_dock;
 use thiserror::Error;
 #[cfg(target_os = "windows")]
 pub use windows::WindowsApprovalPresenter;
+#[cfg(target_os = "windows")]
+pub use windows_dock::WindowsLayerDock;
 
 /// Failure to present a plan or obtain a user decision.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
