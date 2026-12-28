@@ -82,6 +82,7 @@ pub struct TargetObservation {
     pub target_id: String,
     pub application: Option<String>,
     pub window_title: Option<String>,
+    pub window_title_sensitivity: ContentSensitivity,
     pub source: ObservationSource,
     pub observed_at_unix_ms: u64,
     pub elements: Vec<ObservedElement>,
@@ -103,6 +104,9 @@ impl ObservedContext {
     pub fn for_reasoning(&self) -> Self {
         let mut context = self.clone();
         for target in &mut context.targets {
+            if target.window_title_sensitivity != ContentSensitivity::Public {
+                target.window_title = None;
+            }
             for element in &mut target.elements {
                 if element.sensitivity != ContentSensitivity::Public {
                     element.label = None;
@@ -243,6 +247,7 @@ mod tests {
                 target_id: "target-01".into(),
                 application: Some("Example Editor".into()),
                 window_title: Some("Notes".into()),
+                window_title_sensitivity: ContentSensitivity::Public,
                 source: ObservationSource::Accessibility,
                 observed_at_unix_ms: 10,
                 elements: vec![
