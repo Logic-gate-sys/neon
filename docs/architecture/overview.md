@@ -194,3 +194,34 @@ flowchart LR
     Capability --> Router["Hardware and privacy policy router"]
     Router --> Runtime["Selected runtime adapter"]
 \`\`\`
+
+
+### Local reasoning runtime lifecycle
+
+The first local runtime adapter is an optional backend for verified GGUF
+reasoning models. It starts only an already-installed executable and model,
+serves only on the loopback interface, and exposes the same OpenAI-compatible
+provider boundary as hosted endpoints. The adapter does not choose a model;
+the caller must first apply catalogue, registry and hardware-routing policy.
+
+\`\`\`mermaid
+sequenceDiagram
+    participant H as Harness / AI caller
+    participant R as Model Router
+    participant I as Installed Registry
+    participant L as llama.cpp Adapter
+    participant P as Local llama-server
+
+    H->>R: Select reasoning model under policy
+    R-->>H: Eligible local profile
+    H->>I: Resolve registered model artifacts
+    I-->>H: Verified installed model
+    H->>L: Start selected model
+    L->>I: Re-check revision and artifact integrity
+    I-->>L: Verified GGUF path
+    L->>P: Launch server on 127.0.0.1
+    P-->>L: Health endpoint ready
+    L-->>H: Loopback OpenAI-compatible endpoint
+    H->>L: Stop when capability is no longer needed
+    L->>P: Terminate process
+\`\`\`
