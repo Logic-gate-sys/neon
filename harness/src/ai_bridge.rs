@@ -94,14 +94,20 @@ impl PythonPlanningProvider {
         let mut child = command.spawn().map_err(|error| {
             PlanningError::new(format!("Could not start Python AI worker: {error}"))
         })?;
-        let stdin = child
-            .stdin
-            .take()
-            .ok_or_else(|| PlanningError::new("Python AI worker stdin was unavailable"))?;
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| PlanningError::new("Python AI worker stdout was unavailable"))?;
+        let Some(stdin) = child.stdin.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(PlanningError::new(
+                "Python AI worker stdin was unavailable",
+            ));
+        };
+        let Some(stdout) = child.stdout.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(PlanningError::new(
+                "Python AI worker stdout was unavailable",
+            ));
+        };
 
         self.stdin = Some(stdin);
         self.stdout = Some(BufReader::new(stdout));
@@ -110,8 +116,8 @@ impl PythonPlanningProvider {
     }
 
     fn stop_worker(&mut self) {
-        self.stdin.take();
-        self.stdout.take();
+        drop(self.stdin.take());
+        drop(self.stdout.take());
         if let Some(mut child) = self.child.take() {
             let _ = child.wait();
         }
