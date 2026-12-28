@@ -216,7 +216,7 @@ def test_rejects_model_id_path_traversal(tmp_path):
 def test_rejects_https_redirect_downgrade():
     handler = HTTPSOnlyRedirectHandler()
 
-    with pytest.raises(DownloadError, match="remain on HTTPS"):
+    with pytest.raises(DownloadError, match="remain on credential-free HTTPS"):
         handler.redirect_request(
             None,
             None,
