@@ -57,3 +57,31 @@ def test_download_command_is_an_explicit_user_action(monkeypatch, tmp_path, caps
     assert manager.download_calls == 1
     assert "Downloaded and registered artifact" in output.out
     assert "fully installed" in output.out
+
+
+
+def test_list_json_exposes_stable_model_and_installation_contract(
+    tmp_path, monkeypatch, capsys
+):
+    import json
+
+    catalogue = Path(__file__).parents[1] / "neon_ai" / "data" / "models.json"
+    model_root = tmp_path / "models"
+    monkeypatch.setenv("NEON_MODEL_CATALOGUE", str(catalogue))
+    monkeypatch.setenv("NEON_MODEL_DIR", str(model_root))
+
+    result = model_cli.main(["list", "--json"])
+
+    output = capsys.readouterr().out
+    payload = json.loads(output)
+    assert result == 0
+    assert payload["schema_version"] == 1
+    assert len(payload["models"]) == 1
+    model = payload["models"][0]
+    assert model["id"] == "qwen3-4b-q4-k-m"
+    assert model["capabilities"] == ["reasoning"]
+    assert model["installation"]["installed"] is False
+    assert model["installation"]["missing_artifacts"] == ["Qwen3-4B-Q4_K_M.gguf"]
+    assert model["artifacts"][0]["size_bytes"] > 0
+    assert "url" not in model["artifacts"][0]
+    assert not (model_root / model["id"]).exists()
