@@ -1,0 +1,110 @@
+import json
+
+import pytest
+
+from neon_ai import ObservedTarget, PlanningContext, RiskLevel, create_plan
+from neon_ai.planner import PlanningError, _extract_json
+from neon_ai.providers import ModelProviderError
+
+
+class FakeProvider:
+    def __init__(self, response: str):
+        self.response = response
+        self.calls = 0
+
+    def complete(self, *, system: str, prompt: str) -> str:
+        self.calls += 1
+        assert "approval" in system.lower()
+        json.loads(prompt)
+        return self.response
+
+
+def context() -> PlanningContext:
+    return PlanningContext(
+        task_id="task-01",
+        goal="Summarize the selected report",
+        targets=(
+            ObservedTarget(
+                target_id="window-1",
+                application="reader.exe",
+                title="report.pdf",
+                content_excerpt="Quarterly revenue increased.",
+            ),
+        ),
+    )
+
+
+def test_extracts_json_from_a_markdown_fence():
+    payload = _extract_json('"""' + '{"summary":"Ready","steps":[]}' + '"""')
+    assert payload["summary"] == "Ready"
+
+
+def test_plan_requires_approval_even_if_model_says_otherwise():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Prepare a summary",
+                "steps": [
+                    {
+                        "step_id": "step-1",
+                        "description": "Read the selected report",
+                        "expected_outcome": "A concise summary is prepared",
+                        "risk": "low",
+                        "requires_approval": False,
+                    }
+                ],
+            }
+        )
+    )
+
+    plan = create_plan(context(), provider)
+
+    assert plan.steps[0].risk is RiskLevel.LOW
+    assert plan.steps[0].requires_approval is True
+    assert provider.calls == 1
+
+
+def test_rejects_duplicate_step_ids():
+    provider = FakeProvider(
+        json.dumps(
+            {
+                "summary": "Duplicate plan",
+                "steps": [
+                    {
+                        "step_id": "same",
+                        "description": "First",
+                        "expected_outcome": "First outcome",
+                        "risk": "low",
+                    },
+                    {
+                        "step_id": "same",
+                        "description": "Second",
+                        "expected_outcome": "Second outcome",
+                        "risk": "low",
+                    },
+                ],
+            }
+        )
+    )
+
+    with pytest.raises(PlanningError, match="Duplicate step ID"):
+        create_plan(context(), provider)
+
+
+def test_rejects_missing_explicit_targets_before_calling_provider():
+    provider = FakeProvider("{}")
+    empty_context = PlanningContext(task_id="task-02", goal="Do work", targets=())
+
+    with pytest.raises(PlanningError, match="explicitly selected target"):
+        create_plan(empty_context, provider)
+
+    assert provider.calls == 0
+
+
+def test_provider_errors_are_not_reported_as_valid_plans():
+    class BrokenProvider:
+        def complete(self, *, system: str, prompt: str) -> str:
+            raise TimeoutError("model timed out")
+
+    with pytest.raises(ModelProviderError, match="Planning provider failed"):
+        create_plan(context(), BrokenProvider())
