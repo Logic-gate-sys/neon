@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .catalogue import CatalogueModel, ModelCatalogue
-from .downloader import DownloadResult, ModelDownloadManager
+from .downloader import DownloadCancelled, DownloadError, DownloadResult, ModelDownloadManager
 from .model_routing import Capability, ExecutionLocation
 from .registry import InstalledModel, InstalledModelRegistry, RegistryError
 
@@ -56,6 +56,8 @@ class ModelManager:
                 installed.revision == model.revision
                 and installed.license_id == model.license_id
                 and installed.runtime == model.runtime
+                and installed.capabilities
+                == tuple(sorted(value.value for value in model.profile.capabilities))
             )
             installed_files = (
                 {artifact.filename for artifact in installed.artifacts}
@@ -122,7 +124,9 @@ class ModelManager:
                 artifact,
                 download.path,
             )
-        except (OSError, RegistryError) as exc:
+        except DownloadCancelled:
+            raise
+        except (DownloadError, OSError, RegistryError) as exc:
             raise ModelManagerError(str(exc)) from exc
         return ModelInstallResult(installed_model=installed, download=download)
 
@@ -132,7 +136,14 @@ class ModelManager:
         if model is None:
             return False
         installed = self.registry.get(model_id)
-        if installed is None or installed.revision != model.revision:
+        if (
+            installed is None
+            or installed.revision != model.revision
+            or installed.license_id != model.license_id
+            or installed.runtime != model.runtime
+            or installed.capabilities
+            != tuple(sorted(value.value for value in model.profile.capabilities))
+        ):
             return False
         return self.registry.verify(model_id)
 
