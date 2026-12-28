@@ -24,9 +24,9 @@ use windows_sys::Win32::{
         OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
     },
     UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
-        GetForegroundWindow, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow,
-        SW_RESTORE,
+        EnumWindows, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow,
+        ShowWindow,
     },
 };
 
@@ -292,9 +292,9 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
             let Some(hwnd) = self.selected_handle(target_id) else {
                 continue;
             };
-            let has_successful_outcome = outcomes.iter().any(|outcome| {
-                outcome.step_id == step.step_id && outcome.succeeded
-            });
+            let has_successful_outcome = outcomes
+                .iter()
+                .any(|outcome| outcome.step_id == step.step_id && outcome.succeeded);
             if has_successful_outcome && foreground == hwnd {
                 verified_step_ids.push(step.step_id.clone());
             }
@@ -308,8 +308,7 @@ impl crate::verification::VerificationAdapter for WindowsDesktopAdapter {
             verified_step_ids,
             all_steps_verified,
             evidence_summary: if all_steps_verified {
-                "Windows foreground-window state matches the explicitly selected target."
-                    .to_owned()
+                "Windows foreground-window state matches the explicitly selected target.".to_owned()
             } else {
                 "One or more planned outcomes could not be confirmed from foreground-window state."
                     .to_owned()
