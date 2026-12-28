@@ -218,8 +218,7 @@ fn validate_snapshot(
         }
     }
 
-    if !policy.include_accessibility
-        && !snapshot.accessibility_elements.is_empty()
+    if (!policy.include_accessibility && !snapshot.accessibility_elements.is_empty())
         || snapshot.accessibility_elements.len() > MAX_ACCESSIBILITY_ELEMENTS
     {
         return Err(WorkflowError::PerceptionLimitExceeded);
@@ -359,7 +358,9 @@ pub enum WorkflowError {
 #[cfg(test)]
 mod perception_validation_tests {
     use super::*;
-    use neon_proto::v1::{ContextTarget, ObservedTarget, PerceptionSnapshot, TaskContext, TaskId};
+    use neon_proto::v1::{
+        ContextTarget, ObservedElement, ObservedTarget, PerceptionSnapshot, TaskContext, TaskId,
+    };
 
     fn request() -> TaskRequest {
         TaskRequest {
@@ -528,6 +529,78 @@ mod perception_validation_tests {
                 policy,
             ),
             Err(WorkflowError::PerceptionLimitExceeded)
+        ));
+    }
+
+    fn sample_accessibility_snapshot() -> PerceptionSnapshot {
+        let mut snapshot = observed("selected-window", None);
+        snapshot.accessibility_elements.push(ObservedElement {
+            target_id: "selected-window".into(),
+            element_id: "uia-1".into(),
+            parent_element_id: None,
+            role: "button".into(),
+            label: Some("Save".into()),
+            is_password: false,
+            depth: 1,
+            is_enabled: Some(true),
+            is_offscreen: Some(false),
+        });
+        snapshot
+    }
+
+    #[test]
+    fn accessibility_is_rejected_without_explicit_opt_in() {
+        assert!(matches!(
+            validate_snapshot(
+                &request(),
+                &sample_accessibility_snapshot(),
+                PerceptionPolicy::default(),
+            ),
+            Err(WorkflowError::PerceptionLimitExceeded)
+        ));
+    }
+
+    #[test]
+    fn accepts_bounded_accessibility_for_the_selected_target_when_enabled() {
+        let policy = PerceptionPolicy {
+            max_targets: 1,
+            max_excerpt_bytes: 16,
+            include_content: false,
+            include_accessibility: true,
+        };
+        assert!(validate_snapshot(
+            &request(),
+            &sample_accessibility_snapshot(),
+            policy,
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn rejects_labels_on_password_controls() {
+        let policy = PerceptionPolicy {
+            include_accessibility: true,
+            ..PerceptionPolicy::default()
+        };
+        let mut snapshot = sample_accessibility_snapshot();
+        snapshot.accessibility_elements[0].is_password = true;
+        assert!(matches!(
+            validate_snapshot(&request(), &snapshot, policy),
+            Err(WorkflowError::PerceptionLimitExceeded)
+        ));
+    }
+
+    #[test]
+    fn rejects_accessibility_elements_for_unselected_windows() {
+        let policy = PerceptionPolicy {
+            include_accessibility: true,
+            ..PerceptionPolicy::default()
+        };
+        let mut snapshot = sample_accessibility_snapshot();
+        snapshot.accessibility_elements[0].target_id = "other-window".into();
+        assert!(matches!(
+            validate_snapshot(&request(), &snapshot, policy),
+            Err(WorkflowError::UnexpectedObservedTarget)
         ));
     }
 
