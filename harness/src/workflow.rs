@@ -368,6 +368,35 @@ mod perception_validation_tests {
     }
 
     #[test]
+    fn accepts_minimize_command_only_for_a_selected_target() {
+        let mut plan = TaskPlan {
+            protocol_version: "v1".into(),
+            task_id: request().task_id,
+            revision: 1,
+            summary: "Minimize selected window".into(),
+            steps: vec![neon_proto::v1::ActionStep {
+                step_id: "step-1".into(),
+                description: "Minimize the selected window".into(),
+                expected_outcome: "The window is minimized".into(),
+                risk: neon_proto::v1::RiskLevel::Low,
+                requires_approval: true,
+                command: Some(ActionCommand::MinimizeWindow {
+                    target_id: "selected-window".into(),
+                }),
+            }],
+        };
+        assert!(validate_plan(&request(), &plan).is_ok());
+
+        plan.steps[0].command = Some(ActionCommand::MinimizeWindow {
+            target_id: "unselected-window".into(),
+        });
+        assert!(matches!(
+            validate_plan(&request(), &plan),
+            Err(WorkflowError::UnselectedActionTarget)
+        ));
+    }
+
+    #[test]
     fn rejects_task_goals_over_the_protocol_limit() {
         let mut task = request();
         task.goal = "x".repeat(MAX_TASK_GOAL_CHARS + 1);
