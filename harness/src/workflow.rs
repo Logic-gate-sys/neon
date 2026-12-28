@@ -350,6 +350,39 @@ mod perception_validation_tests {
         ));
     }
 
+
+    #[test]
+    fn allows_bounded_content_only_when_explicitly_enabled() {
+        let policy = PerceptionPolicy {
+            max_targets: 1,
+            max_excerpt_bytes: 32,
+            include_content: true,
+        };
+        assert!(validate_snapshot(
+            &request(),
+            &observed("selected-window", Some("selected document excerpt")),
+            policy,
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn rejects_content_exceeding_the_requested_bound() {
+        let policy = PerceptionPolicy {
+            max_targets: 1,
+            max_excerpt_bytes: 4,
+            include_content: true,
+        };
+        assert!(matches!(
+            validate_snapshot(
+                &request(),
+                &observed("selected-window", Some("this is too long")),
+                policy,
+            ),
+            Err(WorkflowError::PerceptionLimitExceeded)
+        ));
+    }
+
     #[test]
     fn rejects_empty_perception_results() {
         assert!(matches!(
