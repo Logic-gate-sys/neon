@@ -48,8 +48,13 @@ impl PythonPlanningProvider {
     }
 
     fn ensure_worker(&mut self) -> Result<(), PlanningError> {
-        if let Some(child) = self.child.as_mut() {
-            match child.try_wait() {
+        if self.child.is_some() {
+            let status = self
+                .child
+                .as_mut()
+                .expect("child presence was checked")
+                .try_wait();
+            match status {
                 Ok(None) => return Ok(()),
                 Ok(Some(status)) => {
                     self.child = None;
