@@ -4,9 +4,9 @@ use neon_executor::{
 };
 use neon_harness::{PlanningError, PlanningProvider, run_workflow};
 use neon_proto::v1::{
-    ActionOutcome, ActionStep, ApprovalDecision, ApprovalResponse, ContextTarget, RiskLevel,
-    ObservedTarget, PerceptionPolicy, PerceptionSnapshot, TaskContext, TaskId, TaskPlan,
-    TaskRequest, TaskVerificationSummary,
+    ActionOutcome, ActionStep, ApprovalDecision, ApprovalResponse, ContextTarget, ObservedTarget,
+    PerceptionPolicy, PerceptionSnapshot, RiskLevel, TaskContext, TaskId, TaskPlan, TaskRequest,
+    TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
 
