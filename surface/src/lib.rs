@@ -12,7 +12,10 @@ pub mod models;
 pub mod result;
 pub mod review;
 pub use dock::{DockAction, DockMode, TargetSelection};
-pub use models::{ModelArtifactInfo, ModelCatalogueEntry, ModelCatalogueSnapshot, ModelInstallationState};
+pub use models::{
+    ModelArtifactInfo, ModelArtifactSelection, ModelCatalogueEntry, ModelCatalogueSnapshot,
+    ModelInstallationState,
+};
 pub use result::format_task_result;
 pub use review::format_plan_review;
 
@@ -21,12 +24,16 @@ mod windows;
 #[cfg(target_os = "windows")]
 mod windows_dock;
 #[cfg(target_os = "windows")]
+mod windows_models;
+#[cfg(target_os = "windows")]
 mod windows_result;
 use thiserror::Error;
 #[cfg(target_os = "windows")]
 pub use windows::WindowsApprovalPresenter;
 #[cfg(target_os = "windows")]
 pub use windows_dock::WindowsLayerDock;
+#[cfg(target_os = "windows")]
+pub use windows_models::WindowsModelManager;
 #[cfg(target_os = "windows")]
 pub use windows_result::WindowsResultPresenter;
 
