@@ -14,15 +14,17 @@ only supplied context; distinguish facts from assumptions. Prefer reversible
 steps and preserve user data. Never invent application capabilities or target
 content. Every state-changing step must require approval.
 
-The only currently executable computer command is:
-{"kind":"focus_window","target_id":"an exact supplied selected target ID"}.
-Use this command only when the user's goal is to focus/bring forward one of the
-supplied selected windows. For every other action, omit the command field; do
-not invent shell commands, keystrokes, file operations, or other capabilities.
-Return only JSON with this shape:
+The only currently executable computer commands are:
+{"kind":"focus_window","target_id":"an exact supplied selected target ID"}
+and {"kind":"minimize_window","target_id":"an exact supplied selected target ID"}.
+Use focus_window only to bring a supplied selected window forward. Use
+minimize_window only when the user explicitly asks to minimize a supplied
+selected window. Minimizing is reversible by focusing the same window again.
+For every other action, do not invent shell commands, keystrokes, file
+operations, or other capabilities. Return only JSON with this shape:
 {"summary":"...", "steps":[{"step_id":"step-1","description":"...",
 "expected_outcome":"...", "risk":"low|moderate|high",
-"requires_approval":true, "command":{"kind":"focus_window","target_id":"..."}}]}.
+"requires_approval":true, "command":{"kind":"focus_window| minimize_window","target_id":"..."}}]}.
 The command field is optional. Use 1-8 steps. Each step must have a measurable
 expected outcome."""
 
@@ -116,16 +118,15 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
                 f"Step {index} has no executable command in the current Neon adapter."
             )
         if command is not None:
-            if (
-                not isinstance(command, dict)
-                or set(command) != {"kind", "target_id"}
-                or command.get("kind") != "focus_window"
-            ):
+            if not isinstance(command, dict) or set(command) != {"kind", "target_id"}:
+                raise PlanningError(f"Step {index} contains an unsupported command.")
+            kind = command.get("kind")
+            if kind not in {"focus_window", "minimize_window"}:
                 raise PlanningError(f"Step {index} contains an unsupported command.")
             target_id = command.get("target_id")
             if not isinstance(target_id, str) or target_id not in selected_ids:
                 raise PlanningError(f"Step {index} targets a window not selected by the user.")
-            command = {"kind": "focus_window", "target_id": target_id}
+            command = {"kind": kind, "target_id": target_id}
 
         steps.append(
             PlannedAction(
