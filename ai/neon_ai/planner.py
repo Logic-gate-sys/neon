@@ -8,17 +8,23 @@ from .contracts import PlannedAction, PlanningContext, RiskLevel, TaskPlan
 from .providers import ModelProvider, ModelProviderError
 
 _SYSTEM = """You are Neon's task-planning capability, not a conversational assistant.
-Convert the user's goal and the supplied observed application context into a
-small, concrete, ordered action plan. Do not claim actions have already happened.
-Use only supplied context; distinguish facts from assumptions. Prefer reversible
+Convert the user's goal and supplied observed application context into a small,
+concrete, ordered action plan. Do not claim actions have already happened. Use
+only supplied context; distinguish facts from assumptions. Prefer reversible
 steps and preserve user data. Never invent application capabilities or target
-content. If context is insufficient, return a single clarification step that
-explains what is missing. Every state-changing step must require approval.
-Return only a JSON object with this exact shape:
+content. Every state-changing step must require approval.
+
+The only currently executable computer command is:
+{"kind":"focus_window","target_id":"an exact supplied selected target ID"}.
+Use this command only when the user's goal is to focus/bring forward one of the
+supplied selected windows. For every other action, omit the command field; do
+not invent shell commands, keystrokes, file operations, or other capabilities.
+Return only JSON with this shape:
 {"summary":"...", "steps":[{"step_id":"step-1","description":"...",
 "expected_outcome":"...", "risk":"low|moderate|high",
-"requires_approval":true}]}.
-Use 1-8 steps. Each step must have a measurable expected outcome."""
+"requires_approval":true, "command":{"kind":"focus_window","target_id":"..."}}]}.
+The command field is optional. Use 1-8 steps. Each step must have a measurable
+expected outcome."""
 
 
 class PlanningError(ValueError):
@@ -84,6 +90,7 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
     if not isinstance(raw_steps, list) or not 1 <= len(raw_steps) <= 8:
         raise PlanningError("A plan must contain between one and eight steps.")
 
+    selected_ids = {target.target_id for target in context.targets}
     steps: list[PlannedAction] = []
     seen_ids: set[str] = set()
     for index, item in enumerate(raw_steps, start=1):
@@ -102,6 +109,16 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
             risk = RiskLevel(item.get("risk", "moderate"))
         except ValueError as exc:
             raise PlanningError(f"Step {index} has an invalid risk level.") from exc
+
+        command = item.get("command")
+        if command is not None:
+            if not isinstance(command, dict) or command.get("kind") != "focus_window":
+                raise PlanningError(f"Step {index} contains an unsupported command.")
+            target_id = command.get("target_id")
+            if not isinstance(target_id, str) or target_id not in selected_ids:
+                raise PlanningError(f"Step {index} targets a window not selected by the user.")
+            command = {"kind": "focus_window", "target_id": target_id}
+
         steps.append(
             PlannedAction(
                 step_id=step_id,
@@ -110,6 +127,7 @@ def create_plan(context: PlanningContext, provider: ModelProvider) -> TaskPlan:
                 risk=risk,
                 # Never allow a model to bypass the approval boundary.
                 requires_approval=True,
+                command=command,
             )
         )
 
