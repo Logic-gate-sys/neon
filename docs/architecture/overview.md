@@ -301,7 +301,10 @@ sequenceDiagram
     R-->>S: Refreshable installation state
 ```
 
-The JSON contract and harness process adapter are implemented. The native
-catalogue screen, interactive progress controls and in-surface cancellation
-are still outstanding; the early-access CLI remains the working installation
-surface.
+The JSON contract, Rust harness process adapter and first native Windows model
+library screen are implemented. The user can inspect catalogue entries,
+installation state and explicitly select the next missing artifact. The
+harness revalidates that selection against a fresh catalogue snapshot before
+launching the downloader. Transfer progress currently appears in the
+application console; in-surface progress and cancellation controls remain
+outstanding.
