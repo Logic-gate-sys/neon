@@ -1,22 +1,29 @@
-//! Process adapter connecting the Rust harness to the Python AI package.
+//! Persistent process adapter connecting the Rust harness to the Python AI worker.
 //!
-//! The child process receives one bounded JSON request on stdin and must emit
-//! one protocol-v1 TaskPlan on stdout. Model credentials remain in the Python
-//! process environment and never cross the shared protocol payload.
+//! The worker accepts one bounded JSON request per line and emits one JSON
+//! response per line. Keeping the process alive also keeps a selected local
+//! inference runtime warm between planning operations. Dropping this provider
+//! closes stdin; the worker then releases its runtime and exits.
 
 use crate::workflow::{PlanningError, PlanningProvider};
 use neon_proto::v1::{PerceptionSnapshot, TaskPlan, TaskRequest};
 use std::{
     env,
     ffi::OsString,
-    io::Write,
+    io::{BufRead, BufReader, Write},
     path::PathBuf,
-    process::{Command, Stdio},
+    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
 };
 
-/// Runs `python -m neon_ai.bridge` as the harness planning provider.
+const MAX_PLANNING_INPUT_BYTES: usize = 1_048_576;
+const MAX_PLANNING_OUTPUT_BYTES: usize = 1_048_576;
+
+/// Runs a persistent `python -m neon_ai.bridge` worker for the harness lifetime.
 pub struct PythonPlanningProvider {
     executable: OsString,
+    child: Option<Child>,
+    stdin: Option<ChildStdin>,
+    stdout: Option<BufReader<ChildStdout>>,
 }
 
 impl PythonPlanningProvider {
@@ -24,6 +31,9 @@ impl PythonPlanningProvider {
     pub fn from_env() -> Self {
         Self {
             executable: env::var_os("NEON_PYTHON").unwrap_or_else(|| OsString::from("python")),
+            child: None,
+            stdin: None,
+            stdout: None,
         }
     }
 
@@ -31,6 +41,74 @@ impl PythonPlanningProvider {
     pub fn new(executable: impl Into<OsString>) -> Self {
         Self {
             executable: executable.into(),
+            child: None,
+            stdin: None,
+            stdout: None,
+        }
+    }
+
+    fn ensure_worker(&mut self) -> Result<(), PlanningError> {
+        if let Some(child) = self.child.as_mut() {
+            match child.try_wait() {
+                Ok(None) => return Ok(()),
+                Ok(Some(status)) => {
+                    self.child = None;
+                    self.stdin = None;
+                    self.stdout = None;
+                    return Err(PlanningError::new(format!(
+                        "Python AI worker exited unexpectedly with status {status}"
+                    )));
+                }
+                Err(error) => {
+                    self.stop_worker();
+                    return Err(PlanningError::new(format!(
+                        "Could not inspect Python AI worker: {error}"
+                    )));
+                }
+            }
+        }
+
+        let mut command = Command::new(&self.executable);
+        command
+            .args(["-u", "-m", "neon_ai.bridge"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit());
+
+        if let Some(package_dir) = env::var_os("NEON_AI_PACKAGE_DIR") {
+            let mut paths = vec![PathBuf::from(package_dir)];
+            if let Some(existing) = env::var_os("PYTHONPATH") {
+                paths.extend(env::split_paths(&existing));
+            }
+            let joined = env::join_paths(paths).map_err(|error| {
+                PlanningError::new(format!("Invalid Python package path: {error}"))
+            })?;
+            command.env("PYTHONPATH", joined);
+        }
+
+        let mut child = command.spawn().map_err(|error| {
+            PlanningError::new(format!("Could not start Python AI worker: {error}"))
+        })?;
+        let stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| PlanningError::new("Python AI worker stdin was unavailable"))?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| PlanningError::new("Python AI worker stdout was unavailable"))?;
+
+        self.stdin = Some(stdin);
+        self.stdout = Some(BufReader::new(stdout));
+        self.child = Some(child);
+        Ok(())
+    }
+
+    fn stop_worker(&mut self) {
+        self.stdin.take();
+        self.stdout.take();
+        if let Some(mut child) = self.child.take() {
+            let _ = child.wait();
         }
     }
 }
@@ -51,57 +129,66 @@ impl PlanningProvider for PythonPlanningProvider {
             "request": request,
             "observed_context": observed_context,
         });
-        let input = serde_json::to_vec(&payload).map_err(|error| {
+        let mut input = serde_json::to_vec(&payload).map_err(|error| {
             PlanningError::new(format!("Could not encode planning input: {error}"))
         })?;
-
-        let mut command = Command::new(&self.executable);
-        command
-            .args(["-m", "neon_ai.bridge"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit());
-
-        if let Some(package_dir) = env::var_os("NEON_AI_PACKAGE_DIR") {
-            let mut paths = vec![PathBuf::from(package_dir)];
-            if let Some(existing) = env::var_os("PYTHONPATH") {
-                paths.extend(env::split_paths(&existing));
-            }
-            let joined = env::join_paths(paths).map_err(|error| {
-                PlanningError::new(format!("Invalid Python package path: {error}"))
-            })?;
-            command.env("PYTHONPATH", joined);
+        if input.len() > MAX_PLANNING_INPUT_BYTES {
+            return Err(PlanningError::new(
+                "Planning input exceeded the 1 MiB worker limit",
+            ));
         }
+        input.push(b'\n');
 
-        let mut child = command.spawn().map_err(|error| {
-            PlanningError::new(format!("Could not start Python AI bridge: {error}"))
-        })?;
-
-        child
+        self.ensure_worker()?;
+        let stdin = self
             .stdin
-            .take()
-            .ok_or_else(|| PlanningError::new("Python AI bridge stdin was unavailable"))?
-            .write_all(&input)
-            .map_err(|error| {
-                PlanningError::new(format!("Could not send planning input: {error}"))
-            })?;
-
-        let output = child.wait_with_output().map_err(|error| {
-            PlanningError::new(format!("Could not read Python AI bridge output: {error}"))
+            .as_mut()
+            .ok_or_else(|| PlanningError::new("Python AI worker stdin was unavailable"))?;
+        stdin.write_all(&input).map_err(|error| {
+            PlanningError::new(format!("Could not send planning input: {error}"))
+        })?;
+        stdin.flush().map_err(|error| {
+            PlanningError::new(format!("Could not flush planning input: {error}"))
         })?;
 
-        if !output.status.success() {
-            return Err(PlanningError::new(format!(
-                "Python AI bridge exited with status {}",
-                output.status
-            )));
+        let mut response = String::new();
+        let bytes_read = self
+            .stdout
+            .as_mut()
+            .ok_or_else(|| PlanningError::new("Python AI worker stdout was unavailable"))?
+            .read_line(&mut response)
+            .map_err(|error| {
+                PlanningError::new(format!("Could not read Python AI worker output: {error}"))
+            })?;
+        if bytes_read == 0 {
+            return Err(PlanningError::new(
+                "Python AI worker closed stdout without a response",
+            ));
+        }
+        if bytes_read > MAX_PLANNING_OUTPUT_BYTES {
+            self.stop_worker();
+            return Err(PlanningError::new(
+                "Python AI worker response exceeded the 1 MiB limit",
+            ));
         }
 
-        serde_json::from_slice(&output.stdout).map_err(|error| {
+        let response: serde_json::Value = serde_json::from_str(&response).map_err(|error| {
+            PlanningError::new(format!("Python AI worker returned invalid JSON: {error}"))
+        })?;
+        if let Some(error) = response.get("error").and_then(serde_json::Value::as_str) {
+            return Err(PlanningError::new(error));
+        }
+        serde_json::from_value(response).map_err(|error| {
             PlanningError::new(format!(
-                "Python AI bridge returned an invalid TaskPlan: {error}"
+                "Python AI worker returned an invalid TaskPlan: {error}"
             ))
         })
+    }
+}
+
+impl Drop for PythonPlanningProvider {
+    fn drop(&mut self) {
+        self.stop_worker();
     }
 }
 
