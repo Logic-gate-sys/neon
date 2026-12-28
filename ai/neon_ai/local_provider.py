@@ -15,13 +15,13 @@ class LlamaCppPlanningProvider:
     request_timeout_seconds: float = 90.0
 
     def complete(self, *, system: str, prompt: str) -> str:
-        session = self.runtime.start(self.model)
-        provider = OpenAICompatibleProvider(
-            model=self.model.profile.model_id,
-            base_url=session.base_url,
-            timeout_seconds=self.request_timeout_seconds,
-        )
-        return provider.complete(system=system, prompt=prompt)
+        with self.runtime.activity(self.model) as session:
+            provider = OpenAICompatibleProvider(
+                model=self.model.profile.model_id,
+                base_url=session.base_url,
+                timeout_seconds=self.request_timeout_seconds,
+            )
+            return provider.complete(system=system, prompt=prompt)
 
     def shutdown(self) -> None:
-        self.runtime.stop()
+        self.runtime.shutdown()
