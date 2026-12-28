@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
 from .catalogue import CatalogueModel, ModelArtifact, ModelCatalogue
+from .model_routing import Capability
 
 
 _REGISTRY_VERSION = 1
@@ -141,7 +142,7 @@ class InstalledModelRegistry:
     def available_models(
         self,
         catalogue: ModelCatalogue,
-        capability: str | None = None,
+        capability: Capability | None = None,
     ) -> tuple[CatalogueModel, ...]:
         """Return catalogue models that are installed, current and byte-verified."""
         available = []
@@ -157,7 +158,7 @@ class InstalledModelRegistry:
                 or installed.license_id != candidate.license_id
                 or installed.runtime != candidate.runtime
                 or installed.capabilities != expected_capabilities
-                or (capability is not None and capability not in expected_capabilities)
+                or (capability is not None and capability.value not in expected_capabilities)
             ):
                 continue
             if self._verify_installed_model(installed):
