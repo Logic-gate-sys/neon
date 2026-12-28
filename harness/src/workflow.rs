@@ -9,7 +9,8 @@ use neon_executor::{
     verification::VerificationAdapter,
 };
 use neon_proto::v1::{
-    ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy, PerceptionSnapshot,
+    ActionCommand, ActionOutcome, ApprovalDecision, ApprovalResponse, PerceptionPolicy,
+    PerceptionSnapshot,
     TaskPlan, TaskRequest, TaskStatus, TaskVerificationSummary,
 };
 use neon_surface::{ApprovalPresenter, SurfaceError};
@@ -230,6 +231,16 @@ fn validate_plan(request: &TaskRequest, plan: &TaskPlan) -> Result<(), WorkflowE
 
     let mut ids = HashSet::with_capacity(plan.steps.len());
     for step in &plan.steps {
+        if let Some(ActionCommand::FocusWindow { target_id }) = &step.command {
+            let is_selected = request
+                .context
+                .selected_targets
+                .iter()
+                .any(|target| target.target_id == *target_id);
+            if !is_selected {
+                return Err(WorkflowError::UnselectedActionTarget);
+            }
+        }
         if step.step_id.trim().is_empty()
             || step.description.trim().is_empty()
             || step.expected_outcome.trim().is_empty()
@@ -261,6 +272,8 @@ pub enum WorkflowError {
     PlanTaskMismatch,
     #[error("AI returned an invalid or empty plan")]
     InvalidPlan,
+    #[error("planned action targets a window the user did not select")]
+    UnselectedActionTarget,
     #[error("executor returned an outcome for an unexpected task or step")]
     InvalidActionOutcome,
     #[error("action step failed: {0}")]
