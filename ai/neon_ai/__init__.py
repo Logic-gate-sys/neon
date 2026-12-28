@@ -26,14 +26,12 @@ from .routed_provider import RoutedModelProvider
 __all__ = [
     "CatalogueError",
     "CatalogueModel",
-    "create_plan",
     "EmbeddingCapability",
     "EmbeddingRequest",
     "EmbeddingResult",
     "InstalledArtifact",
     "InstalledModel",
     "InstalledModelRegistry",
-    "load_catalogue",
     "ModelCatalogue",
     "ModelProvider",
     "ModelProviderError",
@@ -57,4 +55,7 @@ __all__ = [
     "VisionRequest",
     "VisionResult",
     "VisualObservation",
+    "create_plan",
+    "load_catalogue",
+
 ]
