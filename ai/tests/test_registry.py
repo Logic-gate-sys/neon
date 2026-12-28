@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from neon_ai.catalogue import CatalogueModel, ModelArtifact
+from neon_ai.catalogue import CatalogueModel, ModelArtifact, ModelCatalogue
 from neon_ai.model_routing import Capability, ExecutionLocation, ModelProfile
 from neon_ai.registry import InstalledModelRegistry, RegistryError
 
@@ -193,3 +193,61 @@ def test_rejects_unsafe_paths_in_persisted_registry(tmp_path, relative_path):
 
     with pytest.raises(RegistryError, match="unsafe artifact path"):
         registry.list_models()
+
+
+def test_available_models_exposes_only_registered_verified_catalogue_entries(tmp_path):
+    root = tmp_path / "models"
+    model, artifact = catalogue_model(b"verified model bytes")
+    model_dir = root / model.profile.model_id
+    model_dir.mkdir(parents=True)
+    model_file = model_dir / artifact.filename
+    model_file.write_bytes(b"verified model bytes")
+
+    registry = InstalledModelRegistry(root)
+    registry.register_verified_artifact(model, artifact, model_file)
+    catalogue = ModelCatalogue(version=1, models=(model,))
+
+    assert registry.available_models(catalogue, Capability.REASONING) == (model,)
+    assert registry.available_models(catalogue, Capability.VISION) == ()
+
+
+def test_available_models_excludes_files_modified_after_registration(tmp_path):
+    root = tmp_path / "models"
+    model, artifact = catalogue_model(b"verified model bytes")
+    model_dir = root / model.profile.model_id
+    model_dir.mkdir(parents=True)
+    model_file = model_dir / artifact.filename
+    model_file.write_bytes(b"verified model bytes")
+
+    registry = InstalledModelRegistry(root)
+    registry.register_verified_artifact(model, artifact, model_file)
+    model_file.write_bytes(b"modified")
+    catalogue = ModelCatalogue(version=1, models=(model,))
+
+    assert registry.available_models(catalogue) == ()
+
+
+def test_available_models_excludes_outdated_catalogue_revisions(tmp_path):
+    root = tmp_path / "models"
+    model, artifact = catalogue_model(b"verified model bytes")
+    model_dir = root / model.profile.model_id
+    model_dir.mkdir(parents=True)
+    model_file = model_dir / artifact.filename
+    model_file.write_bytes(b"verified model bytes")
+
+    registry = InstalledModelRegistry(root)
+    registry.register_verified_artifact(model, artifact, model_file)
+    updated_model = CatalogueModel(
+        profile=model.profile,
+        display_name=model.display_name,
+        description=model.description,
+        publisher=model.publisher,
+        repository=model.repository,
+        revision="abcdef0123456789abcdef0123456789abcdef01",
+        license_id=model.license_id,
+        runtime=model.runtime,
+        artifacts=model.artifacts,
+    )
+    catalogue = ModelCatalogue(version=1, models=(updated_model,))
+
+    assert registry.available_models(catalogue) == ()
