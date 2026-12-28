@@ -1,8 +1,6 @@
 //! Native Windows model catalogue selection surface.
 
-use crate::{
-    ModelArtifactSelection, ModelCatalogueEntry, ModelCatalogueSnapshot, SurfaceError,
-};
+use crate::{ModelArtifactSelection, ModelCatalogueEntry, ModelCatalogueSnapshot, SurfaceError};
 use std::sync::{
     Mutex,
     atomic::{AtomicUsize, Ordering},
@@ -13,11 +11,10 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
-        DispatchMessageW, GetDlgItem, GetMessageW, LB_ADDSTRING, LB_GETCURSEL,
-        LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SendMessageW, ShowWindow,
-        TranslateMessage, WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_BORDER, WS_CAPTION,
-        WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_SYSMENU,
-        WS_VISIBLE, WS_VSCROLL,
+        DispatchMessageW, GetDlgItem, GetMessageW, LB_ADDSTRING, LB_GETCURSEL, LBS_HASSTRINGS,
+        LBS_NOTIFY, RegisterClassW, SendMessageW, ShowWindow, TranslateMessage, WM_COMMAND,
+        WM_DESTROY, WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_OVERLAPPED, WS_SYSMENU, WS_VISIBLE, WS_VSCROLL,
     },
 };
 
@@ -69,9 +66,7 @@ impl WindowsModelManager {
             lpszMenuName: std::ptr::null(),
             lpszClassName: class_name.as_ptr(),
         };
-        if unsafe { RegisterClassW(&window_class) } == 0
-            && unsafe { GetLastError() } != 1410
-        {
+        if unsafe { RegisterClassW(&window_class) } == 0 && unsafe { GetLastError() } != 1410 {
             return Err(SurfaceError::new(
                 "Could not register the Neon model library window",
             ));
@@ -161,7 +156,14 @@ impl WindowsModelManager {
                     ));
                 }
             }
-            unsafe { SendMessageW(listbox, windows_sys::Win32::UI::WindowsAndMessaging::LB_SETCURSEL, 0, 0) };
+            unsafe {
+                SendMessageW(
+                    listbox,
+                    windows_sys::Win32::UI::WindowsAndMessaging::LB_SETCURSEL,
+                    0,
+                    0,
+                )
+            };
         }
 
         create_label(
@@ -222,7 +224,11 @@ fn format_model_row(model: &ModelCatalogueEntry) -> String {
     } else {
         "AVAILABLE · NOT DOWNLOADED"
     };
-    let size_bytes: u64 = model.artifacts.iter().map(|artifact| artifact.size_bytes).sum();
+    let size_bytes: u64 = model
+        .artifacts
+        .iter()
+        .map(|artifact| artifact.size_bytes)
+        .sum();
     let size_gib = size_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
     format!(
         "{}  |  {}  |  {:.2} GiB  |  {}",
@@ -345,21 +351,15 @@ unsafe extern "system" fn model_manager_proc(
             if model.location != "local" {
                 return 0;
             }
-            let Some(filename) = model
-                .installation
-                .missing_artifacts
-                .first()
-                .cloned()
-            else {
+            let Some(filename) = model.installation.missing_artifacts.first().cloned() else {
                 return 0;
             };
             *SELECTED_ARTIFACT
                 .lock()
-                .unwrap_or_else(|error| error.into_inner()) =
-                Some(ModelArtifactSelection {
-                    model_id: model.id.clone(),
-                    artifact_filename: filename,
-                });
+                .unwrap_or_else(|error| error.into_inner()) = Some(ModelArtifactSelection {
+                model_id: model.id.clone(),
+                artifact_filename: filename,
+            });
             SELECTED_MODEL_INDEX.store(selected as usize, Ordering::Relaxed);
             unsafe { DestroyWindow(window) };
             0
