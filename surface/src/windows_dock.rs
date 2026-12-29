@@ -7,7 +7,7 @@ use crate::{
 use neon_proto::v1::{AvailableTarget, MAX_TASK_GOAL_CHARS};
 use std::sync::{
     Mutex, OnceLock,
-    atomic::{AtomicUsize, Ordering},
+    atomic::{AtomicU16, AtomicUsize, Ordering},
     mpsc::{self, Receiver, Sender},
 };
 use windows_sys::Win32::{
@@ -21,7 +21,7 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
-        GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
+        GetWindowTextLengthW, GetWindowTextW, HMENU, InvalidateRect, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
         LBS_HASSTRINGS, LBS_NOTIFY, LWA_ALPHA, MA_NOACTIVATE, RegisterClassW, SM_CXSCREEN,
         SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW, SetLayeredWindowAttributes,
         ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_MOUSEACTIVATE,
@@ -42,7 +42,7 @@ static DOCK_ACTION_SENDER: OnceLock<Sender<Option<DockAction>>> = OnceLock::new(
 static DOCK_ACTION_RECEIVER: OnceLock<Mutex<Receiver<Option<DockAction>>>> = OnceLock::new();
 static DOCK_THREAD_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
-static SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
+static ACTIVE_MODE: AtomicU16 = AtomicU16::new(MODE_INTERACT);\nstatic SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
 static SELECTED_GOAL: Mutex<Option<String>> = Mutex::new(None);
 
 /// Opens the compact, always-on-top entry dock and returns the selected mode.
@@ -529,6 +529,14 @@ unsafe extern "system" fn window_proc(
                 _ => None,
             };
             if let Some(action) = action {
+                if let DockAction::Mode(mode) = action {
+                    ACTIVE_MODE.store(match mode {
+                        DockMode::Voice => MODE_VOICE,
+                        DockMode::Interact => MODE_INTERACT,
+                        DockMode::Conversation => MODE_CONVERSATION,
+                    }, Ordering::Relaxed);
+                }
+                unsafe { InvalidateRect(window, std::ptr::null(), 1) };
                 if let Some(sender) = DOCK_ACTION_SENDER.get() {
                     let _ = sender.send(Some(action));
                 }
@@ -571,36 +579,21 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
                 bottom: 32,
             },
         );
-        let inactive = CreateSolidBrush(rgb(39, 44, 54));
+        let inactive = CreateSolidBrush(rgb(39, 44, 54));\n        let active = CreateSolidBrush(rgb(69, 79, 112));\n        let selected_mode = ACTIVE_MODE.load(Ordering::Relaxed);
         FillRect(
             dc,
-            &RECT {
-                left: 78,
-                top: 18,
-                right: 205,
-                bottom: 82,
-            },
-            inactive,
+            &RECT { left: 78, top: 18, right: 205, bottom: 82 },
+            if selected_mode == MODE_VOICE { active } else { inactive },
         );
         FillRect(
             dc,
-            &RECT {
-                left: 210,
-                top: 18,
-                right: 335,
-                bottom: 82,
-            },
-            inactive,
+            &RECT { left: 210, top: 18, right: 335, bottom: 82 },
+            if selected_mode == MODE_INTERACT { active } else { inactive },
         );
         FillRect(
             dc,
-            &RECT {
-                left: 340,
-                top: 18,
-                right: 478,
-                bottom: 82,
-            },
-            inactive,
+            &RECT { left: 340, top: 18, right: 478, bottom: 82 },
+            if selected_mode == MODE_CONVERSATION { active } else { inactive },
         );
         FillRect(
             dc,
