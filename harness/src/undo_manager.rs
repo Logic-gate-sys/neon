@@ -1,10 +1,10 @@
 //! Per-item and task-level rollback coordinator over executor checkpoint adapters.
 use crate::store::HarnessStore;
-use serde::Deserialize;
 use neon_executor::{
     ExecutorError,
     checkpoint::{FileCheckpoint, FileCheckpointStore, StateCheckpointAdapter},
 };
+use serde::Deserialize;
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -161,10 +161,9 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
                             "persisted file checkpoint identifier mismatch",
                         ));
                     }
-                    let reopened = self.files.reopen(
-                        &metadata.checkpoint_id,
-                        metadata.original_path,
-                    )?;
+                    let reopened = self
+                        .files
+                        .reopen(&metadata.checkpoint_id, metadata.original_path)?;
                     self.files.restore(reopened)?;
                 }
                 "state" => {
@@ -175,9 +174,7 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
                         .restore_state(&metadata.target, &metadata.snapshot_bytes)?;
                 }
                 _ => {
-                    return Err(ExecutorError::new(
-                        "unknown persisted checkpoint kind",
-                    ));
+                    return Err(ExecutorError::new("unknown persisted checkpoint kind"));
                 }
             }
             store
@@ -267,11 +264,7 @@ mod tests {
             Ok(Vec::new())
         }
 
-        fn restore_state(
-            &mut self,
-            _target: &str,
-            _snapshot: &[u8],
-        ) -> Result<(), ExecutorError> {
+        fn restore_state(&mut self, _target: &str, _snapshot: &[u8]) -> Result<(), ExecutorError> {
             Ok(())
         }
     }
