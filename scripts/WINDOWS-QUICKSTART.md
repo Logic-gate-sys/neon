@@ -21,11 +21,11 @@ Neon does not install model weights, inference runtimes, or hosted services for 
 .\launch-neon.ps1
 ~~~
 
-The native Layer Dock opens. Select **Manage local models** to inspect the catalogue and explicitly download a model. The first catalogue entry is a baseline candidate; its resource estimate has not yet been benchmarked on a range of ordinary computers.
+The floating Layer Dock opens above the desktop. Select the compact **···** control to open model management, inspect the catalogue and explicitly download a model. The first catalogue entry is a baseline candidate; its resource estimate has not yet been benchmarked on a range of ordinary computers.
 
 ## 3. Configure local reasoning
 
-Install a compatible llama-server build separately, then configure its executable path in the same PowerShell session before launching:
+Install a compatible llama-server build separately, then configure its executable path before launching (the PowerShell example is for development use):
 
 ~~~powershell
 $env:NEON_MODEL_MODE = "local"
@@ -66,8 +66,7 @@ Neon displays a notice when this is enabled. Observation is limited to the
 selected window, 64 controls and four levels. It does not read editable field
 values, document text, or password labels. Accessible control labels may
 still contain private information, so leave this disabled unless that
-observation is needed. Remove the setting or start a fresh PowerShell session
-to return to metadata-only behavior.
+observation is needed. Remove the setting or launch Neon from a fresh environment to return to metadata-only behavior.
 
 ## 6. Current MVP boundaries
 
