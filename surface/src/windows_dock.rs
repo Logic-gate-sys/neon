@@ -498,7 +498,7 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
         let previous_brush = SelectObject(dc, background as _);
         RoundRect(dc, 0, 0, 520, 96, 28, 28);
         SelectObject(dc, previous_brush);
-        SetBkMode(dc, TRANSPARENT);
+        SetBkMode(dc, TRANSPARENT as i32);
         SetTextColor(dc, rgb(145, 158, 177));
         draw_text(dc, "NEON", RECT { left: 18, top: 10, right: 70, bottom: 32 });
         let inactive = CreateSolidBrush(rgb(39, 44, 54));
