@@ -1,19 +1,20 @@
 //! Per-item and task-level rollback coordinator over executor checkpoint adapters.
 use neon_executor::{ExecutorError, checkpoint::{FileCheckpoint, FileCheckpointStore, StateCheckpointAdapter}};
-use std::{collections::HashMap, path::Path};
+use crate::store::HarnessStore;
+use std::{collections::HashMap, path::Path, time::{SystemTime, UNIX_EPOCH}};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct UndoItemKey { pub task_id:String, pub item_id:String }
 enum UndoRecord { File(FileCheckpoint), State{target:String,snapshot:Vec<u8>} }
 
-pub struct UndoManager<S:StateCheckpointAdapter> { files:FileCheckpointStore, state:S, records:HashMap<UndoItemKey,Vec<UndoRecord>>, order:Vec<UndoItemKey> }
+pub struct UndoManager<S:StateCheckpointAdapter> { files:FileCheckpointStore, state:S, store:Option<HarnessStore>, records:HashMap<UndoItemKey,Vec<UndoRecord>>, order:Vec<UndoItemKey> }
 impl<S:StateCheckpointAdapter> UndoManager<S> {
- pub fn new(files:FileCheckpointStore,state:S)->Self{Self{files,state,records:HashMap::new(),order:Vec::new()}}
+ pub fn new(files:FileCheckpointStore,state:S)->Self{Self{files,state,store:None,records:HashMap::new(),order:Vec::new()}}\n pub fn with_store(files:FileCheckpointStore,state:S,store:HarnessStore)->Self{Self{files,state,store:Some(store),records:HashMap::new(),order:Vec::new()}}
  pub fn checkpoint_file(&mut self,task:&str,item:&str,path:impl AsRef<Path>)->Result<String,ExecutorError>{
-  let checkpoint=self.files.capture(path)?;let id=checkpoint.id.as_str().to_owned();self.push(UndoItemKey{task_id:task.into(),item_id:item.into()},UndoRecord::File(checkpoint));Ok(id)
+  let checkpoint=self.files.capture(path)?;let id=checkpoint.id.as_str().to_owned();if let Some(store)=&self.store{let metadata=serde_json::json!({"original_path":checkpoint.original_path.to_string_lossy(),"checkpoint_id":id});store.put_checkpoint(&id,task,item,"file",&metadata,now_ms()).map_err(|e|ExecutorError::new(e.to_string()))?;}self.push(UndoItemKey{task_id:task.into(),item_id:item.into()},UndoRecord::File(checkpoint));Ok(id)
  }
  pub fn checkpoint_state(&mut self,task:&str,item:&str,target:&str)->Result<(),ExecutorError>{
-  let snapshot=self.state.capture_state(target)?;self.push(UndoItemKey{task_id:task.into(),item_id:item.into()},UndoRecord::State{target:target.into(),snapshot});Ok(())
+  let snapshot=self.state.capture_state(target)?;if let Some(store)=&self.store{let id=format!("state-{task}-{item}-{}",now_ms());let metadata=serde_json::json!({"target":target,"snapshot_bytes":snapshot});store.put_checkpoint(&id,task,item,"state",&metadata,now_ms()).map_err(|e|ExecutorError::new(e.to_string()))?;}self.push(UndoItemKey{task_id:task.into(),item_id:item.into()},UndoRecord::State{target:target.into(),snapshot});Ok(())
  }
  fn push(&mut self,key:UndoItemKey,record:UndoRecord){if !self.records.contains_key(&key){self.order.push(key.clone());}self.records.entry(key).or_default().push(record);}
  pub fn undo_item(&mut self,task:&str,item:&str)->Result<bool,ExecutorError>{
@@ -25,5 +26,5 @@ impl<S:StateCheckpointAdapter> UndoManager<S> {
   for key in keys.into_iter().rev(){if let Some(records)=self.records.remove(&key){for record in records.into_iter().rev(){self.restore(record)?;}restored+=1;}}
   self.order.retain(|k|k.task_id!=task);Ok(restored)
  }
- fn restore(&mut self,record:UndoRecord)->Result<(),ExecutorError>{match record{UndoRecord::File(c)=>self.files.restore(c),UndoRecord::State{target,snapshot}=>self.state.restore_state(&target,&snapshot)}}
+ fn restore(&mut self,record:UndoRecord)->Result<(),ExecutorError>{match record{UndoRecord::File(c)=>{let id=c.id.as_str().to_owned();self.files.restore(c)?;if let Some(store)=&self.store{store.remove_checkpoint(&id).map_err(|e|ExecutorError::new(e.to_string()))?;}Ok(())},UndoRecord::State{target,snapshot}=>self.state.restore_state(&target,&snapshot)}}\n}\nfn now_ms()->u64{SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64}\n
 }
