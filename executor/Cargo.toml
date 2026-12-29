@@ -17,6 +17,7 @@ windows-sys = { version = "0.59", features = [
 ] }
 uiautomation = { version = "0.25.3", default-features = false, features = ["input"] }
 windows-capture = "2.0.1"
+windows-future = "0.3.2"
 windows = { version = "0.62.2", default-features = false, features = [
     "Win32_Foundation",
     "Win32_UI_Input_KeyboardAndMouse",
