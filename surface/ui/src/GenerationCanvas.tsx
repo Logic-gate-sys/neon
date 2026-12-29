@@ -60,7 +60,7 @@ function safeSvg(markup: string): string {
   return new XMLSerializer().serializeToString(root);
 }
 
-function Plot({ component, values }: { component: Extract<VisualComponent, { type: "plot" }>; values: Record<string, number> }) {
+function Plot({ component }: { component: Extract<VisualComponent, { type: "plot" }> }) {
   const points = component.points;
   if (!points.length) return <div className="plot-empty">No data points supplied.</div>;
   const xs = points.map(point => point[0]);
@@ -91,7 +91,7 @@ function ComponentView({ component, values, onVariable, selectedTab, onTab }: {
   if (component.type === "tabs") return <div className="canvas-tabs" role="tablist" aria-label="Generated views">
     {component.tabs.map(tab => <button key={tab} role="tab" aria-selected={(selectedTab[component.id] ?? component.selected ?? component.tabs[0]) === tab} className={(selectedTab[component.id] ?? component.selected ?? component.tabs[0]) === tab ? "canvas-tab selected" : "canvas-tab"} onClick={() => onTab(component.id, tab)}>{tab}</button>)}
   </div>;
-  if (component.type === "plot") return <Plot component={component} values={values}/>;
+  if (component.type === "plot") return <Plot component={component}/>;
   if (component.type === "svg") return <div className="generated-svg" dangerouslySetInnerHTML={{ __html: safeSvg(component.markup) }}/>;
   if (component.type === "latex") {
     const html = katex.renderToString(component.expression, { throwOnError: false, trust: false, strict: "ignore" });
