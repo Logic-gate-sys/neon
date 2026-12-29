@@ -59,3 +59,17 @@ def test_documentation_ingestion_splits_local_content_into_sections():
     chunks = service.documentation_for("editor")
     assert count == 2
     assert [chunk.heading for chunk in chunks] == ["Export", "Timeline"]
+
+
+def test_recorded_demo_is_the_only_bridge_skill_proposal_source():
+    service = SkillLearningService()
+    service.recorder.start("obs", user_authorized=True)
+    service.recorder.record(
+        DemonstrationEvent("obs", "click", "button", "Start recording")
+    )
+    service.recorder.stop()
+
+    skill = service.propose_recorded_skill("obs", "Start recording")
+
+    assert skill.status == "proposed"
+    assert len(skill.steps) == 1
