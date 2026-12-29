@@ -40,11 +40,7 @@ impl ContextGraph {
     }
 
     /// Removes a node and sends a clearing update when it had a surface anchor.
-    pub fn remove_node_with_sink(
-        &mut self,
-        id: &str,
-        sink: &mut impl AnchorUpdateSink,
-    ) -> bool {
+    pub fn remove_node_with_sink(&mut self, id: &str, sink: &mut impl AnchorUpdateSink) -> bool {
         if !self.nodes.contains_key(id) {
             return false;
         }
