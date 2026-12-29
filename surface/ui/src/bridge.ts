@@ -1,0 +1,16 @@
+export type NeonMessage =
+  | { type: "dock.mode"; mode: "voice" | "interact" | "conversation" }
+  | { type: "dock.visibility"; visible: boolean }
+  | { type: "task.approve"; taskId: string; revision: number }
+  | { type: "task.reject"; taskId: string; revision: number }
+  | { type: "task.undo"; checkpointId: string }
+  | { type: "task.tweak"; stepId: string }
+  | { type: "canvas.variable"; name: string; value: number };
+
+declare global {
+  interface Window { chrome?: { webview?: { postMessage: (message: unknown) => void; addEventListener: (name: string, cb: (event: MessageEvent) => void) => void } } }
+}
+
+export function emit(message: NeonMessage) {
+  window.chrome?.webview?.postMessage(message);
+}
