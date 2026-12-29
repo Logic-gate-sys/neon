@@ -16,7 +16,7 @@ pub struct ContextEdge {
     pub relation: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CoordinateAnchor {
     pub x: f32,
     pub y: f32,
@@ -105,7 +105,7 @@ impl ContextGraph {
         }
         match anchor {
             Some(value) => {
-                self.anchors.insert(id.into(), value);
+                self.anchors.insert(id.into(), value.clone());
             }
             None => {
                 self.anchors.remove(id);
@@ -129,7 +129,7 @@ impl ContextGraph {
     }
 
     pub fn anchor(&self, id: &str) -> Option<CoordinateAnchor> {
-        self.anchors.get(id).copied()
+        self.anchors.get(id).cloned()
     }
 }
 
