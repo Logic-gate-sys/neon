@@ -32,13 +32,10 @@ impl WindowsOcrAdapter {
 
     /// Recognize text from the current captured Direct3D surface. The surface
     /// is consumed in-process; no screenshot bytes are serialized to IPC.
-    pub fn recognize_surface(
-        &self,
-        surface: &IDirect3DSurface,
-    ) -> Result<String, ExecutorError> {
+    pub fn recognize_surface(&self, surface: &IDirect3DSurface) -> Result<String, ExecutorError> {
         let bitmap = SoftwareBitmap::CreateCopyFromSurfaceAsync(surface)
-            .and_then(|operation| operation.get())
-            .map_err(|error| ExecutorError::new(format!("could not prepare OCR surface: {error}")))?;
+            .and_then(|operation| operation.join())
+            .map_err(|error| {\n                ExecutorError::new(format!("could not prepare OCR surface: {error}"))\n            })?;
         let result = self
             .engine
             .RecognizeAsync(&bitmap)
@@ -56,8 +53,7 @@ impl WindowsOcrAdapter {
                 .map_err(|error| ExecutorError::new(format!("could not read OCR line: {error}")))?;
             let line = line.to_string();
             let separator = if output.is_empty() { 0 } else { 1 };
-            if output.len().saturating_add(separator).saturating_add(line.len())
-                > self.max_output_bytes
+            if output\n                .len()\n                .saturating_add(separator)\n                .saturating_add(line.len())\n                > self.max_output_bytes
             {
                 break;
             }
