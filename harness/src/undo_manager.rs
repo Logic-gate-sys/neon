@@ -20,6 +20,7 @@ pub struct UndoItemKey {
     pub item_id: String,
 }
 
+#[derive(Clone)]
 enum UndoRecord {
     File(FileCheckpoint),
     State {
@@ -132,11 +133,15 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
             task_id: task.into(),
             item_id: item.into(),
         };
-        let Some(records) = self.records.remove(&key) else {
+        let Some(mut pending) = self.records.remove(&key) else {
             return Ok(false);
         };
-        for record in records.into_iter().rev() {
-            self.restore(record)?;
+        while let Some(record) = pending.pop() {
+            if let Err(error) = self.restore(record.clone()) {
+                pending.push(record);
+                self.records.insert(key, pending);
+                return Err(error);
+            }
         }
         self.order.retain(|entry| entry != &key);
         Ok(true)
@@ -202,9 +207,13 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
             .collect();
         let mut restored = 0;
         for key in keys.into_iter().rev() {
-            if let Some(records) = self.records.remove(&key) {
-                for record in records.into_iter().rev() {
-                    self.restore(record)?;
+            if let Some(mut pending) = self.records.remove(&key) {
+                while let Some(record) = pending.pop() {
+                    if let Err(error) = self.restore(record.clone()) {
+                        pending.push(record);
+                        self.records.insert(key, pending);
+                        return Err(error);
+                    }
                 }
                 restored += 1;
             }
