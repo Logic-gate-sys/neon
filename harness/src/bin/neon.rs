@@ -36,9 +36,16 @@ fn main() {
     if let Err(error) = run() {
         log_message(format!("Fatal: {error}"));
         let title = to_wide("Neon");
-        let message = to_wide(&format!("Neon could not start or complete the workflow.\\n\\n{error}\\n\\nSee the Neon log in your local application data folder."));
+        let message = to_wide(&format!(
+            "Neon could not start or complete the workflow.\\n\\n{error}\\n\\nSee the Neon log in your local application data folder."
+        ));
         unsafe {
-            MessageBoxW(std::ptr::null_mut(), message.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR);
+            MessageBoxW(
+                std::ptr::null_mut(),
+                message.as_ptr(),
+                title.as_ptr(),
+                MB_OK | MB_ICONERROR,
+            );
         }
         std::process::exit(1);
     }
@@ -90,7 +97,9 @@ fn run() -> Result<(), Box<dyn Error>> {
                 if status.success() {
                     log_message("Model artifact download and registration completed.");
                 } else {
-                    log_message(format!("Model artifact download exited with status {status}."));
+                    log_message(format!(
+                        "Model artifact download exited with status {status}."
+                    ));
                 }
             }
             continue;
@@ -132,7 +141,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             std::env::var("NEON_ENABLE_ACCESSIBILITY").is_ok_and(|value| value == "1");
         if accessibility_enabled {
             log_message(
-                "Accessibility observation is enabled for this task. Neon will inspect bounded control structure and selected control labels, not field values or document text."
+                "Accessibility observation is enabled for this task. Neon will inspect bounded control structure and selected control labels, not field values or document text.",
             );
         }
         let request = TaskRequest {
