@@ -178,7 +178,7 @@ def main() -> int:
             encoded = json.dumps({
                 "error": "Neon AI worker response exceeded the 1 MiB limit."
             }).encode("utf-8")
-        sys.stdout.buffer.write(encoded + b"\\n")
+        sys.stdout.buffer.write(encoded + b"\n")
         sys.stdout.buffer.flush()
 
     if provider is not None:
