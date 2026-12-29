@@ -7,7 +7,8 @@
 - [x] Add AI component linting and test checks.
 - [ ] Select and document the project license.
 - [x] Add a reproducible Windows x64 package script and automated Actions artifact/tagged-release workflow.
-- [x] Bundle the Python AI package with the desktop executable and provide a PowerShell launcher plus Windows quickstart.
+- [x] Bundle the Python AI package with the desktop executable and provide Windows launch guidance.
+- [x] Build the executable as a native Windows GUI process so normal launch does not create a console window; add a quiet double-click launcher and file-based diagnostics.
 
 ## Milestone 1 — Contracts and task lifecycle
 - [x] Define shared task, context, action, approval and verification types in `proto/`.
@@ -40,11 +41,12 @@
 - [ ] Support interruption and user hand-back.
 
 ## Milestone 3 — Interaction surface
-- [x] Add a compact, always-on-top Windows Layer Dock entry selector with Voice, Interact and Conversation as peer choices.
-- [ ] Turn the selector into a persistent native overlay with contextual task cards and plan review.
+- [x] Add an early Win32 entry-selector prototype to validate the three peer mode contract. This is developer scaffolding, not the product Layer Dock.
+- [ ] Replace the dialog-style selector with the reference design: a persistent, hideable native overlay plane with a compact floating dock, contextual task cards and anchored plan review.
+- [ ] Implement custom-rendered dock, focus rings, cross-app linking threads, Before/After ghost previews and compact status pills; avoid default Win32 dialog/control styling.
 - [ ] Add contextual overlays and direct-manipulation controls.
 - [ ] Show execution state, per-step outcomes and recovery controls.
-- [x] Define Voice, Interact and Conversation as peer entry modes in the surface model and native selector.
+- [x] Define Voice, Interact and Conversation as peer modes in the surface model; the current native selector is only a temporary entry point.
 - [ ] Connect Voice and Conversation to their respective capabilities.
 
 ## Milestone 4 — Broader perception and interaction
@@ -96,12 +98,13 @@ the connected desktop workflow validates the architecture.
 The first distributable MVP is intentionally a narrow, verified desktop control loop rather than broad autonomous computer control.
 
 - [x] Downloadable Windows x64 package with the Rust executable and bundled Python AI package.
-- [x] PowerShell launcher that configures the bundled AI package path without silently selecting a hosted provider.
+- [x] Quiet GUI launcher that configures the bundled AI package path without silently selecting a hosted provider; retain PowerShell launcher for development.
 - [x] Document local-model setup, explicit hosted-provider opt-in, and current capability boundaries.
 - [x] Build the distributable on pushes to main and attach it to tagged GitHub releases.
 - [x] Keep model weights and llama.cpp outside the bundle; users explicitly install the runtime and choose/download model artifacts.
 - [ ] Validate installation, model download, inference and one complete approved task on a clean Windows 10/11 machine.
 - [ ] Replace console-only model download progress with native progress, cancellation and completion feedback.
+- [ ] Replace the current centered dialog-based entry and target-selection flow with the six reference experiences defined in [the product experience spec](product-experience.md).
 - [ ] Connect at least one useful Voice capability and one useful Conversation capability before presenting those modes as functional.
 - [x] Add a reversible minimize_window action with explicit approval, selected-target validation and independent IsIconic state verification.
 - [ ] Expand beyond focus/minimize only after each new typed action has an explicit approval representation and independent verification.
