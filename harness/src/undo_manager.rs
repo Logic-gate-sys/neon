@@ -1,11 +1,12 @@
 //! Per-item and task-level rollback coordinator over executor checkpoint adapters.
 use crate::store::HarnessStore;
+use serde::Deserialize;
 use neon_executor::{
     ExecutorError,
     checkpoint::{FileCheckpoint, FileCheckpointStore, StateCheckpointAdapter},
 };
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::Path,
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
@@ -136,6 +137,60 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
         Ok(true)
     }
 
+    /// Restores SQLite-indexed checkpoints in reverse creation order. This
+    /// supports recovery after a harness restart, when the in-memory item map
+    /// is empty but executor shadow files and checkpoint metadata still exist.
+    pub fn undo_persisted_task(&mut self, task: &str) -> Result<usize, ExecutorError> {
+        let store = self
+            .store
+            .as_ref()
+            .ok_or_else(|| ExecutorError::new("persistent undo requires a HarnessStore"))?;
+        let checkpoints = store
+            .checkpoints_for_task(task)
+            .map_err(|error| ExecutorError::new(error.to_string()))?;
+        let mut restored_items = HashSet::new();
+
+        for checkpoint in checkpoints {
+            match checkpoint.kind.as_str() {
+                "file" => {
+                    let metadata: FileCheckpointMetadata =
+                        serde_json::from_str(&checkpoint.metadata_json)
+                            .map_err(|error| ExecutorError::new(error.to_string()))?;
+                    if metadata.checkpoint_id != checkpoint.checkpoint_id {
+                        return Err(ExecutorError::new(
+                            "persisted file checkpoint identifier mismatch",
+                        ));
+                    }
+                    let reopened = self.files.reopen(
+                        &metadata.checkpoint_id,
+                        metadata.original_path,
+                    )?;
+                    self.files.restore(reopened)?;
+                }
+                "state" => {
+                    let metadata: StateCheckpointMetadata =
+                        serde_json::from_str(&checkpoint.metadata_json)
+                            .map_err(|error| ExecutorError::new(error.to_string()))?;
+                    self.state
+                        .restore_state(&metadata.target, &metadata.snapshot_bytes)?;
+                }
+                _ => {
+                    return Err(ExecutorError::new(
+                        "unknown persisted checkpoint kind",
+                    ));
+                }
+            }
+            store
+                .remove_checkpoint(&checkpoint.checkpoint_id)
+                .map_err(|error| ExecutorError::new(error.to_string()))?;
+            restored_items.insert(checkpoint.item_id);
+        }
+
+        self.records.retain(|key, _| key.task_id != task);
+        self.order.retain(|key| key.task_id != task);
+        Ok(restored_items.len())
+    }
+
     pub fn undo_task(&mut self, task: &str) -> Result<usize, ExecutorError> {
         let keys: Vec<_> = self
             .order
@@ -186,4 +241,16 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
+}
+
+#[derive(Deserialize)]
+struct FileCheckpointMetadata {
+    checkpoint_id: String,
+    original_path: String,
+}
+
+#[derive(Deserialize)]
+struct StateCheckpointMetadata {
+    target: String,
+    snapshot_bytes: Vec<u8>,
 }
