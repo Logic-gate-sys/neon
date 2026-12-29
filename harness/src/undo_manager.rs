@@ -116,13 +116,15 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
     }
 
     fn push(&mut self, key: UndoItemKey, record: UndoRecord) {
-        if let std::collections::hash_map::Entry::Vacant(entry) =
-            self.records.entry(key.clone())
-        {
-            self.order.push(key);
-            entry.insert(Vec::new());
+        match self.records.entry(key.clone()) {
+            std::collections::hash_map::Entry::Occupied(mut entry) => {
+                entry.get_mut().push(record);
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                self.order.push(key);
+                entry.insert(vec![record]);
+            }
         }
-        self.records.get_mut(&key).expect("entry was inserted").push(record);
     }
 
     pub fn undo_item(&mut self, task: &str, item: &str) -> Result<bool, ExecutorError> {
