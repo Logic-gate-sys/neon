@@ -310,3 +310,222 @@ def _stop_process(process: subprocess.Popen[bytes], timeout: float) -> None:
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait(timeout=timeout)
+
+
+# Capability services below are deliberately separate from LlamaCppRuntime:
+# speech/vision adapters are optional and never alter model catalogue/routing.
+from collections import deque
+from threading import RLock
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .generation import VisualGenerationService
+    from .learning import SkillLearningService
+
+
+class SharedLiveContext:
+    """Bounded in-memory context shared by Voice, Interact and Conversation."""
+
+    _SOURCES = {"voice", "interact", "conversation", "assistant", "system"}
+
+    def __init__(self, *, max_events: int = 256) -> None:
+        if max_events < 1:
+            raise ValueError("max_events must be positive.")
+        self._events: deque[dict[str, object]] = deque(maxlen=max_events)
+        self._lock = RLock()
+
+    def append(
+        self, source: str, content: str, metadata: dict[str, object] | None = None
+    ) -> None:
+        if source not in self._SOURCES:
+            raise ValueError("Unknown live-context source.")
+        if not isinstance(content, str) or not content.strip() or len(content) > 16_000:
+            raise ValueError("Live-context content must be non-empty and bounded.")
+        safe_metadata = dict(metadata or {})
+        if len(safe_metadata) > 24:
+            raise ValueError("Live-context metadata is too large.")
+        with self._lock:
+            self._events.append({
+                "source": source,
+                "content": content,
+                "metadata": safe_metadata,
+                "timestamp_ms": int(time.time() * 1000),
+            })
+
+    def snapshot(self) -> list[dict[str, object]]:
+        with self._lock:
+            return [dict(event) for event in self._events]
+
+
+class CapabilityRuntime:
+    """Dispatches the four optional AI capabilities behind one bridge boundary.
+
+    Frame handles are resolved by the host-provided resolver. No screenshot
+    serialization or window-management API is introduced in this process.
+    """
+
+    def __init__(
+        self,
+        *,
+        grounding: Any | None = None,
+        frame_resolver: Callable[[str], Any] | None = None,
+        voice: Any | None = None,
+        generation: Any | None = None,
+        learning: Any | None = None,
+        context: SharedLiveContext | None = None,
+    ) -> None:
+        from .generation import VisualGenerationService
+        from .learning import SkillLearningService
+
+        self.context = context or SharedLiveContext()
+        self.grounding = grounding
+        self.frame_resolver = frame_resolver
+        self.voice = voice
+        self.generation = generation or VisualGenerationService()
+        self.learning = learning or SkillLearningService()
+
+    def dispatch(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Execute a bounded capability request; optional adapters are injected."""
+        if operation == "context.append":
+            self.context.append(
+                str(payload.get("source", "")),
+                str(payload.get("content", "")),
+                payload.get("metadata") if isinstance(payload.get("metadata"), dict) else None,
+            )
+            return {"accepted": True, "events": len(self.context.snapshot())}
+        if operation == "context.snapshot":
+            return {"events": self.context.snapshot()}
+        if operation == "grounding.detect":
+            if self.grounding is None or self.frame_resolver is None:
+                raise LocalRuntimeError("Local ONNX DirectML grounding is not configured.")
+            from .grounding import ChangedRegion
+
+            frame_id = payload.get("frame_id")
+            raw_regions = payload.get("changed_regions")
+            if not isinstance(frame_id, str) or not isinstance(raw_regions, list):
+                raise ValueError("Grounding requires a frame_id and changed_regions list.")
+            if len(raw_regions) > 256:
+                raise ValueError("Grounding changed-region count exceeds the limit.")
+            regions = tuple(
+                ChangedRegion(
+                    int(region["x"]), int(region["y"]),
+                    int(region["width"]), int(region["height"]),
+                )
+                for region in raw_regions
+                if isinstance(region, dict)
+            )
+            if len(regions) != len(raw_regions):
+                raise ValueError("Grounding contains an invalid changed region.")
+            frame = self.frame_resolver(frame_id)
+            detections = self.grounding.detect_changed_regions(frame, regions)
+            return {"detections": [
+                {
+                    "label": item.label, "score": item.score,
+                    "bounds": {
+                        "x": item.bounds.x, "y": item.bounds.y,
+                        "width": item.bounds.width, "height": item.bounds.height,
+                    },
+                    "class_id": item.class_id,
+                }
+                for item in detections
+            ]}
+        if operation == "voice.turn":
+            if self.voice is None:
+                raise LocalRuntimeError("Local Voice adapters are not configured.")
+            import base64
+
+            encoded = payload.get("audio_base64")
+            if not isinstance(encoded, str) or len(encoded) > 1_300_000:
+                raise ValueError("Voice request requires bounded base64 audio.")
+            try:
+                audio = base64.b64decode(encoded, validate=True)
+            except ValueError as exc:
+                raise ValueError("Voice audio is not valid base64.") from exc
+            turn = self.voice.turn(
+                audio,
+                sample_rate_hz=int(payload.get("sample_rate_hz", 16000)),
+                media_type=str(payload.get("media_type", "audio/pcm;format=s16le")),
+                language_hint=payload.get("language_hint"),
+            )
+            if turn is None:
+                return {"status": "no_speech"}
+            return {
+                "status": "complete",
+                "transcript": turn.transcript,
+                "response": turn.response,
+                "speech_base64": base64.b64encode(turn.speech.audio).decode("ascii"),
+                "speech_media_type": turn.speech.media_type,
+                "sample_rate_hz": turn.speech.sample_rate_hz,
+            }
+        if operation == "generation.create":
+            return {"visual_spec": self.generation.create(payload.get("spec", {}))}
+        if operation == "learning.ingest":
+            count = self.learning.ingest_documentation(
+                str(payload.get("app_id", "")),
+                str(payload.get("source", "")),
+                str(payload.get("content", "")),
+            )
+            return {"chunks_ingested": count}
+        if operation == "learning.demo.start":
+            self.learning.recorder.start(
+                str(payload.get("app_id", "")),
+                user_authorized=payload.get("user_authorized") is True,
+            )
+            return {"recording": True}
+        if operation == "learning.demo.record":
+            from .learning import DemonstrationEvent
+
+            raw_event = payload.get("event")
+            if not isinstance(raw_event, dict):
+                raise ValueError("Demo recording requires an event object.")
+            event = DemonstrationEvent(
+                app_id=str(raw_event.get("app_id", "")),
+                action=str(raw_event.get("action", "")),
+                control_role=str(raw_event.get("control_role", "")),
+                target_label=raw_event.get("target_label"),
+                timestamp_ms=int(raw_event.get("timestamp_ms", 0)),
+            )
+            return {"recorded": self.learning.recorder.record(event)}
+        if operation == "learning.demo.stop":
+            events = self.learning.recorder.stop()
+            return {"events": [
+                {
+                    "app_id": event.app_id, "action": event.action,
+                    "control_role": event.control_role, "target_label": event.target_label,
+                    "timestamp_ms": event.timestamp_ms,
+                }
+                for event in events
+            ]}
+        if operation == "learning.skill.propose":
+            from .learning import DemonstrationEvent
+
+            raw_steps = payload.get("steps")
+            if not isinstance(raw_steps, list):
+                raise ValueError("Skill proposal requires a steps list.")
+            steps = tuple(
+                DemonstrationEvent(
+                    app_id=str(step.get("app_id", "")),
+                    action=str(step.get("action", "")),
+                    control_role=str(step.get("control_role", "")),
+                    target_label=step.get("target_label"),
+                    timestamp_ms=int(step.get("timestamp_ms", 0)),
+                )
+                for step in raw_steps if isinstance(step, dict)
+            )
+            if len(steps) != len(raw_steps):
+                raise ValueError("Skill proposal contains an invalid step.")
+            skill = self.learning.propose_skill(
+                str(payload.get("app_id", "")), str(payload.get("name", "")), steps
+            )
+            return {"skill_id": skill.skill_id, "status": skill.status}
+        if operation == "learning.skill.feedback":
+            skill = self.learning.feedback(
+                str(payload.get("skill_id", "")),
+                str(payload.get("feedback", "")),
+                payload.get("correction"),
+            )
+            return {
+                "skill_id": skill.skill_id, "status": skill.status,
+                "verified": skill.verified, "correction": skill.correction,
+            }
+        raise ValueError(f"Unknown AI capability operation: {operation}")
