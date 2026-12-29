@@ -6,6 +6,7 @@ window handles, native calls, process execution, or arbitrary JavaScript.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -93,7 +94,7 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
         if not isinstance(component, dict):
             raise VisualSpecError("Each component must be an object.")
         kind, component_id = component.get("type"), component.get("id")
-        if kind not in _ALLOWED_COMPONENTS:
+        if not isinstance(kind, str) or kind not in _ALLOWED_COMPONENTS:
             raise VisualSpecError(f"Unsupported visual component type: {kind}")
         unknown_fields = set(component) - _ALLOWED_COMPONENT_FIELDS[kind]
         if unknown_fields:
@@ -107,6 +108,8 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
                 isinstance(tab, str) and tab.strip() for tab in tabs
             ):
                 raise VisualSpecError("Tabs require a non-empty list of labels.")
+            if component.get("selected") is not None and component["selected"] not in tabs:
+                raise VisualSpecError("Selected tab must match one of the declared labels.")
         elif kind == "plot":
             points = component.get("points")
             if not isinstance(points, list) or len(points) > 20_000:
@@ -115,7 +118,10 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
                 if (
                     not isinstance(point, (list, tuple))
                     or len(point) != 2
-                    or not all(isinstance(number, (int, float)) for number in point)
+                    or not all(
+                        isinstance(number, (int, float)) and math.isfinite(number)
+                        for number in point
+                    )
                 ):
                     raise VisualSpecError("Plot points must be numeric [x, y] pairs.")
         elif kind == "svg":
@@ -126,13 +132,20 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
                 raise VisualSpecError("SVG contains active content or external references.")
         elif kind == "latex":
             expression = component.get("expression")
-            if not isinstance(expression, str) or len(expression) > 8_000:
-                raise VisualSpecError("LaTeX expression must be a bounded string.")
+            if (
+                not isinstance(expression, str)
+                or len(expression) > 8_000
+                or re.search(r"\\\\(?:input|include|write18|href|htmlClass)\\b", expression)
+            ):
+                raise VisualSpecError("LaTeX expression is invalid or contains unsupported commands.")
         elif kind == "slider":
             minimum, maximum, value = (
                 component.get("min"), component.get("max"), component.get("value")
             )
-            if not all(isinstance(number, (int, float)) for number in (minimum, maximum, value)):
+            if not all(
+                isinstance(number, (int, float)) and math.isfinite(number)
+                for number in (minimum, maximum, value)
+            ):
                 raise VisualSpecError("Slider min, max and value must be numeric.")
             if minimum >= maximum or not minimum <= value <= maximum:
                 raise VisualSpecError("Slider range or initial value is invalid.")
@@ -148,9 +161,15 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
         if unknown_fields:
             raise VisualSpecError(f"Unsupported binding fields: {sorted(unknown_fields)}")
         source, target = binding.get("source_anchor"), binding.get("target_component")
-        if not isinstance(source, str) or not source or target not in ids:
+        if (
+            not isinstance(source, str)
+            or not source
+            or not isinstance(target, str)
+            or target not in ids
+        ):
             raise VisualSpecError("Bindings must reference a source anchor and known component.")
-        if binding.get("direction", "bidirectional") not in {
+        direction = binding.get("direction", "bidirectional")
+        if not isinstance(direction, str) or direction not in {
             "source_to_target", "target_to_source", "bidirectional"
         }:
             raise VisualSpecError("Unsupported variable binding direction.")
