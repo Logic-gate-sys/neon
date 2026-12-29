@@ -10,17 +10,19 @@ use std::sync::{
     atomic::{AtomicU16, AtomicUsize, Ordering},
 };
 use windows_sys::Win32::{
-    Foundation::{GetLastError, HINSTANCE, HWND, LPARAM},
-    Graphics::Gdi::{COLOR_WINDOW, GetSysColorBrush},
+    Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
+    Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, PAINTSTRUCT, RoundRect, SetBkMode, SetTextColor, TRANSPARENT, DT_CENTER, DT_SINGLELINE, DT_VCENTER},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
         GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
-        LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SM_CXSCREEN, SM_CYSCREEN, SW_SHOW,
-        SendMessageW, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WNDCLASSW, WS_BORDER,
-        WS_CAPTION, WS_CHILD, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_SYSMENU,
-        WS_VISIBLE, WS_VSCROLL,
+        LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SetLayeredWindowAttributes,
+        SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW, ShowWindow,
+        TranslateMessage, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_PAINT,
+        WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_POPUP, WS_SYSMENU, WS_VISIBLE,
+        WS_VSCROLL, LWA_ALPHA, MA_NOACTIVATE,
     },
 };
 
@@ -45,157 +47,53 @@ pub struct WindowsLayerDock;
 impl WindowsLayerDock {
     pub fn select_mode(&mut self) -> Result<Option<DockAction>, SurfaceError> {
         SELECTED_MODE.store(0, Ordering::Relaxed);
-
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
         if instance.is_null() {
-            return Err(SurfaceError::new(
-                "Could not acquire the Windows application instance",
-            ));
+            return Err(SurfaceError::new("Could not acquire the Windows application instance"));
         }
-
         let class_name = to_wide("NeonLayerDockWindow");
-        let window_title = to_wide("Neon · Layer Dock");
         let window_class = WNDCLASSW {
-            style: 0,
-            lpfnWndProc: Some(window_proc),
-            cbClsExtra: 0,
-            cbWndExtra: 0,
-            hInstance: instance,
-            hIcon: std::ptr::null_mut(),
-            hCursor: std::ptr::null_mut(),
-            hbrBackground: unsafe { GetSysColorBrush(COLOR_WINDOW) },
-            lpszMenuName: std::ptr::null(),
+            style: 0, lpfnWndProc: Some(window_proc), cbClsExtra: 0, cbWndExtra: 0,
+            hInstance: instance, hIcon: std::ptr::null_mut(), hCursor: std::ptr::null_mut(),
+            hbrBackground: std::ptr::null_mut(), lpszMenuName: std::ptr::null(),
             lpszClassName: class_name.as_ptr(),
         };
-
-        if unsafe { RegisterClassW(&window_class) } == 0 {
-            // Win32 reports ERROR_CLASS_ALREADY_EXISTS (1410) when this
-            // process has already registered the dock class.
-            if unsafe { GetLastError() } != 1410 {
-                return Err(SurfaceError::new(
-                    "Could not register the Neon Layer Dock window",
-                ));
-            }
+        if unsafe { RegisterClassW(&window_class) } == 0 && unsafe { GetLastError() } != 1410 {
+            return Err(SurfaceError::new("Could not register the Neon Layer Dock"));
         }
-
-        let width = 560;
-        let height = 300;
+        // Compact, borderless desktop layer. It never activates itself or
+        // steals focus from the application beneath it.
+        let width = 520;
+        let height = 96;
         let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
         let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
-        let x = if screen_width > width {
-            (screen_width - width) / 2
-        } else {
-            CW_USEDEFAULT
-        };
-        let y = if screen_height > height {
-            screen_height - height - 72
-        } else {
-            CW_USEDEFAULT
-        };
-
+        let x = (screen_width - width).max(0) / 2;
+        let y = (screen_height - height - 72).max(0);
         let window = unsafe {
             CreateWindowExW(
-                WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
-                class_name.as_ptr(),
-                window_title.as_ptr(),
-                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
-                x,
-                y,
-                width,
-                height,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                instance,
-                std::ptr::null(),
+                WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE,
+                class_name.as_ptr(), to_wide("Neon Layer Dock").as_ptr(), WS_POPUP,
+                x, y, width, height, std::ptr::null_mut(), std::ptr::null_mut(),
+                instance, std::ptr::null(),
             )
         };
         if window.is_null() {
-            return Err(SurfaceError::new(
-                "Could not create the Neon Layer Dock window",
-            ));
+            return Err(SurfaceError::new("Could not create the Neon Layer Dock"));
         }
-
-        create_label(
-            window,
-            instance,
-            "NEON  /  THE INTELLIGENT LAYER",
-            22,
-            18,
-            500,
-            24,
-        );
-        create_label(
-            window,
-            instance,
-            "Choose how you want to work.",
-            22,
-            48,
-            500,
-            24,
-        );
-
-        create_mode_button(window, instance, "Voice", MODE_VOICE, 22);
-        create_mode_button(window, instance, "Interact", MODE_INTERACT, 198);
-        create_mode_button(window, instance, "Conversation", MODE_CONVERSATION, 374);
-
-        create_label(window, instance, "Speak a goal", 22, 132, 160, 28);
-        create_label(
-            window,
-            instance,
-            "Work with your computer",
-            198,
-            132,
-            160,
-            28,
-        );
-        create_label(window, instance, "Think and shape ideas", 374, 132, 160, 28);
-        create_label(
-            window,
-            instance,
-            "Voice, Interact and Conversation are equal entry modes.",
-            22,
-            174,
-            510,
-            24,
-        );
-        create_label(
-            window,
-            instance,
-            "Manage installed intelligence separately from the three work modes.",
-            22,
-            198,
-            510,
-            22,
-        );
-        create_secondary_button(
-            window,
-            instance,
-            "Manage local models",
-            MODE_MANAGE_MODELS,
-            22,
-            226,
-            510,
-        );
-
         unsafe {
-            ShowWindow(window, SW_SHOW);
+            SetLayeredWindowAttributes(window, 0, 246, LWA_ALPHA);
+            ShowWindow(window, SW_SHOWNOACTIVATE);
         }
-
         let mut message = unsafe { std::mem::zeroed() };
         loop {
             let status = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
             if status == -1 {
+                unsafe { DestroyWindow(window) };
                 return Err(SurfaceError::new("The Layer Dock message loop failed"));
             }
-            if status == 0 {
-                break;
-            }
-            unsafe {
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
-            }
+            if status == 0 { break; }
+            unsafe { TranslateMessage(&message); DispatchMessageW(&message); }
         }
-
         Ok(match SELECTED_MODE.load(Ordering::Relaxed) {
             MODE_VOICE => Some(DockAction::Mode(DockMode::Voice)),
             MODE_INTERACT => Some(DockAction::Mode(DockMode::Interact)),
@@ -609,23 +507,36 @@ unsafe extern "system" fn target_picker_proc(
 }
 
 unsafe extern "system" fn window_proc(
-    window: windows_sys::Win32::Foundation::HWND,
-    message: u32,
-    wparam: usize,
-    lparam: isize,
+    window: HWND, message: u32, wparam: usize, lparam: isize,
 ) -> isize {
     match message {
-        WM_COMMAND if ((wparam >> 16) & 0xffff) as u32 == BN_CLICKED => {
-            let selected = (wparam & 0xffff) as u16;
-            if matches!(
-                selected,
-                MODE_VOICE | MODE_INTERACT | MODE_CONVERSATION | MODE_MANAGE_MODELS
-            ) {
+        WM_PAINT => {
+            let mut paint: PAINTSTRUCT = unsafe { std::mem::zeroed() };
+            let dc = unsafe { BeginPaint(window, &mut paint) };
+            if !dc.is_null() {
+                paint_dock(dc);
+                unsafe { EndPaint(window, &paint) };
+            }
+            0
+        }
+        WM_MOUSEACTIVATE => MA_NOACTIVATE as isize,
+        WM_LBUTTONUP => {
+            let x = (lparam as u16) as i16 as i32;
+            let y = ((lparam >> 16) as u16) as i16 as i32;
+            let selected = if x >= 78 && x < 205 && y >= 18 && y < 82 {
+                MODE_VOICE
+            } else if x >= 210 && x < 335 && y >= 18 && y < 82 {
+                MODE_INTERACT
+            } else if x >= 340 && x < 478 && y >= 18 && y < 82 {
+                MODE_CONVERSATION
+            } else if x >= 484 && x < 510 && y >= 18 && y < 82 {
+                MODE_MANAGE_MODELS
+            } else { 0 };
+            if selected != 0 {
                 SELECTED_MODE.store(selected, Ordering::Relaxed);
                 unsafe { DestroyWindow(window) };
-                return 0;
             }
-            unsafe { DefWindowProcW(window, message, wparam, lparam) }
+            0
         }
         WM_DESTROY => {
             unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostQuitMessage(0) };
@@ -633,6 +544,40 @@ unsafe extern "system" fn window_proc(
         }
         _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
     }
+}
+
+fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
+    unsafe {
+        let background = CreateSolidBrush(rgb(25, 28, 35));
+        let surface = RECT { left: 0, top: 0, right: 520, bottom: 96 };
+        FillRect(dc, &surface, background);
+        RoundRect(dc, 0, 0, 520, 96, 28, 28);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, rgb(145, 158, 177));
+        draw_text(dc, "NEON", RECT { left: 18, top: 10, right: 70, bottom: 32 });
+        let inactive = CreateSolidBrush(rgb(39, 44, 54));
+        FillRect(dc, &RECT { left: 78, top: 18, right: 205, bottom: 82 }, inactive);
+        FillRect(dc, &RECT { left: 210, top: 18, right: 335, bottom: 82 }, inactive);
+        FillRect(dc, &RECT { left: 340, top: 18, right: 478, bottom: 82 }, inactive);
+        FillRect(dc, &RECT { left: 484, top: 18, right: 510, bottom: 82 }, inactive);
+        SetTextColor(dc, rgb(238, 242, 248));
+        draw_text(dc, "Voice", RECT { left: 78, top: 18, right: 205, bottom: 82 });
+        draw_text(dc, "Interact", RECT { left: 210, top: 18, right: 335, bottom: 82 });
+        draw_text(dc, "Conversation", RECT { left: 340, top: 18, right: 478, bottom: 82 });
+        SetTextColor(dc, rgb(160, 178, 201));
+        draw_text(dc, "···", RECT { left: 484, top: 18, right: 510, bottom: 82 });
+        DeleteObject(background);
+        DeleteObject(inactive);
+    }
+}
+
+fn draw_text(dc: windows_sys::Win32::Graphics::Gdi::HDC, value: &str, mut rect: RECT) {
+    let wide = to_wide(value);
+    unsafe { DrawTextW(dc, wide.as_ptr(), wide.len() as i32 - 1, &mut rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE); }
+}
+
+fn rgb(red: u8, green: u8, blue: u8) -> u32 {
+    red as u32 | ((green as u32) << 8) | ((blue as u32) << 16)
 }
 
 fn to_wide(value: &str) -> Vec<u16> {
