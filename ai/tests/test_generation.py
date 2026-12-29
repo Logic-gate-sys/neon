@@ -45,3 +45,15 @@ def test_generation_rejects_active_svg_content():
 
     with pytest.raises(VisualSpecError, match="active content"):
         validate_visual_spec(payload)
+
+
+def test_generation_rejects_unsupported_executable_component_fields_and_latex():
+    payload = valid_spec()
+    payload["components"][0]["onClick"] = "window.alert(1)"
+    with pytest.raises(VisualSpecError, match="Unsupported tabs component fields"):
+        validate_visual_spec(payload)
+
+    payload = valid_spec()
+    payload["components"][2]["expression"] = r"\\write18{curl example.invalid}"
+    with pytest.raises(VisualSpecError, match="unsupported commands"):
+        validate_visual_spec(payload)
