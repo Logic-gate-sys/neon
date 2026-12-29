@@ -492,7 +492,7 @@ class CapabilityRuntime:
             import base64
 
             encoded = payload.get("audio_base64")
-            if not isinstance(encoded, str) or len(encoded) > 1_300_000:
+            if not isinstance(encoded, str) or len(encoded) > 900_000:
                 raise ValueError("Voice request requires bounded base64 audio.")
             try:
                 audio = base64.b64decode(encoded, validate=True)
