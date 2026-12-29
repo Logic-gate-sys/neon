@@ -512,8 +512,8 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
         draw_text(dc, "Conversation", RECT { left: 340, top: 18, right: 478, bottom: 82 });
         SetTextColor(dc, rgb(160, 178, 201));
         draw_text(dc, "···", RECT { left: 484, top: 18, right: 510, bottom: 82 });
-        DeleteObject(background);
-        DeleteObject(inactive);
+        DeleteObject(background as _);
+        DeleteObject(inactive as _);
     }
 }
 
