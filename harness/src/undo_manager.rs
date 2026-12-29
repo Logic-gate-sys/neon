@@ -57,7 +57,7 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
         let snapshot = self.state.capture_state(target)?;
         let id = format!("state-{task}-{item}-{}", now_ms());
         if let Some(store) = &self.store {
-            let metadata = serde_json::json!({ "target": target, "snapshot_bytes": snapshot });
+            let metadata = serde_json::json!({ "target": target, "snapshot_bytes": snapshot.clone() });
             store.put_checkpoint(&id, task, item, "state", &metadata, now_ms())
                 .map_err(|error| ExecutorError::new(error.to_string()))?;
         }
@@ -95,20 +95,25 @@ impl<S: StateCheckpointAdapter> UndoManager<S> {
     }
 
     fn restore(&mut self, record: UndoRecord) -> Result<(), ExecutorError> {
-        let (id, result) = match record {
+        let id = match record {
             UndoRecord::File(checkpoint) => {
                 let id = checkpoint.id.as_str().to_owned();
                 self.files.restore(checkpoint)?;
-                (id, Ok(()))
+                id
             }
-            UndoRecord::State { id, target, snapshot } => {
+            UndoRecord::State {
+                id,
+                target,
+                snapshot,
+            } => {
                 self.state.restore_state(&target, &snapshot)?;
-                (id, Ok(()))
+                id
             }
         };
-        result?;
         if let Some(store) = &self.store {
-            store.remove_checkpoint(&id).map_err(|error| ExecutorError::new(error.to_string()))?;
+            store
+                .remove_checkpoint(&id)
+                .map_err(|error| ExecutorError::new(error.to_string()))?;
         }
         Ok(())
     }
