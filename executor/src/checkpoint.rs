@@ -88,24 +88,19 @@ impl FileCheckpointStore {
         if !checkpoint.shadow_path.starts_with(&self.root) {
             return Err(ExecutorError::new("checkpoint is outside the configured store"));
         }
-        let parent = checkpoint
-            .original_path
-            .parent()
-            .ok_or_else(|| ExecutorError::new("checkpoint target has no parent directory"))?;
-        let temporary = parent.join(format!(
-            ".neon-undo-{}.tmp",
-            checkpoint.id.as_str()
-        ));
-
-        fs::copy(&checkpoint.shadow_path, &temporary).map_err(|error| {
-            ExecutorError::new(format!("could not stage checkpoint restore: {error}"))
+        let current = fs::symlink_metadata(&checkpoint.original_path).map_err(|error| {
+            ExecutorError::new(format!("could not inspect restore target: {error}"))
         })?;
-        if let Err(error) = fs::rename(&temporary, &checkpoint.original_path) {
-            let _ = fs::remove_file(&temporary);
-            return Err(ExecutorError::new(format!(
-                "could not atomically replace checkpoint target: {error}"
-            )));
+        if !current.is_file() || current.file_type().is_symlink() {
+            return Err(ExecutorError::new(
+                "restore target is no longer a regular file",
+            ));
         }
+        // fs::copy replaces the existing file's contents on both Windows and
+        // Unix. Avoid rename-over-existing semantics, which differ on Windows.
+        fs::copy(&checkpoint.shadow_path, &checkpoint.original_path).map_err(|error| {
+            ExecutorError::new(format!("could not restore file checkpoint: {error}"))
+        })?;
         fs::remove_file(&checkpoint.shadow_path).map_err(|error| {
             ExecutorError::new(format!("restored file, but could not consume snapshot: {error}"))
         })?;
