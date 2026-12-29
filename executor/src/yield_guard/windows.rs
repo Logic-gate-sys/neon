@@ -11,14 +11,11 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{LPARAM, LRESULT, WPARAM},
-    System::{
-        LibraryLoader::GetModuleHandleW,
-        Threading::GetCurrentThreadId,
-    },
+    System::{LibraryLoader::GetModuleHandleW, Threading::GetCurrentThreadId},
     UI::WindowsAndMessaging::{
-        CallNextHookEx, DispatchMessageW, GetMessageW, PostThreadMessageW, SetWindowsHookExW,
-        TranslateMessage, UnhookWindowsHookEx, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL,
-        WM_KEYDOWN, WM_QUIT, WM_SYSKEYDOWN, WM_MOUSEMOVE,
+        CallNextHookEx, DispatchMessageW, GetMessageW, MSG, PostThreadMessageW, SetWindowsHookExW,
+        TranslateMessage, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
+        WM_MOUSEMOVE, WM_QUIT, WM_SYSKEYDOWN,
     },
 };
 
@@ -67,8 +64,7 @@ impl UserInputObserver for WindowsUserInputObserver {
         let active = ACTIVE_STATE.get_or_init(|| Mutex::new(None));
         *active
             .lock()
-            .map_err(|_| ExecutorError::new("user-input hook state is poisoned"))? =
-            Some(state);
+            .map_err(|_| ExecutorError::new("user-input hook state is poisoned"))? = Some(state);
 
         let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<u32, String>>(1);
         let thread = thread::Builder::new()
@@ -81,19 +77,18 @@ impl UserInputObserver for WindowsUserInputObserver {
                     return;
                 }
 
-                let mouse = unsafe {
-                    SetWindowsHookExW(WH_MOUSE_LL, Some(low_level_input), module, 0)
-                };
+                let mouse =
+                    unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(low_level_input), module, 0) };
                 if mouse.is_null() {
                     let _ = ready_tx.send(Err("could not install low-level mouse hook".to_owned()));
                     return;
                 }
-                let keyboard = unsafe {
-                    SetWindowsHookExW(WH_KEYBOARD_LL, Some(low_level_input), module, 0)
-                };
+                let keyboard =
+                    unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(low_level_input), module, 0) };
                 if keyboard.is_null() {
                     unsafe { UnhookWindowsHookEx(mouse) };
-                    let _ = ready_tx.send(Err("could not install low-level keyboard hook".to_owned()));
+                    let _ =
+                        ready_tx.send(Err("could not install low-level keyboard hook".to_owned()));
                     return;
                 }
 
@@ -110,7 +105,9 @@ impl UserInputObserver for WindowsUserInputObserver {
                     UnhookWindowsHookEx(mouse);
                 }
             })
-            .map_err(|error| ExecutorError::new(format!("could not start input hook thread: {error}")))?;
+            .map_err(|error| {
+                ExecutorError::new(format!("could not start input hook thread: {error}"))
+            })?;
 
         match ready_rx.recv_timeout(Duration::from_secs(2)) {
             Ok(Ok(thread_id)) => {
@@ -124,7 +121,9 @@ impl UserInputObserver for WindowsUserInputObserver {
             }
             Err(error) => {
                 let _ = thread.join();
-                Err(ExecutorError::new(format!("input hooks did not initialize: {error}")))
+                Err(ExecutorError::new(format!(
+                    "input hooks did not initialize: {error}"
+                )))
             }
         }
     }
