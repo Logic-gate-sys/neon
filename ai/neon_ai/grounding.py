@@ -186,3 +186,40 @@ class OnnxUiElementDetector:
                         )
                     )
         return tuple(found)
+
+
+class _SharedMemoryFrame:
+    def __init__(self, memory: Any, array: Any) -> None:
+        self._memory = memory
+        self._array = array
+        self.shape = array.shape
+
+    def __getitem__(self, key: Any) -> Any:
+        return self._array[key]
+
+    def close(self) -> None:
+        self._memory.close()
+
+
+class SharedMemoryFrameResolver:
+    """Resolve executor-owned frame handles without serializing pixel buffers."""
+
+    def resolve(
+        self, frame_id: str, *, width: int, height: int, channels: int = 4
+    ) -> _SharedMemoryFrame:
+        if not frame_id or width <= 0 or height <= 0 or channels not in (3, 4):
+            raise ValueError("Shared frame descriptor is invalid.")
+        expected_bytes = width * height * channels
+        if expected_bytes > 100_000_000:
+            raise ValueError("Shared frame exceeds the 100 MB safety limit.")
+        try:
+            import numpy as np
+            from multiprocessing import shared_memory
+        except ImportError as exc:
+            raise GroundingError("Shared-memory frame resolution requires numpy.") from exc
+        memory = shared_memory.SharedMemory(name=frame_id, create=False)
+        if memory.size < expected_bytes:
+            memory.close()
+            raise GroundingError("Shared-memory frame is smaller than its declared dimensions.")
+        array = np.ndarray((height, width, channels), dtype=np.uint8, buffer=memory.buf)
+        return _SharedMemoryFrame(memory, array)
