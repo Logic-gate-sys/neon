@@ -16,6 +16,15 @@ class VisualSpecError(ValueError):
 
 
 _ALLOWED_COMPONENTS = {"tabs", "plot", "svg", "latex", "slider"}
+_ALLOWED_TOP_LEVEL_FIELDS = {"schema_version", "spec_id", "title", "components", "bindings"}
+_ALLOWED_COMPONENT_FIELDS = {
+    "tabs": {"id", "type", "tabs", "selected"},
+    "plot": {"id", "type", "points", "label", "x_label", "y_label"},
+    "svg": {"id", "type", "markup"},
+    "latex": {"id", "type", "expression"},
+    "slider": {"id", "type", "variable", "min", "max", "value", "step", "label"},
+}
+_ALLOWED_BINDING_FIELDS = {"source_anchor", "target_component", "direction", "variable"}
 _FORBIDDEN_SVG = re.compile(
     r"<\s*(script|foreignObject)\b|\bon[a-z]+\s*=|"
     r"(?:href|src)\s*=\s*['\"]\s*(?:https?:|file:|javascript:)",
@@ -62,6 +71,9 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
     if not isinstance(payload, dict):
         raise VisualSpecError("Visual specification must be an object.")
     _reject_native_keys(payload)
+    unknown_top_level = set(payload) - _ALLOWED_TOP_LEVEL_FIELDS
+    if unknown_top_level:
+        raise VisualSpecError(f"Unsupported visual-spec fields: {sorted(unknown_top_level)}")
     if payload.get("schema_version", "visual-spec.v1") != "visual-spec.v1":
         raise VisualSpecError("Unsupported visual specification version.")
     spec_id, title = payload.get("spec_id"), payload.get("title")
@@ -83,6 +95,9 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
         kind, component_id = component.get("type"), component.get("id")
         if kind not in _ALLOWED_COMPONENTS:
             raise VisualSpecError(f"Unsupported visual component type: {kind}")
+        unknown_fields = set(component) - _ALLOWED_COMPONENT_FIELDS[kind]
+        if unknown_fields:
+            raise VisualSpecError(f"Unsupported {kind} component fields: {sorted(unknown_fields)}")
         if not isinstance(component_id, str) or not component_id or component_id in ids:
             raise VisualSpecError("Component IDs must be non-empty and unique.")
         ids.add(component_id)
@@ -129,6 +144,9 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
     for binding in bindings:
         if not isinstance(binding, dict):
             raise VisualSpecError("Each binding must be an object.")
+        unknown_fields = set(binding) - _ALLOWED_BINDING_FIELDS
+        if unknown_fields:
+            raise VisualSpecError(f"Unsupported binding fields: {sorted(unknown_fields)}")
         source, target = binding.get("source_anchor"), binding.get("target_component")
         if not isinstance(source, str) or not source or target not in ids:
             raise VisualSpecError("Bindings must reference a source anchor and known component.")
