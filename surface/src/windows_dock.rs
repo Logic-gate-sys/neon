@@ -42,7 +42,8 @@ static DOCK_ACTION_SENDER: OnceLock<Sender<Option<DockAction>>> = OnceLock::new(
 static DOCK_ACTION_RECEIVER: OnceLock<Mutex<Receiver<Option<DockAction>>>> = OnceLock::new();
 static DOCK_THREAD_STARTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
-static ACTIVE_MODE: AtomicU16 = AtomicU16::new(MODE_INTERACT);\nstatic SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
+static ACTIVE_MODE: AtomicU16 = AtomicU16::new(MODE_INTERACT);
+static SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
 static SELECTED_GOAL: Mutex<Option<String>> = Mutex::new(None);
 
 /// Opens the compact, always-on-top entry dock and returns the selected mode.
@@ -582,7 +583,9 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
                 bottom: 32,
             },
         );
-        let inactive = CreateSolidBrush(rgb(39, 44, 54));\n        let active = CreateSolidBrush(rgb(69, 79, 112));\n        let selected_mode = ACTIVE_MODE.load(Ordering::Relaxed);
+        let inactive = CreateSolidBrush(rgb(39, 44, 54));
+        let active = CreateSolidBrush(rgb(69, 79, 112));
+        let selected_mode = ACTIVE_MODE.load(Ordering::Relaxed);
         FillRect(
             dc,
             &RECT { left: 78, top: 18, right: 205, bottom: 82 },
