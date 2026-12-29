@@ -105,12 +105,20 @@ function ComponentView({ component, values, onVariable, selectedTab, onTab }: {
   </div>;
 }
 
-export default function GenerationCanvas() {
-  const [spec, setSpec] = useState<VisualSpec>(demoSpec);
+export default function GenerationCanvas({ initialSpec }: { initialSpec?: VisualSpec }) {
+  const [spec, setSpec] = useState<VisualSpec>(() => initialSpec ?? demoSpec);
   const [values, setValues] = useState<Record<string, number>>({ mass: 2.4 });
   const [selectedTab, setSelectedTab] = useState<Record<string, string>>({ views: "Explore" });
   const specRef = useRef(spec);
-  useEffect(() => { specRef.current = spec; }, [spec]);\n  useEffect(() => {\n    if (initialSpec) {\n      setSpec(initialSpec);\n      const initial: Record<string, number> = {};\n      for (const item of initialSpec.components) if (item.type === "slider") initial[item.variable] = item.value;\n      setValues(initial);\n    }\n  }, [initialSpec]);
+  useEffect(() => { specRef.current = spec; }, [spec]);
+  useEffect(() => {
+    if (initialSpec) {
+      setSpec(initialSpec);
+      const initial: Record<string, number> = {};
+      for (const item of initialSpec.components) if (item.type === "slider") initial[item.variable] = item.value;
+      setValues(initial);
+    }
+  }, [initialSpec]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
