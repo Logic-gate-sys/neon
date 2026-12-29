@@ -31,3 +31,6 @@ pub mod windows;
 
 #[cfg(target_os = "windows")]
 pub mod windows_ocr;
+
+#[cfg(target_os = "windows")]
+pub mod windows_capture;
