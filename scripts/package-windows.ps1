@@ -13,10 +13,16 @@ if (-not $pythonCommand) {
 try {
     New-Item -ItemType Directory -Path $stage -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $stage "python") -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $stage "ui") -Force | Out-Null
     New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
     Push-Location $repoRoot
     try {
+        npm --prefix (Join-Path $repoRoot "surface\ui") install
+        if ($LASTEXITCODE -ne 0) { throw "Could not install the Neon surface UI dependencies." }
+        npm --prefix (Join-Path $repoRoot "surface\ui") run build
+        if ($LASTEXITCODE -ne 0) { throw "The Neon React surface UI failed to build." }
+
         cargo build --release -p neon-harness --features windows-desktop --bin neon
         if ($LASTEXITCODE -ne 0) { throw "The Neon Windows executable failed to build." }
 
