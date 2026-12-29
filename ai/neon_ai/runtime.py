@@ -367,6 +367,7 @@ class CapabilityRuntime:
         generation: Any | None = None,
         learning: Any | None = None,
         context: SharedLiveContext | None = None,
+        skill_verifier: Callable[[Any], bool] | None = None,
     ) -> None:
         from .generation import VisualGenerationService
         from .learning import SkillLearningService
@@ -377,6 +378,7 @@ class CapabilityRuntime:
         self.voice = voice
         self.generation = generation or VisualGenerationService()
         self.learning = learning or SkillLearningService()
+        self.skill_verifier = skill_verifier
 
 
     def configure_voice(self, provider: Any) -> None:
@@ -547,6 +549,15 @@ class CapabilityRuntime:
                 str(payload.get("app_id", "")), str(payload.get("name", "")), steps
             )
             return {"skill_id": skill.skill_id, "status": skill.status}
+        if operation == "learning.skill.verify":
+            if self.skill_verifier is None:
+                raise LocalRuntimeError(
+                    "Workflow skill replay verification is not connected to the executor."
+                )
+            skill = self.learning.verify_skill(
+                str(payload.get("skill_id", "")), self.skill_verifier
+            )
+            return {"skill_id": skill.skill_id, "status": skill.status, "verified": skill.verified}
         if operation == "learning.skill.feedback":
             skill = self.learning.feedback(
                 str(payload.get("skill_id", "")),
