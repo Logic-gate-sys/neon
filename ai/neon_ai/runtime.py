@@ -448,7 +448,9 @@ class CapabilityRuntime:
                 try:
                     self.grounding = OnnxUiElementDetector.from_env()
                 except GroundingError as exc:
-                    raise LocalRuntimeError(str(exc)) from exc
+                    raise LocalRuntimeError(
+                        f"Local ONNX DirectML grounding is not configured: {exc}"
+                    ) from exc
             if self.frame_resolver is None:
                 self.frame_resolver = SharedMemoryFrameResolver()
 
