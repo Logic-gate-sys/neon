@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Command, Eye, MessageCircle, Mic2, MoreHorizontal, Play, Settings2, Sparkles, Undo2, WandSparkles, X } from "lucide-react";
-import { Activity, AudioLines, ChevronDown, ChevronUp, Command, Eye, MessageCircle, Mic2, Monitor, MoreHorizontal, Pause, Play, Plus, RotateCcw, Settings2, SlidersHorizontal, Sparkles, Undo2, WandSparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { emit } from "./bridge";
 
