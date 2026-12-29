@@ -118,15 +118,6 @@ impl ContextGraph {
 mod tests {
     use super::*;
 
-    #[derive(Default)]
-    struct Sink(Vec<AnchorUpdate>);
-
-    impl AnchorUpdateSink for Sink {
-        fn push_anchor_update(&mut self, update: AnchorUpdate) {
-            self.0.push(update);
-        }
-    }
-
     #[test]
     fn links_resources_across_apps_and_emits_anchor_updates() {
         let mut graph = ContextGraph::default();
@@ -146,7 +137,7 @@ mod tests {
         assert!(graph.link("pdf", "timeline", "references"));
         assert_eq!(graph.related("pdf").len(), 1);
 
-        let mut sink = Sink::default();
+        let (mut sink, updates) = neon_surface::anchor_update_channel();
         assert!(graph.set_anchor(
             "pdf",
             Some(CoordinateAnchor {
@@ -158,6 +149,8 @@ mod tests {
             }),
             &mut sink,
         ));
-        assert_eq!(sink.0.len(), 1);
+        let update = updates.try_recv().unwrap();
+        assert_eq!(update.node_id, "pdf");
+        assert!(update.anchor.is_some());
     }
 }
