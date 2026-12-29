@@ -1,0 +1,48 @@
+//! Live, cross-application context links and surface anchor updates.
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContextNode { pub id:String, pub app_id:String, pub resource:String, pub label:Option<String> }
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContextEdge { pub from:String, pub to:String, pub relation:String }
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CoordinateAnchor { pub x:f32, pub y:f32, pub width:f32, pub height:f32, pub display_id:Option<String> }
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnchorUpdate { pub node_id:String, pub anchor:Option<CoordinateAnchor>, pub revision:u64 }
+
+/// Implemented by a surface adapter; the graph itself has no windowing types.
+pub trait AnchorUpdateSink { fn push_anchor_update(&mut self, update: AnchorUpdate); }
+
+#[derive(Default)]
+pub struct ContextGraph { nodes:HashMap<String,ContextNode>, edges:Vec<ContextEdge>, anchors:HashMap<String,CoordinateAnchor>, revision:u64 }
+impl ContextGraph {
+ pub fn upsert_node(&mut self,node:ContextNode){ self.nodes.insert(node.id.clone(),node); self.revision+=1; }
+ pub fn remove_node(&mut self,id:&str){ self.nodes.remove(id); self.anchors.remove(id); self.edges.retain(|e|e.from!=id&&e.to!=id); self.revision+=1; }
+ pub fn link(&mut self,from:&str,to:&str,relation:impl Into<String>)->bool {
+  if from==to || !self.nodes.contains_key(from) || !self.nodes.contains_key(to){return false;}
+  let edge=ContextEdge{from:from.into(),to:to.into(),relation:relation.into()};
+  if !self.edges.contains(&edge){self.edges.push(edge);self.revision+=1;} true
+ }
+ pub fn unlink(&mut self,from:&str,to:&str,relation:&str){self.edges.retain(|e|!(e.from==from&&e.to==to&&e.relation==relation));self.revision+=1;}
+ pub fn related(&self,id:&str)->Vec<&ContextNode>{
+  let mut ids=Vec::new(); for e in &self.edges { if e.from==id {ids.push(e.to.as_str())} else if e.to==id {ids.push(e.from.as_str())} }
+  ids.into_iter().filter_map(|key|self.nodes.get(key)).collect()
+ }
+ pub fn set_anchor(&mut self,id:&str,anchor:Option<CoordinateAnchor>,sink:&mut impl AnchorUpdateSink)->bool{
+  if !self.nodes.contains_key(id){return false;}
+  match anchor {Some(a)=>{self.anchors.insert(id.into(),a);},None=>{self.anchors.remove(id);}}
+  self.revision+=1; sink.push_anchor_update(AnchorUpdate{node_id:id.into(),anchor,revision:self.revision}); true
+ }
+ pub fn node(&self,id:&str)->Option<&ContextNode>{self.nodes.get(id)}
+ pub fn edges(&self)->&[ContextEdge]{&self.edges}
+ pub fn anchor(&self,id:&str)->Option<CoordinateAnchor>{self.anchors.get(id).copied()}
+}
+#[cfg(test)] mod tests{
+ use super::*;
+ #[derive(Default)] struct Sink(Vec<AnchorUpdate>); impl AnchorUpdateSink for Sink{fn push_anchor_update(&mut self,u:AnchorUpdate){self.0.push(u)}}
+ #[test] fn links_resources_across_apps_and_emits_anchor_updates(){
+  let mut g=ContextGraph::default();g.upsert_node(ContextNode{id:"pdf".into(),app_id:"reader".into(),resource:"paper.pdf".into(),label:None});g.upsert_node(ContextNode{id:"timeline".into(),app_id:"editor".into(),resource:"video:00:10".into(),label:None});
+  assert!(g.link("pdf","timeline","references"));assert_eq!(g.related("pdf").len(),1);
+  let mut sink=Sink::default();assert!(g.set_anchor("pdf",Some(CoordinateAnchor{x:1.0,y:2.0,width:3.0,height:4.0,display_id:None}),&mut sink));assert_eq!(sink.0.len(),1);
+ }
+}
