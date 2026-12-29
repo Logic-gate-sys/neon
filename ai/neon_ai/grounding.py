@@ -114,7 +114,13 @@ class OnnxUiElementDetector:
     def _rows(output: Any) -> list[list[float]]:
         if hasattr(output, "tolist"):
             output = output.tolist()
-        while isinstance(output, list) and len(output) == 1 and isinstance(output[0], list):
+        while (
+            isinstance(output, list)
+            and len(output) == 1
+            and isinstance(output[0], list)
+            and output[0]
+            and isinstance(output[0][0], list)
+        ):
             output = output[0]
         if not isinstance(output, list):
             raise GroundingError("Detector output must be a list of detection rows.")
