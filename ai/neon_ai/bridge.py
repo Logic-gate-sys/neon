@@ -150,8 +150,8 @@ def main() -> int:
         raw = sys.stdin.buffer.readline(_MAX_INPUT_BYTES + 1)
         if not raw:
             break
-        if len(raw.rstrip(b"\\r\\n")) > _MAX_INPUT_BYTES:
-            while raw and not raw.endswith(b"\\n"):
+        if len(raw.rstrip(b"\r\n")) > _MAX_INPUT_BYTES:
+            while raw and not raw.endswith(b"\n"):
                 raw = sys.stdin.buffer.readline(_MAX_INPUT_BYTES + 1)
             error = "Neon AI input exceeded the 1 MiB limit."
             print(error, file=sys.stderr)
