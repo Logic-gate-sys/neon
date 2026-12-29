@@ -10,6 +10,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 static NEXT_CHECKPOINT: AtomicU64 = AtomicU64::new(1);
@@ -62,10 +63,12 @@ impl FileCheckpointStore {
             ));
         }
 
-        let id = CheckpointId(format!(
-            "checkpoint-{}",
-            NEXT_CHECKPOINT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let sequence = NEXT_CHECKPOINT.fetch_add(1, Ordering::Relaxed);
+        let id = CheckpointId(format!("checkpoint-{timestamp}-{sequence}"));
         let shadow_path = self.root.join(format!("{}.shadow", id.as_str()));
         fs::copy(original_path, &shadow_path).map_err(|error| {
             ExecutorError::new(format!("could not create file shadow snapshot: {error}"))
