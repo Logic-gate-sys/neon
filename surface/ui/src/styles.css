@@ -65,3 +65,5 @@ p { margin:0; } .muted { color:#a5aab5; } .small { font-size:11px; }
 .demo-controls { position:absolute; left:14px; bottom:14px; display:flex; gap:5px; opacity:.25; } .demo-controls:hover { opacity:1; } .demo-controls button { background:rgba(25,27,33,.85); border:1px solid rgba(255,255,255,.1); border-radius:5px; padding:5px 8px; font-size:10px; }
 .canvas-loading { padding:50px; color:#aab0bc; font-size:12px; }
 @media (max-width: 680px) { .dock { gap:0; padding:0 7px; } .mode-button { padding:8px; } .mode-button span { display:none; } .generation-card { width:90vw; left:5vw; } .canvas-grid { grid-template-columns:1fr; } .plan-card { right:5vw; width:90vw; } }
+
+.force-diagram { display:block; width:100%; height:150px; margin-top:12px; }
