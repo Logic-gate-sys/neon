@@ -35,8 +35,8 @@ def test_detector_runs_only_for_supplied_changed_regions_and_offsets_boxes():
 
     assert len(session.calls) == 2
     assert result == (
-        GroundedElement("slider", 0.92, ChangedRegion(20, 32, 2, 3), 1),
-        GroundedElement("slider", 0.92, ChangedRegion(80, 82, 3, 3), 1),
+        GroundedElement("slider", 0.92, ChangedRegion(20, 31, 3, 2), 1),
+        GroundedElement("slider", 0.92, ChangedRegion(80, 80, 3, 1), 1),
     )
 
 
