@@ -39,6 +39,24 @@ impl ContextGraph {
         self.revision += 1;
     }
 
+    /// Removes a node and sends a clearing update when it had a surface anchor.
+    pub fn remove_node_with_sink(
+        &mut self,
+        id: &str,
+        sink: &mut impl AnchorUpdateSink,
+    ) -> bool {
+        if !self.nodes.contains_key(id) {
+            return false;
+        }
+        self.remove_node(id);
+        sink.push_anchor_update(AnchorUpdate {
+            node_id: id.into(),
+            anchor: None,
+            revision: self.revision,
+        });
+        true
+    }
+
     pub fn link(&mut self, from: &str, to: &str, relation: impl Into<String>) -> bool {
         if from == to || !self.nodes.contains_key(from) || !self.nodes.contains_key(to) {
             return false;
@@ -152,5 +170,10 @@ mod tests {
         let update = updates.try_recv().unwrap();
         assert_eq!(update.node_id, "pdf");
         assert!(update.anchor.is_some());
+
+        assert!(graph.remove_node_with_sink("pdf", &mut sink));
+        let cleared = updates.try_recv().unwrap();
+        assert_eq!(cleared.node_id, "pdf");
+        assert!(cleared.anchor.is_none());
     }
 }
