@@ -1,6 +1,8 @@
 //! Live, cross-application context links and surface anchor updates.
 use std::collections::HashMap;
 
+pub use neon_surface::{AnchorUpdate, AnchorUpdateSink, CoordinateAnchor};
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ContextNode {
     pub id: String,
@@ -14,27 +16,6 @@ pub struct ContextEdge {
     pub from: String,
     pub to: String,
     pub relation: String,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct CoordinateAnchor {
-    pub x: f32,
-    pub y: f32,
-    pub width: f32,
-    pub height: f32,
-    pub display_id: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct AnchorUpdate {
-    pub node_id: String,
-    pub anchor: Option<CoordinateAnchor>,
-    pub revision: u64,
-}
-
-/// Implemented by a surface adapter; the graph itself has no windowing types.
-pub trait AnchorUpdateSink {
-    fn push_anchor_update(&mut self, update: AnchorUpdate);
 }
 
 #[derive(Default)]
