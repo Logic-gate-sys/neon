@@ -32,7 +32,8 @@ def test_skill_verification_requires_executor_replay_verifier():
     result = runtime.dispatch("learning.skill.verify", {"skill_id": skill.skill_id})
 
     assert result == {
-        "skill_id": skill.skill_id, "status": "verified", "verified": True
+        "skill_id": skill.skill_id, "status": "verified", "verified": True,
+        "evidence_id": None,
     }
 
 
