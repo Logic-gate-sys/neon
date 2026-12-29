@@ -96,6 +96,21 @@ impl WindowsDesktopAdapter {
         self.handles.get(target_id).copied()
     }
 
+    /// Start window-scoped Windows.Graphics.Capture for a target already
+    /// discovered by this adapter. The overlay HWND is explicitly excluded.
+    pub fn capture_selected_window(
+        &self,
+        target_id: &str,
+        neon_overlay_hwnd: isize,
+        callback: CaptureFrameCallback,
+    ) -> Result<WindowCaptureSession, ExecutorError> {
+        let hwnd = self
+            .selected_handle(target_id)
+            .ok_or_else(|| ExecutorError::new("capture target was not discovered and selected"))?;
+        WindowCaptureSession::start(hwnd as isize, neon_overlay_hwnd, callback)
+            .map_err(ExecutorError::new)
+    }
+
     fn now_unix_ms() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
