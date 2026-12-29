@@ -215,3 +215,27 @@ class VoiceLoop:
         self.context.append("assistant", response, {"mode": "voice"})
         speech = self.tts.synthesize(SpeechSynthesisRequest(response))
         return VoiceTurn(transcript.text, response, speech)
+
+
+class ContextualSpeechAssistant:
+    """Adapts the existing routed reasoning provider to the shared Voice context."""
+
+    def __init__(self, provider: Any) -> None:
+        self.provider = provider
+
+    def respond(self, transcript: str, context: list[dict[str, Any]]) -> str:
+        import json
+
+        prompt = json.dumps(
+            {"utterance": transcript, "live_context": context[-48:]},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        return self.provider.complete(
+            system=(
+                "You are Neon's contextual Voice capability. Respond naturally and "
+                "concisely about the user's current work. Use the supplied live context "
+                "from Voice, Interact and Conversation. Do not claim to have acted."
+            ),
+            prompt=prompt,
+        ).strip()
