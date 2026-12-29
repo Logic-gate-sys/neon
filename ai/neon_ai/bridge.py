@@ -130,6 +130,10 @@ def dispatch_from_payload(
         from .runtime import CapabilityRuntime
 
         capabilities = CapabilityRuntime()
+    if operation == "voice.turn" and getattr(capabilities, "voice", None) is None:
+        if provider is None:
+            raise RuntimeError("Voice mode requires the configured local reasoning provider.")
+        capabilities.configure_voice(provider)
     capability_payload = payload.get("payload", {})
     if not isinstance(capability_payload, dict):
         raise TypeError("Capability payload must be an object.")
@@ -158,7 +162,7 @@ def main() -> int:
                 if not isinstance(payload, dict):
                     raise TypeError("Input must be a JSON object.")
                 operation = payload.get("operation", "plan")
-                if operation == "plan" and provider is None:
+                if operation in {"plan", "voice.turn"} and provider is None:
                     provider = create_planning_provider_from_env()
                 response = dispatch_from_payload(
                     payload, provider=provider, capabilities=capabilities
