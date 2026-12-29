@@ -261,3 +261,158 @@ until all of the following are true:
 - [ ] Learning review with explicit Keep / reject.
 - [ ] Native model download progress, cancellation and completion.
 - [ ] Quiet launch path verified on a clean Windows machine.
+
+## Reference fidelity — non-negotiable visual direction
+
+The attached six-screen concept is the visual source of truth. A small dark
+capsule with three text buttons is not a faithful implementation. Neither is a
+generic productivity dashboard, a chatbot with a sidebar, nor a collection of
+native Win32 dialog boxes. The surface must reproduce the spatial relationship
+between Neon and the real Windows 11 applications shown in the reference.
+
+### Design language
+
+Use a contemporary Windows 11 / Fluent-inspired visual language:
+
+- Graphite and near-black translucent surfaces, Acrylic-like blur,
+  restrained backdrop visibility, fine edge highlights and soft elevation.
+- A restrained indigo/violet-to-cool-blue accent for active mode, targeting,
+  selected objects and interactive visual links. Use glow only locally, never
+  as full-screen decoration.
+- Segoe UI Variable typography, clear type scale, compact labels, comfortable
+  line-height and deliberate whitespace.
+- Rounded cards and pills with consistent corner radii; subtle separators;
+  quiet icon buttons; small, readable state indicators.
+- Short, purposeful motion for dock reveal/collapse, focus-ring arrival,
+  linking-thread draw, preview wipe and card expansion. Respect reduced motion.
+- The Windows desktop and real app remain visible around the overlay.
+  Neon surfaces are layered over the app, not substitutes for it.
+
+This is modern, polished desktop UI—not a web dashboard stretched across the
+screen. Do not use the current hand-drawn GDI text treatment as the design
+baseline. Use a proper compositor/rendering surface for typography, blur,
+rounded geometry, hit testing, animation and DPI-aware placement.
+
+### Reference screen specifications
+
+#### 1. Perception & Context
+
+DaVinci Resolve remains the dominant window. Script.pdf is visible beside or
+behind it. A selected passage in the PDF is marked with a soft mint/cyan
+selection. A thin curved linking thread travels from that passage to the
+corresponding clip or timeline segment. Related segments receive translucent
+focus frames. The viewer contains a true Before/After split or wipe; dashed
+ghost cuts indicate proposed edits.
+
+One narrow pill sits at the top edge of the app: "Previewing 3 cuts & color
+match" with Apply and Cancel. Edit and overflow affordances remain unobtrusive.
+The dock is visible near the bottom center. No large explanatory panel.
+
+Dragging the wipe changes only the preview. Apply commits the reviewed edits;
+Cancel removes the ghost state. Selecting another source passage updates the
+linked target.
+
+#### 2. Reasoning & Planning
+
+CapCut fills the desktop workspace. Neon adds subtle timeline markers labelled
+Pause, Beat and Caption. A compact card floats beside the timeline, not over
+the preview or track controls.
+
+The card reads "Social launch cut" and shows three short steps: Trim silent
+pauses; Match cuts to music beat; Add clean captions. Edit and Start plan are
+the only primary actions. Selecting a step highlights its timeline target.
+Edit changes the plan in place. Start plan transitions the same card into
+execution state; it does not open a wizard.
+
+#### 3. Execution & Verification
+
+OBS Studio remains fully visible. A compact Ready to record card is anchored
+near the upper-right of the working area. It shows completed and editable
+rows (Removed mic hum with Undo; Balanced audio with Tweak) and one active
+row (Syncing intro scene). The dock remains visible with Voice active and a
+concise live utterance/transcript.
+
+The card offers Pause and Start/Stop where appropriate. Moving the mouse or
+pressing a key immediately yields control. Each Undo affects only its own
+completed operation. Tweak reopens the relevant setting in the target app.
+Verified state follows observation.
+
+#### 4. Generation
+
+A PDF remains visible on the left. A dark floating visual workspace sits
+beside it on the right, with Explore, Derive and Animate tabs. The source
+symbol (for example, gamma) has a fine curved link to its parameter slider.
+The workspace contains a live plot and a physical system diagram side by side.
+
+Dragging the damping slider updates both representations immediately;
+selecting the source symbol can focus the same parameter. A single-line
+inquiry pill is anchored directly below the workspace. The canvas is
+lazy-loaded and disappears cleanly when dismissed.
+
+#### 5. Learning & Onboarding
+
+The unfamiliar creative app remains the background. A restrained dark
+learning surface shows a small number of meaningful control relationships,
+with thin connecting lines. Only newly learned or uncertain controls receive
+a dashed highlight. A compact "Learning this app" card shows progress in
+plain language: checked the guide, watched your last edit, ready as a
+shortcut. Not right and Keep are explicit peer decisions.
+
+Keep stores the reviewed shortcut. Not right rejects the proposal and lets
+the user correct the mistaken relationship. The everyday view must never
+expose raw UIA node IDs, confidence scores or a dense technical graph.
+
+#### 6. Layer Dock & Anchored Conversation
+
+A hideable bottom-center floating dock uses a dark translucent capsule.
+Voice, Interact and Conversation are three equally prominent modes. Separate
+quiet icons provide system/app utilities; a collapse handle reduces the dock
+to a small edge/handle affordance. The dock must look like a finished modern
+desktop surface, not a plain toolbar.
+
+Selecting text or an object and invoking Conversation opens a small anchored
+popover near that context. It contains a concise answer and one single-line
+follow-up field. It must not open a full chat window.
+
+### Shared visual components
+
+Build one coherent component set rather than six unrelated screens:
+
+- Layer Dock: idle, expanded, collapsed, hovered and active mode states.
+- Context Anchor: positions a card/popover against a window, UI element or
+  pointer target, with safe-screen-edge collision handling.
+- Status Pill: previewing, working, verified, paused and failed.
+- Plan Card: concise title, ordered editable steps, Edit and Start plan.
+- Execution Card: per-step state, Undo/Tweak, Pause/Stop and voice status.
+- Focus Overlay: focus ring, region tint, selection outline and linking thread.
+- Preview Overlay: before/after wipe and dashed proposed-change ghosts.
+- Interactive Workspace: Explore/Derive/Animate, linked controls, plots and
+  diagrams, with lazy lifecycle.
+- Learning Card: short evidence summary and Keep / Not right.
+- Inquiry Popover: anchored response and single-line follow-up.
+
+All components must support keyboard focus, high-contrast settings, screen
+reader labels, multi-monitor placement and per-monitor DPI. Click-through
+behavior must be explicit by region: visual overlays pass input through;
+interactive cards and controls accept input.
+
+### Visual acceptance review
+
+A screen is not accepted because it compiles or contains the right labels.
+Review it side-by-side with the corresponding attached reference at the same
+aspect ratio. Evaluate composition, scale, hierarchy, translucency, spacing,
+typography, placement over the real application and interaction behavior.
+
+Reject the implementation if:
+- A standalone Neon dashboard replaces the real target application.
+- A chatbot transcript is the primary interaction surface.
+- The dock is only three plain buttons or disappears when a mode is selected.
+- A task requires a chain of centered modal windows.
+- A plan or execution card obscures the primary work area.
+- The visual language is generic system controls, unstyled forms or a console.
+- Technical model/runtime details leak into the everyday surface.
+
+The current Win32 GDI dock and dialog sequence are scaffolding only. They are
+not a visual implementation of these references. The next UI work must replace
+this scaffold with the real compositor-backed component system before adding
+more task capabilities.
