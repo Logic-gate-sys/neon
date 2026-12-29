@@ -17,7 +17,7 @@ use windows_sys::Win32::{
     },
     UI::WindowsAndMessaging::{
         CallNextHookEx, DispatchMessageW, GetMessageW, PostThreadMessageW, SetWindowsHookExW,
-        TranslateMessage, UnhookWindowsHookEx, HHOOK, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL,
+        TranslateMessage, UnhookWindowsHookEx, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL,
         WM_KEYDOWN, WM_QUIT, WM_SYSKEYDOWN, WM_MOUSEMOVE,
     },
 };
