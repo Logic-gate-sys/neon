@@ -4,6 +4,10 @@
 //! execution and user-facing surfaces through the shared protocol contracts.
 
 pub mod ai_bridge;
+pub mod context_graph;
+pub mod permissions;
+pub mod store;
+pub mod undo_manager;
 pub mod model_management;
 pub mod task;
 pub mod workflow;
