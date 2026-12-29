@@ -89,7 +89,9 @@ impl ContextGraph {
                 ids.push(edge.from.as_str());
             }
         }
-        ids.into_iter().filter_map(|key| self.nodes.get(key)).collect()
+        ids.into_iter()
+            .filter_map(|key| self.nodes.get(key))
+            .collect()
     }
 
     pub fn set_anchor(
