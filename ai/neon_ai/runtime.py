@@ -554,25 +554,8 @@ class CapabilityRuntime:
                 for event in events
             ]}
         if operation == "learning.skill.propose":
-            from .learning import DemonstrationEvent
-
-            raw_steps = payload.get("steps")
-            if not isinstance(raw_steps, list):
-                raise ValueError("Skill proposal requires a steps list.")
-            steps = tuple(
-                DemonstrationEvent(
-                    app_id=str(step.get("app_id", "")),
-                    action=str(step.get("action", "")),
-                    control_role=str(step.get("control_role", "")),
-                    target_label=step.get("target_label"),
-                    timestamp_ms=int(step.get("timestamp_ms", 0)),
-                )
-                for step in raw_steps if isinstance(step, dict)
-            )
-            if len(steps) != len(raw_steps):
-                raise ValueError("Skill proposal contains an invalid step.")
-            skill = self.learning.propose_skill(
-                str(payload.get("app_id", "")), str(payload.get("name", "")), steps
+            skill = self.learning.propose_recorded_skill(
+                str(payload.get("app_id", "")), str(payload.get("name", ""))
             )
             return {"skill_id": skill.skill_id, "status": skill.status}
         if operation == "learning.skill.verify":
