@@ -5,11 +5,7 @@
 //! neither pixels nor screenshot byte arrays cross the harness/UI IPC boundary.
 //! Capture is always window-scoped and refuses Neon's own overlay HWND.
 
-use std::{
-    ffi::c_void,
-    sync::Arc,
-    time::Duration,
-};
+use std::{ffi::c_void, sync::Arc, time::Duration};
 use windows::core::Interface;
 use windows_capture::{
     capture::{CaptureControl, Context, GraphicsCaptureApiHandler},
