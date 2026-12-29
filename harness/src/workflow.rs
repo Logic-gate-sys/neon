@@ -95,14 +95,7 @@ where
     C: PerceptionAdapter + InteractionAdapter + VerificationAdapter,
     S: ApprovalPresenter,
 {
-    run_workflow_with_yield_state(
-        request,
-        perception_policy,
-        planner,
-        computer,
-        surface,
-        None,
-    )
+    run_workflow_with_yield_state(request, perception_policy, planner, computer, surface, None)
 }
 
 /// Runs a workflow with an optional user-input yield state.
