@@ -254,3 +254,55 @@ struct StateCheckpointMetadata {
     target: String,
     snapshot_bytes: Vec<u8>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    struct NoopState;
+
+    impl StateCheckpointAdapter for NoopState {
+        fn capture_state(&mut self, _target: &str) -> Result<Vec<u8>, ExecutorError> {
+            Ok(Vec::new())
+        }
+
+        fn restore_state(
+            &mut self,
+            _target: &str,
+            _snapshot: &[u8],
+        ) -> Result<(), ExecutorError> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn persisted_file_undo_survives_manager_restart() {
+        let root = std::env::temp_dir().join(format!(
+            "neon-undo-test-{}",
+            CHECKPOINT_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let target = root.join("document.txt");
+        fs::write(&target, "before").unwrap();
+
+        let store = HarnessStore::open_in_memory().unwrap();
+        {
+            let files = FileCheckpointStore::new(root.join("snapshots")).unwrap();
+            let mut manager = UndoManager::with_store(files, NoopState, store.clone());
+            manager
+                .checkpoint_file("task-1", "item-1", &target)
+                .unwrap();
+        }
+
+        fs::write(&target, "after").unwrap();
+        {
+            let files = FileCheckpointStore::new(root.join("snapshots")).unwrap();
+            let mut manager = UndoManager::with_store(files, NoopState, store);
+            assert_eq!(manager.undo_persisted_task("task-1").unwrap(), 1);
+        }
+
+        assert_eq!(fs::read_to_string(&target).unwrap(), "before");
+        fs::remove_dir_all(root).unwrap();
+    }
+}
