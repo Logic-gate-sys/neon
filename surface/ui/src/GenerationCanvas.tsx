@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { emit } from "./bridge";
@@ -51,7 +51,7 @@ function safeSvg(markup: string): string {
       else visit(child);
     }
     for (const attribute of Array.from(element.attributes)) {
-      if (!svgAttributes.has(attribute.name) || /url\\s*\\(|javascript:|data:/i.test(attribute.value)) {
+      if (!svgAttributes.has(attribute.name) || /url\s*\(|javascript:|data:/i.test(attribute.value)) {
         element.removeAttribute(attribute.name);
       }
     }
@@ -109,6 +109,8 @@ export default function GenerationCanvas() {
   const [spec, setSpec] = useState<VisualSpec>(demoSpec);
   const [values, setValues] = useState<Record<string, number>>({ mass: 2.4 });
   const [selectedTab, setSelectedTab] = useState<Record<string, string>>({ views: "Explore" });
+  const specRef = useRef(spec);
+  useEffect(() => { specRef.current = spec; }, [spec]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -123,12 +125,12 @@ export default function GenerationCanvas() {
         setValues(current => ({ ...current, [message.name!]: message.value! }));
       }
       if (message.type === "surface.anchor" && typeof message.anchorId === "string" && typeof message.value === "number" && Number.isFinite(message.value)) {
-        const binding = spec.bindings?.find(item => item.source_anchor === message.anchorId && item.direction !== "target_to_source");
+        const binding = specRef.current.bindings?.find(item => item.source_anchor === message.anchorId && item.direction !== "target_to_source");
         if (binding?.variable) setValues(current => ({ ...current, [binding.variable!]: message.value! }));
       }
     };
     window.chrome?.webview?.addEventListener("message", onMessage);
-  }, [spec]);
+  }, []);
 
   const onVariable = (name: string, value: number) => {
     setValues(current => ({ ...current, [name]: value }));
@@ -140,10 +142,9 @@ export default function GenerationCanvas() {
     }
   };
 
-  const components = useMemo(() => spec.components, [spec]);
   return <div className="generation-body">
     <div className="canvas-head"><div><span className="eyebrow">GENERATED WORKSPACE</span><h2>{spec.title}</h2></div></div>
-    {components.map(component => <ComponentView key={component.id} component={component} values={values} onVariable={onVariable} selectedTab={selectedTab} onTab={(id, tab) => setSelectedTab(current => ({ ...current, [id]: tab }))}/>)}
+    {spec.components.map(component => <ComponentView key={component.id} component={component} values={values} onVariable={onVariable} selectedTab={selectedTab} onTab={(id, tab) => setSelectedTab(current => ({ ...current, [id]: tab }))}/>)}
     <div className="canvas-bottom"><span className="muted small">Generated from a validated visual specification.</span><span className="muted small">{spec.spec_id}</span></div>
   </div>;
 }
