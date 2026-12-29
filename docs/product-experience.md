@@ -144,3 +144,120 @@ above. The executable previously opened a console window and relied on
 console output for status; the native GUI launch path is being corrected.
 The next surface milestone must replace the dialog-first entry flow rather
 than merely restyle its buttons.
+
+
+## Visual system and composition
+
+The reference screens use the desktop and the user's real applications as the
+primary canvas. Neon should feel like a thin, quiet layer above that work.
+These are implementation constraints, not optional decoration.
+
+### Surface language
+
+- Use a dark, neutral graphite surface with restrained translucency and a
+  subtle edge/shadow. The underlying app must remain visually dominant.
+- Use one restrained cool accent for active targeting, links and primary
+  actions. Reserve success, warning and failure colors for actual state.
+- Use the Windows system typeface (Segoe UI / Segoe UI Variable) and familiar
+  iconography. Avoid developer-style monospace labels in normal use.
+- Keep a consistent 8 px spacing rhythm, compact cards, generous internal
+  padding and softly rounded corners.
+- Avoid large gradients, neon glow effects, dense borders, dashboard grids,
+  oversized headings and explanatory paragraphs.
+- Technical metadata such as provider IDs, accessibility node IDs, model
+  confidence and raw graph edges belongs in diagnostics, never in the
+  everyday surface.
+
+### Layer Dock composition
+
+The dock is a single floating horizontal capsule near the lower desktop edge.
+Its three equal-weight mode controls are Voice, Interact and Conversation.
+A small collapse handle reduces it to a compact re-open affordance. Secondary
+system/app shortcuts and settings sit apart from the three mode controls.
+The dock must not cover the active application's primary controls and must
+not steal focus merely by appearing.
+
+The dock is a persistent surface. Choosing a mode changes the active
+interaction state; it must not destroy the dock process and recreate a
+different window for every step. Mode selection should open a contextual
+surface anchored to the active app, selected object or pointer location.
+
+### Six screen compositions
+
+1. **Perception & Context** — keep the source PDF and creative application
+   visible. Draw a restrained thread from the selected passage to its related
+   clip or timeline object. Use focus rings and translucent Before/After
+   ghost overlays. A single compact pill near the top of the affected app
+   reports the preview and offers Apply / Cancel. Do not put the relationship
+   in a chat transcript.
+
+2. **Reasoning & Planning** — place a compact card beside the active timeline
+   or work region. Show a short natural-language title and roughly three
+   ordered, editable steps. The card has Edit and Start plan actions. It must
+   not cover the timeline or turn into a full-screen task wizard.
+
+3. **Execution & Verification** — keep the target application visible and
+   show a small contextual progress card near the affected region. Each row
+   has a clear completed, active, waiting or failed state. Completed reversible
+   items expose Undo; editable items expose Tweak. Pause/Stop and Voice remain
+   reachable from the dock. User input immediately yields control.
+
+4. **Generation** — place an on-demand interactive workspace beside the source
+   document or selected material. Explore, Derive and Animate are peer tabs.
+   Parameter controls, plots and diagrams update together; source variables
+   can be targeted directly. A one-line inquiry popover stays anchored to the
+   selected concept. Close the workspace to release its resources.
+
+5. **Learning & Onboarding** — show a simple visual relationship between
+   demonstrated controls only when it helps the user understand a proposed
+   workflow. Keep the map quiet and legible; do not expose raw internal node
+   graphs. Ask the user to Keep or reject the proposed shortcut or behavior.
+
+6. **Layer Dock & Anchored Conversation** — keep the dock visible and show
+   Conversation as a compact popover beside the relevant selection or app
+   region. It can show a short answer and a single-line follow-up field. It is
+   not a standalone chat window and does not take over the desktop.
+
+### Interaction and state grammar
+
+- **Previewing**: changes are visible as ghosts/highlights and are not yet
+  committed.
+- **Working**: the active item is identified in context; the rest of the app
+  remains usable.
+- **Verified**: the result is confirmed by observation. Do not use this label
+  just because an API call returned successfully.
+- **Paused / yielded**: physical mouse or keyboard input pauses automation
+  immediately and makes the user's control explicit.
+- **Failed**: identify the affected item and offer a safe retry, Undo or
+  dismissal when available.
+
+Every destructive or externally visible action needs a reviewable preview.
+Undo and Tweak belong beside the individual result, not in a global log.
+Dismissal never implies approval. The dock, cards and popovers must remain
+usable with keyboard navigation and screen readers.
+
+### Runtime and launch behavior
+
+The native surface is an independent user-facing process boundary. It must
+start without a terminal, remain responsive if an AI provider or worker is
+unavailable, and never expose worker stdout/stderr as a user interface.
+Diagnostics go to a user-local log. Model downloads and other long-running
+operations report progress, cancellation and completion inside the surface.
+The user should be able to launch Neon by double-clicking its quiet launcher.
+
+## UI acceptance gate
+
+The existing floating dock redraw is only the first surface correction. It
+does not yet satisfy the product experience. Do not describe the UI as complete
+until all of the following are true:
+
+- [ ] Persistent dock with collapse/re-open behavior and non-activating display.
+- [ ] No centered mode, target-selection, approval or result dialogs in the
+  normal interaction path.
+- [ ] Contextual target selection and plan review cards over the real app.
+- [ ] Before/After previews and cross-application visual linking.
+- [ ] Per-item execution states, Undo/Tweak and immediate physical yield.
+- [ ] Anchored Conversation and on-demand Generation workspace.
+- [ ] Learning review with explicit Keep / reject.
+- [ ] Native model download progress, cancellation and completion.
+- [ ] Quiet launch path verified on a clean Windows machine.
