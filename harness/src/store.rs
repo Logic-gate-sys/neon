@@ -246,6 +246,7 @@ impl HarnessStore {
 
     /// Loads sqlite-vec as an optional SQLite extension. The extension is not
     /// required for the core store or its exact-key retrieval paths.
+    #[cfg(feature = "sqlite-vec")]
     pub fn load_optional_vector_extension(
         &self,
         extension_path: impl AsRef<Path>,
