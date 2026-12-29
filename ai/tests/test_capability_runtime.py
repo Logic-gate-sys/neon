@@ -20,3 +20,35 @@ def test_grounding_operation_fails_clearly_when_directml_adapter_is_not_configur
 
     with pytest.raises(LocalRuntimeError, match="not configured"):
         runtime.dispatch("grounding.detect", {"frame_id": "frame-1", "changed_regions": []})
+
+def test_skill_verification_requires_executor_replay_verifier():
+    from neon_ai.learning import DemonstrationEvent
+
+    runtime = CapabilityRuntime(skill_verifier=lambda skill: len(skill.steps) == 1)
+    skill = runtime.learning.propose_skill(
+        "editor", "Save project", [DemonstrationEvent("editor", "click", "button", "Save")]
+    )
+
+    result = runtime.dispatch("learning.skill.verify", {"skill_id": skill.skill_id})
+
+    assert result == {
+        "skill_id": skill.skill_id, "status": "verified", "verified": True
+    }
+
+
+def test_bridge_dispatches_visual_generation_without_starting_planner():
+    from neon_ai.bridge import dispatch_from_payload
+
+    result = dispatch_from_payload({
+        "operation": "generation.create",
+        "payload": {
+            "spec": {
+                "spec_id": "bridge-visual",
+                "title": "Generated plot",
+                "components": [{"id": "plot", "type": "plot", "points": [[0, 1]]}],
+                "bindings": [],
+            }
+        },
+    })
+
+    assert result["visual_spec"]["spec_id"] == "bridge-visual"
