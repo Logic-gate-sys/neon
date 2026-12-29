@@ -437,10 +437,18 @@ class CapabilityRuntime:
         if operation == "context.snapshot":
             return {"events": self.context.snapshot()}
         if operation == "grounding.detect":
-            from .grounding import ChangedRegion, OnnxUiElementDetector, SharedMemoryFrameResolver
+            from .grounding import (
+                ChangedRegion,
+                GroundingError,
+                OnnxUiElementDetector,
+                SharedMemoryFrameResolver,
+            )
 
             if self.grounding is None:
-                self.grounding = OnnxUiElementDetector.from_env()
+                try:
+                    self.grounding = OnnxUiElementDetector.from_env()
+                except GroundingError as exc:
+                    raise LocalRuntimeError(str(exc)) from exc
             if self.frame_resolver is None:
                 self.frame_resolver = SharedMemoryFrameResolver()
 
