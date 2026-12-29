@@ -28,7 +28,6 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-
 #[cfg(target_os = "windows")]
 fn main() {
     if let Err(error) = run() {
