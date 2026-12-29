@@ -3,7 +3,9 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 #[cfg(not(target_os = "windows"))]
-compile_error!("The Neon bootstrap desktop executable currently targets Windows.");
+fn main() {
+    eprintln!("Neon desktop adapters are not available for this operating system yet.");
+}
 
 #[cfg(target_os = "windows")]
 use neon_executor::{perception::TargetDiscoveryAdapter, windows::WindowsDesktopAdapter};
