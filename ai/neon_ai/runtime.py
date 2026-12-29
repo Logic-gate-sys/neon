@@ -12,6 +12,9 @@ import socket
 import subprocess
 import threading
 import time
+from collections import deque
+from threading import RLock
+from typing import Any
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -314,15 +317,6 @@ def _stop_process(process: subprocess.Popen[bytes], timeout: float) -> None:
 
 # Capability services below are deliberately separate from LlamaCppRuntime:
 # speech/vision adapters are optional and never alter model catalogue/routing.
-from collections import deque
-from threading import RLock
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from .generation import VisualGenerationService
-    from .learning import SkillLearningService
-
-
 class SharedLiveContext:
     """Bounded in-memory context shared by Voice, Interact and Conversation."""
 
@@ -384,7 +378,42 @@ class CapabilityRuntime:
         self.generation = generation or VisualGenerationService()
         self.learning = learning or SkillLearningService()
 
-    def dispatch(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+
+    def configure_voice(self, provider: Any) -> None:
+        """Configure local VAD/STT/TTS adapters around the selected reasoning provider."""
+        import os
+
+        from .voice import (
+            ContextualSpeechAssistant, FasterWhisperSTT, KokoroTTS,
+            PiperTTS, SileroVad, VoiceLoop,
+        )
+
+        whisper_path = os.environ.get("NEON_WHISPER_MODEL_PATH")
+        if not whisper_path:
+            raise LocalRuntimeError(
+                "Set NEON_WHISPER_MODEL_PATH to an installed local faster-whisper model."
+            )
+        stt = FasterWhisperSTT(
+            whisper_path,
+            device=os.environ.get("NEON_WHISPER_DEVICE", "auto"),
+            compute_type=os.environ.get("NEON_WHISPER_COMPUTE", "int8"),
+        )
+        piper_path = os.environ.get("NEON_PIPER_MODEL_PATH")
+        if piper_path:
+            tts = PiperTTS(piper_path, config_path=os.environ.get("NEON_PIPER_CONFIG_PATH"))
+        elif os.environ.get("NEON_VOICE_TTS", "piper").lower() == "kokoro":
+            tts = KokoroTTS(
+                language_code=os.environ.get("NEON_KOKORO_LANGUAGE", "a"),
+                voice=os.environ.get("NEON_KOKORO_VOICE", "af_heart"),
+            )
+        else:
+            raise LocalRuntimeError(
+                "Configure NEON_PIPER_MODEL_PATH or select NEON_VOICE_TTS=kokoro."
+            )
+        self.voice = VoiceLoop(
+            SileroVad(), stt, tts, ContextualSpeechAssistant(provider), self.context
+        )
+\n    def dispatch(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Execute a bounded capability request; optional adapters are injected."""
         if operation == "context.append":
             self.context.append(
