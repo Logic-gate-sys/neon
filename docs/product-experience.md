@@ -26,6 +26,21 @@ The dock presents three peer interaction modes:
 Application shortcuts, utilities, and settings are secondary dock affordances;
 model management is not a fourth interaction mode.
 
+These are three peer ways to work with the same live task context, not three
+separate assistants or destinations. Voice, Interact and Conversation can each
+read and contribute relevant context; changing modes must not reset the active
+selection, cross-app links, task plan or current discussion. Conversation is
+contextual dialogue—not a chatbot home screen or the product's central shell.
+
+- **Voice** is a local two-way loop: speech activity detection, transcription,
+  shared-context reasoning, and spoken response. It remains available while
+  Neon is interacting with an application.
+- **Interact** grounds pointing and selection in the active app, including
+  custom-rendered controls that do not expose accessibility metadata.
+- **Conversation** provides concise grounded dialogue beside the current
+  selection or application region. It can hand a request to Voice or Interact
+  without creating a separate conversation-only workspace.
+
 ## Six essential experiences
 
 ### 1. Perception and context
@@ -40,6 +55,8 @@ Acceptance criteria:
 - Context is anchored to actual selected windows and content, not a generic
   chat transcript.
 - Related objects can be highlighted across applications.
+- Custom GPU-rendered canvases are grounded from changed regions, not repeated
+  full-window scans.
 - Changes are previewed before committing.
 - The overlay does not obscure the underlying application unnecessarily.
 
@@ -76,8 +93,10 @@ both a plot and a physical diagram. Include Explore, Derive and Animate modes
 and a compact anchored inquiry.
 
 Acceptance criteria:
-- Visuals are interactive artifacts, not images pasted into chat.
-- Variables are linked bidirectionally where meaningful.
+- Visuals are interactive declarative artifacts (tabs, plots, diagrams,
+  equations and bound controls), not images pasted into chat.
+- Source anchors and generated controls can share bidirectional variable links
+  where meaningful; generated specs never contain native window-management code.
 - The workspace is loaded on demand and released when closed.
 - Source material remains visible and connected to the generated artifact.
 
@@ -90,7 +109,12 @@ helps explain the learning process. Ask the user to Keep or reject a proposed
 shortcut or behavior.
 
 Acceptance criteria:
-- Learning is based on user-authorized observations and feedback.
+- Learning combines local app documentation with user-authorized passive
+  demonstrations of semantic controls; it does not retain raw screen or typed
+  content as a workflow recipe.
+- A proposed skill remains tentative until a replay verifier confirms it.
+- "Not right" and user corrections invalidate the verified state and trigger
+  review before reuse.
 - Proposed learned behavior is reviewable and rejectable.
 - Neon does not silently turn uncertain observations into autonomous actions.
 - The user-facing experience avoids exposing raw internal node graphs unless
@@ -108,7 +132,8 @@ Acceptance criteria:
 - It can collapse to a small handle and reappear predictably.
 - Mode selection opens the relevant contextual interaction rather than
   terminating the dock process.
-- Conversation is one peer mode, never the default full-screen workspace.
+- Voice, Interact and Conversation are equal peer modes sharing one live
+  context; Conversation is never the default full-screen workspace.
 
 ## Shared interaction rules
 
