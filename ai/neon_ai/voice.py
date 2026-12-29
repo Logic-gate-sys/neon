@@ -143,11 +143,9 @@ class KokoroTTS:
 
     def _get_pipeline(self) -> Any:
         if self._pipeline is None:
-            try:
-                from kokoro import KPipeline
-            except ImportError as exc:
-                raise VoiceError("Install kokoro to enable local speech synthesis.") from exc
-            self._pipeline = KPipeline(lang_code=self.language_code)
+            raise VoiceError(
+                "Kokoro requires an already-loaded local pipeline; inject it with pipeline=."
+            )
         return self._pipeline
 
     def synthesize(self, request: SpeechSynthesisRequest) -> SpeechAudio:
