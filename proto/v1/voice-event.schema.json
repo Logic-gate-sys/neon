@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neon:proto:v1:voice-event.schema.json",
+  "title": "Neon Voice Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "event_id",
+    "kind",
+    "occurred_at_unix_ms"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "vad_started",
+        "vad_stopped",
+        "transcript",
+        "spoken_intent",
+        "tts_started",
+        "tts_stopped",
+        "tts_interrupted"
+      ]
+    },
+    "occurred_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object",
+      "default": {}
+    }
+  },
+  "$comment": "Payload fields: transcript={text,final,locale?}; spoken_intent={intent_id,utterance,confidence?}; VAD and TTS cues may include session_id and audio_ref. Audio bytes are transported out-of-band."
+}
