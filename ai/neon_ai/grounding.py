@@ -214,8 +214,9 @@ class SharedMemoryFrameResolver:
         if expected_bytes > 100_000_000:
             raise ValueError("Shared frame exceeds the 100 MB safety limit.")
         try:
-            import numpy as np
             from multiprocessing import shared_memory
+
+            import numpy as np
         except ImportError as exc:
             raise GroundingError("Shared-memory frame resolution requires numpy.") from exc
         memory = shared_memory.SharedMemory(name=frame_id, create=False)
