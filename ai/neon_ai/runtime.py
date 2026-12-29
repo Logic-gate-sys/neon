@@ -594,7 +594,9 @@ class CapabilityRuntime:
                 ):
                     raise ValueError("Executor verification evidence is invalid.")
                 passed = all(outcome["verified"] for outcome in outcomes)
-                verifier = lambda _skill: passed
+
+                def verifier(_skill: Any) -> bool:
+                    return passed
             skill = self.learning.verify_skill(
                 str(payload.get("skill_id", "")), verifier
             )
