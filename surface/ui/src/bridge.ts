@@ -5,10 +5,18 @@ export type NeonMessage =
   | { type: "task.reject"; taskId: string; revision: number }
   | { type: "task.undo"; checkpointId: string }
   | { type: "task.tweak"; stepId: string }
-  | { type: "canvas.variable"; name: string; value: number };
+  | { type: "canvas.variable"; name: string; value: number }
+  | { type: "canvas.anchor"; anchorId: string; value: number };
 
 declare global {
-  interface Window { chrome?: { webview?: { postMessage: (message: unknown) => void; addEventListener: (name: string, cb: (event: MessageEvent) => void) => void } } }
+  interface Window {
+    chrome?: {
+      webview?: {
+        postMessage: (message: unknown) => void;
+        addEventListener: (name: string, cb: (event: MessageEvent) => void) => void;
+      };
+    };
+  }
 }
 
 export function emit(message: NeonMessage) {
