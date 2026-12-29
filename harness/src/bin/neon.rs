@@ -28,30 +28,12 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-#[cfg(target_os = "windows")]
-use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
-
-#[cfg(target_os = "windows")]
-fn to_wide(value: &str) -> Vec<u16> {
-    value.encode_utf16().chain(std::iter::once(0)).collect()
-}
 
 #[cfg(target_os = "windows")]
 fn main() {
     if let Err(error) = run() {
         log_message(format!("Fatal: {error}"));
-        let title = to_wide("Neon");
-        let message = to_wide(&format!(
-            "Neon could not start or complete the workflow.\\n\\n{error}\\n\\nSee the Neon log in your local application data folder."
-        ));
-        unsafe {
-            MessageBoxW(
-                std::ptr::null_mut(),
-                message.as_ptr(),
-                title.as_ptr(),
-                MB_OK | MB_ICONERROR,
-            );
-        }
+        eprintln!("Neon could not start or complete the workflow: {error}");
         std::process::exit(1);
     }
 }
