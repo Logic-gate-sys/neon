@@ -73,6 +73,8 @@ to return to metadata-only behavior.
 
 The connected desktop workflow currently supports selecting a visible window, proposing a typed focus_window or minimize_window action, reviewing and approving the plan, and independently verifying the resulting window state. Minimizing is reversible by focusing the same window again. Other goals are rejected rather than converted into arbitrary commands.
 
-Voice and Conversation are visible Layer Dock modes but are not wired to live capabilities yet. Neon does not currently read screen contents, inspect accessibility trees, type into applications, click controls, or manipulate files. The model library is available from the Layer Dock; download progress is currently reported in the launching console, and cancelling a download uses Ctrl+C in that console.
+Voice and Conversation are visible Layer Dock modes but are not wired to live capabilities yet. Neon does not currently read screen contents, inspect accessibility trees, type into applications, click controls, or manipulate files. The model library is available from the Layer Dock; download progress and cancellation are not yet surfaced in the native UI; this is a known usability gap being addressed separately.
+
+Neon runs as a native GUI process and writes diagnostic messages to `%LOCALAPPDATA%\\Neon\\logs\\neon.log`; it does not require a console window for normal launch.
 
 The package is an early MVP build, not a signed installer. Windows SmartScreen may display an unknown-publisher warning. Review the source and build provenance before running software from any source.
