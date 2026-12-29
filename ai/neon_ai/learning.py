@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import hashlib
-import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable
+from collections.abc import Callable, Iterable
+from typing import ClassVar
 
 
 class LearningError(RuntimeError):
@@ -74,8 +74,8 @@ class DemoRecorder:
     pixels are intentionally excluded from the event contract.
     """
 
-    _ALLOWED_ACTIONS = {"click", "select", "drag", "navigate", "toggle", "invoke"}
-    _SENSITIVE_ROLES = {"password", "text_entry", "editable_text", "clipboard", "secret"}
+    _ALLOWED_ACTIONS: ClassVar[frozenset[str]] = frozenset({"click", "select", "drag", "navigate", "toggle", "invoke"})
+    _SENSITIVE_ROLES: ClassVar[frozenset[str]] = frozenset({"password", "text_entry", "editable_text", "clipboard", "secret"})
 
     def __init__(self) -> None:
         self._recording_app: str | None = None
