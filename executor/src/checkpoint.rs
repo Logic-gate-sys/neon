@@ -82,6 +82,36 @@ impl FileCheckpointStore {
         })
     }
 
+    /// Reopens a persisted checkpoint after the harness has restarted.
+    /// IDs are restricted to a safe filename alphabet before joining the store root.
+    pub fn reopen(
+        &self,
+        id: &str,
+        original_path: impl Into<PathBuf>,
+    ) -> Result<FileCheckpoint, ExecutorError> {
+        if !id.starts_with("checkpoint-")
+            || !id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        {
+            return Err(ExecutorError::new("invalid checkpoint identifier"));
+        }
+        let shadow_path = self.root.join(format!("{id}.shadow"));
+        let metadata = fs::symlink_metadata(&shadow_path).map_err(|error| {
+            ExecutorError::new(format!("could not inspect persisted checkpoint: {error}"))
+        })?;
+        if !metadata.is_file() || metadata.file_type().is_symlink() {
+            return Err(ExecutorError::new(
+                "persisted checkpoint is not a regular shadow file",
+            ));
+        }
+        Ok(FileCheckpoint {
+            id: CheckpointId(id.to_owned()),
+            original_path: original_path.into(),
+            shadow_path,
+        })
+    }
+
     /// Restore to a sibling temporary file, then replace the original. The
     /// shadow is consumed only after the replacement succeeds.
     pub fn restore(&self, checkpoint: FileCheckpoint) -> Result<(), ExecutorError> {
