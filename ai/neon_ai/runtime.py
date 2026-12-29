@@ -415,7 +415,8 @@ class CapabilityRuntime:
         self.voice = VoiceLoop(
             SileroVad(), stt, tts, ContextualSpeechAssistant(provider), self.context
         )
-\n    def dispatch(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+
+    def dispatch(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Execute a bounded capability request; optional adapters are injected."""
         if operation == "context.append":
             self.context.append(
