@@ -11,7 +11,7 @@ use std::sync::{
 };
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
-    Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, PAINTSTRUCT, RoundRect, SetBkMode, SetTextColor, TRANSPARENT, DT_CENTER, DT_SINGLELINE, DT_VCENTER},
+    Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect, SetBkMode, SetTextColor, COLOR_WINDOW, TRANSPARENT, DT_CENTER, DT_SINGLELINE, DT_VCENTER},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
