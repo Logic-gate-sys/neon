@@ -26,7 +26,10 @@ from .contracts import (
     TaskPlan,
 )
 from .downloader import DownloadCancelled, DownloadError, DownloadResult, ModelDownloadManager
+from .generation import VisualGenerationService, VisualSpec, VisualSpecError, validate_visual_spec
+from .grounding import ChangedRegion, GroundedElement, GroundingError, OnnxUiElementDetector
 from .hardware import current_hardware_snapshot
+from .learning import DemoRecorder, LearningError, SkillLearningService, WorkflowSkill
 from .local_provider import LlamaCppPlanningProvider
 from .model_manager import ModelAvailability, ModelInstallResult, ModelManager, ModelManagerError
 from .planner import PlanningError, create_plan
@@ -34,10 +37,18 @@ from .provider_factory import create_planning_provider_from_env
 from .providers import ModelProvider, ModelProviderError, OpenAICompatibleProvider
 from .registry import InstalledArtifact, InstalledModel, InstalledModelRegistry, RegistryError
 from .routed_provider import RoutedModelProvider
-from .runtime import LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError, RuntimeSession
+from .runtime import CapabilityRuntime, LlamaCppConfig, LlamaCppRuntime, LocalRuntimeError, RuntimeSession, SharedLiveContext
+from .voice import ContextualSpeechAssistant, FasterWhisperSTT, KokoroTTS, PiperTTS, SileroVad, VoiceLoop, VoiceTurn
 
 __all__ = [
+    "CapabilityRuntime",
     "CatalogueError",
+    "ChangedRegion",
+    "ContextualSpeechAssistant",
+    "DemoRecorder",
+    "FasterWhisperSTT",
+    "GroundedElement",
+    "GroundingError",
     "CatalogueModel",
     "DownloadCancelled",
     "DownloadError",
@@ -51,8 +62,10 @@ __all__ = [
     "LlamaCppConfig",
     "LlamaCppPlanningProvider",
     "LlamaCppRuntime",
+    "LearningError",
     "LocalRuntimeError",
     "ModelAvailability",
+    "OnnxUiElementDetector",
     "ModelCatalogue",
     "ModelDownloadManager",
     "ModelInstallResult",
@@ -65,17 +78,28 @@ __all__ = [
     "OpenAICompatibleProvider",
     "PlannedAction",
     "PlanningContext",
+    "PiperTTS",
     "PlanningError",
     "ReasoningCapability",
     "RegistryError",
     "RiskLevel",
     "RoutedModelProvider",
     "RuntimeSession",
+    "SharedLiveContext",
+    "SileroVad",
+    "SkillLearningService",
     "SpeechAudio",
+    "KokoroTTS",
     "SpeechGenerationCapability",
     "SpeechRecognitionCapability",
     "SpeechSynthesisRequest",
     "TaskPlan",
+    "VisualGenerationService",
+    "VisualSpec",
+    "VisualSpecError",
+    "VoiceLoop",
+    "VoiceTurn",
+    "WorkflowSkill",
     "Transcript",
     "TranscriptionRequest",
     "VisionCapability",
@@ -86,5 +110,6 @@ __all__ = [
     "create_planning_provider_from_env",
     "current_hardware_snapshot",
     "load_catalogue",
+    "validate_visual_spec",
 
 ]
