@@ -135,7 +135,7 @@ def validate_visual_spec(payload: dict[str, Any]) -> VisualSpec:
             if (
                 not isinstance(expression, str)
                 or len(expression) > 8_000
-                or re.search(r"\\\\(?:input|include|write18|href|htmlClass)\\b", expression)
+                or re.search(r"\\(?:input|include|write18|href|htmlClass)\b", expression)
             ):
                 raise VisualSpecError("LaTeX expression is invalid or contains unsupported commands.")
         elif kind == "slider":
