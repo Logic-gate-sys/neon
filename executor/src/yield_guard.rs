@@ -5,9 +5,9 @@
 //! event. Windows installs low-level hooks on a dedicated message-pump thread.
 
 use std::sync::{
+    Arc,
     atomic::{AtomicBool, Ordering},
     mpsc::{self, Receiver, Sender},
-    Arc,
 };
 
 /// Input that requires autonomous work to yield immediately.
