@@ -381,7 +381,7 @@ class CapabilityRuntime:
         self.skill_verifier = skill_verifier
 
 
-    def configure_voice(self, provider: Any) -> None:
+    def configure_voice(self, provider: Any, *, kokoro_pipeline: Any | None = None) -> None:
         """Configure local VAD/STT/TTS adapters around the selected reasoning provider."""
         import os
 
@@ -408,9 +408,14 @@ class CapabilityRuntime:
         if piper_path:
             tts = PiperTTS(piper_path, config_path=os.environ.get("NEON_PIPER_CONFIG_PATH"))
         elif os.environ.get("NEON_VOICE_TTS", "piper").lower() == "kokoro":
+            if kokoro_pipeline is None:
+                raise LocalRuntimeError(
+                    "Kokoro mode requires an already-loaded local pipeline supplied by the host."
+                )
             tts = KokoroTTS(
                 language_code=os.environ.get("NEON_KOKORO_LANGUAGE", "a"),
                 voice=os.environ.get("NEON_KOKORO_VOICE", "af_heart"),
+                pipeline=kokoro_pipeline,
             )
         else:
             raise LocalRuntimeError(
