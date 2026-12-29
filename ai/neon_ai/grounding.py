@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 
 class GroundingError(RuntimeError):
@@ -79,7 +80,7 @@ class OnnxUiElementDetector:
             raise ValueError("input_size must contain positive width and height.")
 
     @classmethod
-    def from_env(cls, **kwargs: Any) -> "OnnxUiElementDetector":
+    def from_env(cls, **kwargs: Any) -> OnnxUiElementDetector:
         import os
 
         model_path = os.environ.get("NEON_GROUNDING_ONNX")
