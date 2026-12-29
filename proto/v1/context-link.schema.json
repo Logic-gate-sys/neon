@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neon:proto:v1:context-link.schema.json",
+  "title": "Neon Context Link v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "link_id",
+    "source",
+    "destination",
+    "relation"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "v1"
+    },
+    "link_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "$ref": "#/$defs/context_ref"
+    },
+    "destination": {
+      "$ref": "#/$defs/context_ref"
+    },
+    "relation": {
+      "enum": [
+        "references",
+        "derived_from",
+        "synchronized_with",
+        "explains",
+        "maps_to"
+      ]
+    },
+    "label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 160
+    },
+    "created_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "context_ref": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "target_id"
+          ],
+          "properties": {
+            "kind": {
+              "const": "window"
+            },
+            "target_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "uri"
+          ],
+          "properties": {
+            "kind": {
+              "const": "file"
+            },
+            "uri": {
+              "type": "string",
+              "minLength": 1
+            },
+            "page": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "line_start": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "line_end": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "target_id",
+            "region_id",
+            "bounds"
+          ],
+          "properties": {
+            "kind": {
+              "const": "ui_region"
+            },
+            "target_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bounds": {
+              "$ref": "#/$defs/physical_rect"
+            }
+          }
+        }
+      ]
+    },
+    "physical_rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coordinate_space",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "coordinate_space": {
+          "const": "physical_pixels"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
