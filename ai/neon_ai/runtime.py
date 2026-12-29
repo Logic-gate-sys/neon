@@ -13,12 +13,12 @@ import subprocess
 import threading
 import time
 from collections import deque
-from threading import RLock
-from typing import Any
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from threading import RLock
+from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
@@ -320,7 +320,7 @@ def _stop_process(process: subprocess.Popen[bytes], timeout: float) -> None:
 class SharedLiveContext:
     """Bounded in-memory context shared by Voice, Interact and Conversation."""
 
-    _SOURCES = {"voice", "interact", "conversation", "assistant", "system"}
+    _SOURCES: ClassVar[frozenset[str]] = frozenset({"voice", "interact", "conversation", "assistant", "system"})
 
     def __init__(self, *, max_events: int = 256) -> None:
         if max_events < 1:
@@ -386,8 +386,12 @@ class CapabilityRuntime:
         import os
 
         from .voice import (
-            ContextualSpeechAssistant, FasterWhisperSTT, KokoroTTS,
-            PiperTTS, SileroVad, VoiceLoop,
+            ContextualSpeechAssistant,
+            FasterWhisperSTT,
+            KokoroTTS,
+            PiperTTS,
+            SileroVad,
+            VoiceLoop,
         )
 
         whisper_path = os.environ.get("NEON_WHISPER_MODEL_PATH")
