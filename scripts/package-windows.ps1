@@ -25,6 +25,7 @@ try {
 
         Copy-Item (Join-Path $repoRoot "target\release\neon.exe") (Join-Path $stage "neon.exe")
         Copy-Item (Join-Path $PSScriptRoot "launch-neon.ps1") $stage
+        Copy-Item (Join-Path $PSScriptRoot "launch-neon.vbs") $stage
         Copy-Item (Join-Path $repoRoot "README.md") $stage
         Copy-Item (Join-Path $repoRoot "docs\roadmap.md") $stage
         Copy-Item (Join-Path $PSScriptRoot "WINDOWS-QUICKSTART.md") $stage
