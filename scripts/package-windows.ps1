@@ -30,6 +30,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Could not package the Neon AI Python module." }
 
         Copy-Item (Join-Path $repoRoot "target\release\neon.exe") (Join-Path $stage "neon.exe")
+        Copy-Item (Join-Path $repoRoot "surface\ui\dist\*") (Join-Path $stage "ui") -Recurse -Force
         Copy-Item (Join-Path $PSScriptRoot "launch-neon.ps1") $stage
         Copy-Item (Join-Path $PSScriptRoot "launch-neon.vbs") $stage
         Copy-Item (Join-Path $repoRoot "README.md") $stage
