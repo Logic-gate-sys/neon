@@ -5,12 +5,12 @@ use super::{UserInputObserver, YieldReason, YieldState};
 use crate::ExecutorError;
 use std::{
     ptr::null_mut,
-    sync::{mpsc, Mutex, OnceLock},
+    sync::{Mutex, OnceLock, mpsc},
     thread::{self, JoinHandle},
     time::Duration,
 };
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+    Foundation::{LPARAM, LRESULT, WPARAM},
     System::{
         LibraryLoader::GetModuleHandleW,
         Threading::GetCurrentThreadId,
@@ -99,7 +99,7 @@ impl UserInputObserver for WindowsUserInputObserver {
 
                 let _ = ready_tx.send(Ok(thread_id));
                 let mut message = unsafe { std::mem::zeroed::<MSG>() };
-                while unsafe { GetMessageW(&mut message, null_mut::<HWND>(), 0, 0) } > 0 {
+                while unsafe { GetMessageW(&mut message, null_mut(), 0, 0) } > 0 {
                     unsafe {
                         TranslateMessage(&message);
                         DispatchMessageW(&message);
