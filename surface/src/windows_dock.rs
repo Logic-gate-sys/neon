@@ -11,10 +11,10 @@ use std::sync::{
 };
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
-    Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect, SetBkMode, SetTextColor, COLOR_WINDOW, TRANSPARENT, DT_CENTER, DT_SINGLELINE, DT_VCENTER},
+    Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect, SelectObject, SetBkMode, SetTextColor, COLOR_WINDOW, TRANSPARENT, DT_CENTER, DT_SINGLELINE, DT_VCENTER},
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
-        BN_CLICKED, BS_PUSHBUTTON, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
+        BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
         GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
         LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SetLayeredWindowAttributes,
@@ -316,62 +316,6 @@ fn create_label(
     }
 }
 
-fn create_mode_button(
-    parent: windows_sys::Win32::Foundation::HWND,
-    instance: windows_sys::Win32::Foundation::HINSTANCE,
-    text: &str,
-    identifier: u16,
-    x: i32,
-) {
-    let class = to_wide("BUTTON");
-    let label = to_wide(text);
-    unsafe {
-        CreateWindowExW(
-            0,
-            class.as_ptr(),
-            label.as_ptr(),
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
-            x,
-            88,
-            164,
-            36,
-            parent,
-            identifier as usize as HMENU,
-            instance,
-            std::ptr::null(),
-        );
-    }
-}
-
-fn create_secondary_button(
-    parent: HWND,
-    instance: HINSTANCE,
-    text: &str,
-    identifier: u16,
-    x: i32,
-    y: i32,
-    width: i32,
-) {
-    let class = to_wide("BUTTON");
-    let label = to_wide(text);
-    unsafe {
-        CreateWindowExW(
-            0,
-            class.as_ptr(),
-            label.as_ptr(),
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON as u32,
-            x,
-            y,
-            width,
-            34,
-            parent,
-            identifier as usize as HMENU,
-            instance,
-            std::ptr::null(),
-        );
-    }
-}
-
 fn create_goal_edit(parent: HWND, instance: HINSTANCE) -> Result<(), SurfaceError> {
     let class = to_wide("EDIT");
     let default_goal = to_wide("Focus the selected window and bring it to the foreground.");
@@ -551,7 +495,9 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
         let background = CreateSolidBrush(rgb(25, 28, 35));
         let surface = RECT { left: 0, top: 0, right: 520, bottom: 96 };
         FillRect(dc, &surface, background);
+        let previous_brush = SelectObject(dc, background as _);
         RoundRect(dc, 0, 0, 520, 96, 28, 28);
+        SelectObject(dc, previous_brush);
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, rgb(145, 158, 177));
         draw_text(dc, "NEON", RECT { left: 18, top: 10, right: 70, bottom: 32 });
