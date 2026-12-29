@@ -62,17 +62,13 @@ impl PermissionPolicy {
             }
             ActionRisk::Reversible if !has_checkpoint => PermissionDecision::RequireCheckpoint,
             ActionRisk::Reversible => PermissionDecision::Allow,
-            ActionRisk::Destructive
-                if self.maximum_tier < AutonomyTier::ApprovalRequired =>
-            {
+            ActionRisk::Destructive if self.maximum_tier < AutonomyTier::ApprovalRequired => {
                 PermissionDecision::Deny
             }
             ActionRisk::Destructive if approved => PermissionDecision::Allow,
             ActionRisk::Destructive => PermissionDecision::RequireApproval,
             ActionRisk::External if !self.allow_external => PermissionDecision::Deny,
-            ActionRisk::External
-                if self.maximum_tier < AutonomyTier::ApprovalRequired =>
-            {
+            ActionRisk::External if self.maximum_tier < AutonomyTier::ApprovalRequired => {
                 PermissionDecision::Deny
             }
             ActionRisk::External if approved => PermissionDecision::Allow,
