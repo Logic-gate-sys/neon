@@ -428,9 +428,12 @@ class CapabilityRuntime:
         if operation == "context.snapshot":
             return {"events": self.context.snapshot()}
         if operation == "grounding.detect":
-            if self.grounding is None or self.frame_resolver is None:
-                raise LocalRuntimeError("Local ONNX DirectML grounding is not configured.")
-            from .grounding import ChangedRegion
+            from .grounding import ChangedRegion, OnnxUiElementDetector, SharedMemoryFrameResolver
+
+            if self.grounding is None:
+                self.grounding = OnnxUiElementDetector.from_env()
+            if self.frame_resolver is None:
+                self.frame_resolver = SharedMemoryFrameResolver()
 
             frame_id = payload.get("frame_id")
             raw_regions = payload.get("changed_regions")
@@ -448,8 +451,21 @@ class CapabilityRuntime:
             )
             if len(regions) != len(raw_regions):
                 raise ValueError("Grounding contains an invalid changed region.")
-            frame = self.frame_resolver(frame_id)
-            detections = self.grounding.detect_changed_regions(frame, regions)
+            if hasattr(self.frame_resolver, "resolve"):
+                frame = self.frame_resolver.resolve(
+                    frame_id,
+                    width=int(payload.get("width", 0)),
+                    height=int(payload.get("height", 0)),
+                    channels=int(payload.get("channels", 4)),
+                )
+            else:
+                frame = self.frame_resolver(frame_id)
+            try:
+                detections = self.grounding.detect_changed_regions(frame, regions)
+            finally:
+                close = getattr(frame, "close", None)
+                if callable(close):
+                    close()
             return {"detections": [
                 {
                     "label": item.label, "score": item.score,
