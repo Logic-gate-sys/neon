@@ -1,8 +1,8 @@
 //! Per-item and task-level rollback coordinator over executor checkpoint adapters.
 use crate::store::HarnessStore;
 use neon_executor::{
-    checkpoint::{FileCheckpoint, FileCheckpointStore, StateCheckpointAdapter},
     ExecutorError,
+    checkpoint::{FileCheckpoint, FileCheckpointStore, StateCheckpointAdapter},
 };
 use std::{
     collections::HashMap,
