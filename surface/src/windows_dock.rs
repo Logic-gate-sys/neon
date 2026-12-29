@@ -6,8 +6,9 @@ use crate::{
 };
 use neon_proto::v1::{AvailableTarget, MAX_TASK_GOAL_CHARS};
 use std::sync::{
-    Mutex,
-    atomic::{AtomicU16, AtomicUsize, Ordering},
+    Mutex, OnceLock,
+    atomic::{AtomicUsize, Ordering},
+    mpsc::{self, Receiver, Sender},
 };
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
@@ -37,7 +38,10 @@ const MODE_MANAGE_MODELS: u16 = 4104;
 const TARGET_LIST_ID: u16 = 4301;
 const TARGET_CONFIRM_ID: u16 = 4302;
 const GOAL_EDIT_ID: u16 = 4303;
-static SELECTED_MODE: AtomicU16 = AtomicU16::new(0);
+static DOCK_ACTION_SENDER: OnceLock<Sender<Option<DockAction>>> = OnceLock::new();
+static DOCK_ACTION_RECEIVER: OnceLock<Mutex<Receiver<Option<DockAction>>>> = OnceLock::new();
+static DOCK_THREAD_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 static SELECTED_TARGET_INDEX: AtomicUsize = AtomicUsize::new(0);
 static SELECTED_GOAL: Mutex<Option<String>> = Mutex::new(None);
 
@@ -50,82 +54,26 @@ pub struct WindowsLayerDock;
 
 impl WindowsLayerDock {
     pub fn select_mode(&mut self) -> Result<Option<DockAction>, SurfaceError> {
-        SELECTED_MODE.store(0, Ordering::Relaxed);
-        let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
-        if instance.is_null() {
-            return Err(SurfaceError::new(
-                "Could not acquire the Windows application instance",
-            ));
-        }
-        let class_name = to_wide("NeonLayerDockWindow");
-        let window_class = WNDCLASSW {
-            style: 0,
-            lpfnWndProc: Some(window_proc),
-            cbClsExtra: 0,
-            cbWndExtra: 0,
-            hInstance: instance,
-            hIcon: std::ptr::null_mut(),
-            hCursor: std::ptr::null_mut(),
-            hbrBackground: std::ptr::null_mut(),
-            lpszMenuName: std::ptr::null(),
-            lpszClassName: class_name.as_ptr(),
-        };
-        if unsafe { RegisterClassW(&window_class) } == 0 && unsafe { GetLastError() } != 1410 {
-            return Err(SurfaceError::new("Could not register the Neon Layer Dock"));
-        }
-        // Compact, borderless desktop layer. It never activates itself or
-        // steals focus from the application beneath it.
-        let width = 520;
-        let height = 96;
-        let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
-        let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
-        let x = (screen_width - width).max(0) / 2;
-        let y = (screen_height - height - 72).max(0);
-        let window = unsafe {
-            CreateWindowExW(
-                WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE,
-                class_name.as_ptr(),
-                to_wide("Neon Layer Dock").as_ptr(),
-                WS_POPUP,
-                x,
-                y,
-                width,
-                height,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                instance,
-                std::ptr::null(),
-            )
-        };
-        if window.is_null() {
-            return Err(SurfaceError::new("Could not create the Neon Layer Dock"));
-        }
-        unsafe {
-            SetLayeredWindowAttributes(window, 0, 246, LWA_ALPHA);
-            ShowWindow(window, SW_SHOWNOACTIVATE);
-        }
-        let mut message = unsafe { std::mem::zeroed() };
-        loop {
-            let status = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
-            if status == -1 {
-                unsafe { DestroyWindow(window) };
-                return Err(SurfaceError::new("The Layer Dock message loop failed"));
-            }
-            if status == 0 {
-                break;
-            }
-            unsafe {
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
+        if DOCK_ACTION_RECEIVER.get().is_none() {
+            let (sender, receiver) = mpsc::channel::<Option<DockAction>>();
+            let _ = DOCK_ACTION_SENDER.set(sender.clone());
+            let _ = DOCK_ACTION_RECEIVER.set(Mutex::new(receiver));
+            if !DOCK_THREAD_STARTED.swap(true, Ordering::SeqCst) {
+                std::thread::Builder::new()
+                    .name("neon-layer-dock".into())
+                    .spawn(move || run_dock_window(sender))
+                    .map_err(|_| SurfaceError::new("Could not start the persistent Layer Dock"))?;
             }
         }
-        Ok(match SELECTED_MODE.load(Ordering::Relaxed) {
-            MODE_VOICE => Some(DockAction::Mode(DockMode::Voice)),
-            MODE_INTERACT => Some(DockAction::Mode(DockMode::Interact)),
-            MODE_CONVERSATION => Some(DockAction::Mode(DockMode::Conversation)),
-            MODE_MANAGE_MODELS => Some(DockAction::ManageModels),
-            _ => None,
-        })
+
+        let receiver = DOCK_ACTION_RECEIVER
+            .get()
+            .ok_or_else(|| SurfaceError::new("The Layer Dock event channel is unavailable"))?;
+        receiver
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .recv()
+            .map_err(|_| SurfaceError::new("The Layer Dock event channel closed"))
     }
 
     /// Presents discovered windows in a native list and returns the selected index.
@@ -310,6 +258,73 @@ impl WindowsLayerDock {
             _ => None,
         })
     }
+}
+
+fn run_dock_window(sender: Sender<Option<DockAction>>) {
+    let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
+    if instance.is_null() {
+        let _ = sender.send(None);
+        return;
+    }
+    let class_name = to_wide("NeonLayerDockWindow");
+    let window_class = WNDCLASSW {
+        style: 0,
+        lpfnWndProc: Some(window_proc),
+        cbClsExtra: 0,
+        cbWndExtra: 0,
+        hInstance: instance,
+        hIcon: std::ptr::null_mut(),
+        hCursor: std::ptr::null_mut(),
+        hbrBackground: std::ptr::null_mut(),
+        lpszMenuName: std::ptr::null(),
+        lpszClassName: class_name.as_ptr(),
+    };
+    if unsafe { RegisterClassW(&window_class) } == 0 && unsafe { GetLastError() } != 1410 {
+        let _ = sender.send(None);
+        return;
+    }
+
+    let width = 520;
+    let height = 96;
+    let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+    let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+    let x = (screen_width - width).max(0) / 2;
+    let y = (screen_height - height - 72).max(0);
+    let window = unsafe {
+        CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE,
+            class_name.as_ptr(),
+            to_wide("Neon Layer Dock").as_ptr(),
+            WS_POPUP,
+            x, y, width, height,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            instance,
+            std::ptr::null(),
+        )
+    };
+    if window.is_null() {
+        let _ = sender.send(None);
+        return;
+    }
+
+    unsafe {
+        SetLayeredWindowAttributes(window, 0, 246, LWA_ALPHA);
+        ShowWindow(window, SW_SHOWNOACTIVATE);
+    }
+
+    let mut message = unsafe { std::mem::zeroed() };
+    loop {
+        let status = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
+        if status <= 0 {
+            break;
+        }
+        unsafe {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+    }
+    let _ = sender.send(None);
 }
 
 fn create_label(
@@ -506,13 +521,24 @@ unsafe extern "system" fn window_proc(
             } else {
                 0
             };
-            if selected != 0 {
-                SELECTED_MODE.store(selected, Ordering::Relaxed);
-                unsafe { DestroyWindow(window) };
+            let action = match selected {
+                MODE_VOICE => Some(DockAction::Mode(DockMode::Voice)),
+                MODE_INTERACT => Some(DockAction::Mode(DockMode::Interact)),
+                MODE_CONVERSATION => Some(DockAction::Mode(DockMode::Conversation)),
+                MODE_MANAGE_MODELS => Some(DockAction::ManageModels),
+                _ => None,
+            };
+            if let Some(action) = action {
+                if let Some(sender) = DOCK_ACTION_SENDER.get() {
+                    let _ = sender.send(Some(action));
+                }
             }
             0
         }
         WM_DESTROY => {
+            if let Some(sender) = DOCK_ACTION_SENDER.get() {
+                let _ = sender.send(None);
+            }
             unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostQuitMessage(0) };
             0
         }
