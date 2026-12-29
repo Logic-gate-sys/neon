@@ -52,3 +52,23 @@ def test_bridge_dispatches_visual_generation_without_starting_planner():
     })
 
     assert result["visual_spec"]["spec_id"] == "bridge-visual"
+
+
+def test_executor_replay_evidence_can_verify_a_proposed_skill():
+    from neon_ai.learning import DemonstrationEvent
+
+    runtime = CapabilityRuntime()
+    skill = runtime.learning.propose_skill(
+        "editor", "Save", [DemonstrationEvent("editor", "click", "button", "Save")]
+    )
+
+    result = runtime.dispatch("learning.skill.verify", {
+        "skill_id": skill.skill_id,
+        "executor_verification": {
+            "evidence_id": "replay-42",
+            "outcomes": [{"verified": True}],
+        },
+    })
+
+    assert result["verified"] is True
+    assert result["evidence_id"] == "replay-42"
