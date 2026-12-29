@@ -96,7 +96,7 @@ class FasterWhisperSTT:
             raise ValueError("Voice STT accepts PCM16 or WAV audio.")
         source: Any = io.BytesIO(request.audio)
         if request.media_type == "audio/pcm;format=s16le":
-            source = _pcm16_to_wav(request.audio, 16000)
+            source = _pcm16_to_wav(request.audio, request.sample_rate_hz)
         segments, info = self._get_model().transcribe(
             source, language=request.language_hint, vad_filter=False
         )
@@ -199,10 +199,12 @@ class VoiceLoop:
     def turn(self, audio: bytes, *, sample_rate_hz: int = 16000,
              media_type: str = "audio/pcm;format=s16le",
              language_hint: str | None = None) -> VoiceTurn | None:
+        if media_type != "audio/pcm;format=s16le":
+            raise ValueError("VoiceLoop expects mono PCM16 audio frames.")
         if not self.vad.contains_speech(audio, sample_rate_hz):
             return None
         transcript = self.stt.transcribe(
-            TranscriptionRequest(audio, media_type, language_hint)
+            TranscriptionRequest(audio, media_type, language_hint, sample_rate_hz)
         )
         if not transcript.text.strip():
             return None
