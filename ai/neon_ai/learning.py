@@ -80,6 +80,7 @@ class DemoRecorder:
     def __init__(self) -> None:
         self._recording_app: str | None = None
         self._events: list[DemonstrationEvent] = []
+        self._last_events: tuple[DemonstrationEvent, ...] = ()
 
     def start(self, app_id: str, *, user_authorized: bool) -> None:
         if not user_authorized:
@@ -88,6 +89,7 @@ class DemoRecorder:
             raise ValueError("app_id is required.")
         self._recording_app = app_id
         self._events = []
+        self._last_events = ()
 
     def record(self, event: DemonstrationEvent) -> bool:
         if self._recording_app is None:
@@ -113,7 +115,12 @@ class DemoRecorder:
         events = tuple(self._events)
         self._recording_app = None
         self._events = []
+        self._last_events = events
         return events
+
+    @property
+    def last_events(self) -> tuple[DemonstrationEvent, ...]:
+        return self._last_events
 
 
 class SkillLearningService:
@@ -146,6 +153,15 @@ class SkillLearningService:
         skill = WorkflowSkill(f"skill-{digest}", app_id, name.strip(), steps)
         self._skills[skill.skill_id] = skill
         return skill
+
+    def propose_recorded_skill(self, app_id: str, name: str) -> WorkflowSkill:
+        """Create a proposal only from the most recently consented recording."""
+        events = self.recorder.last_events
+        if not events:
+            raise LearningError("No consented demonstration is available to turn into a skill.")
+        if any(event.app_id != app_id for event in events):
+            raise LearningError("The recorded demonstration belongs to a different app.")
+        return self.propose_skill(app_id, name, events)
 
     def verify_skill(
         self, skill_id: str, replay_verifier: Callable[[WorkflowSkill], bool]
