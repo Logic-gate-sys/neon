@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:neon:proto:v1:surface-command.schema.json",
+  "title": "Neon Surface Command v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "command_id",
+    "kind",
+    "payload"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "v1"
+    },
+    "command_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "dock_state",
+        "focus_ring",
+        "ghost_wipe",
+        "status_pill",
+        "plan_pill",
+        "outcome_pill",
+        "canvas"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "$comment": "Payload is validated by the selected kind. All geometry uses physical pixel coordinates; platform handles and native window types are forbidden.",
+  "$defs": {
+    "physical_rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coordinate_space",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "coordinate_space": {
+          "const": "physical_pixels"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dock_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visible",
+        "collapsed",
+        "active_mode"
+      ],
+      "properties": {
+        "visible": {
+          "type": "boolean"
+        },
+        "collapsed": {
+          "type": "boolean"
+        },
+        "active_mode": {
+          "enum": [
+            "voice",
+            "interact",
+            "conversation",
+            null
+          ]
+        }
+      }
+    },
+    "focus_ring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "bounds",
+        "emphasis"
+      ],
+      "properties": {
+        "target_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bounds": {
+          "$ref": "#/$defs/physical_rect"
+        },
+        "emphasis": {
+          "enum": [
+            "subtle",
+            "active",
+            "uncertain"
+          ]
+        }
+      }
+    },
+    "ghost_wipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "before_ref",
+        "after_ref",
+        "position"
+      ],
+      "properties": {
+        "target_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "before_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "after_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "pill": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "tone"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tone": {
+          "enum": [
+            "neutral",
+            "info",
+            "success",
+            "warning",
+            "error"
+          ]
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 240
+        }
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canvas_id",
+        "bounds",
+        "elements"
+      ],
+      "properties": {
+        "canvas_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bounds": {
+          "$ref": "#/$defs/physical_rect"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "element_id",
+              "kind",
+              "bounds"
+            ],
+            "properties": {
+              "element_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "text",
+                  "image",
+                  "plot",
+                  "diagram",
+                  "slider",
+                  "button",
+                  "connector"
+                ]
+              },
+              "bounds": {
+                "$ref": "#/$defs/physical_rect"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 160
+              },
+              "data_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "interactive": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
