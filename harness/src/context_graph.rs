@@ -103,7 +103,7 @@ impl ContextGraph {
         if !self.nodes.contains_key(id) {
             return false;
         }
-        match anchor {
+        match &anchor {
             Some(value) => {
                 self.anchors.insert(id.into(), value.clone());
             }
