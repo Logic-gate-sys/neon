@@ -13,7 +13,7 @@ use std::sync::{
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
     Graphics::Gdi::{
-        BeginPaint, COLOR_WINDOW, CreateSolidBrush, DT_CENTER, DT_SINGLELINE, DT_VCENTER,
+        BeginPaint, COLOR_WINDOW, CreateSolidBrush, DT_CENTER, DT_SINGLELINE, DT_VCENTER, InvalidateRect,
         DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect,
         SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
     },
@@ -21,7 +21,7 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
-        GetWindowTextLengthW, GetWindowTextW, HMENU, InvalidateRect, LB_ADDSTRING, LB_GETCURSEL,
+        GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL,
         LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, LWA_ALPHA, MA_NOACTIVATE, RegisterClassW,
         SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW,
         SetLayeredWindowAttributes, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
