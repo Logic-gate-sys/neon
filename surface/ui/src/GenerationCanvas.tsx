@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { Activity, ChevronDown, Play, SlidersHorizontal } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { emit } from "./bridge";
@@ -10,6 +9,15 @@ export default function GenerationCanvas() {
   const [tab, setTab] = useState<Tab>("explore");
   const [mass, setMass] = useState(2.4);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const message = event.data as { type?: string; name?: string; value?: number };
+      if (message.type === "surface.variable" && message.name === "mass" && typeof message.value === "number") {
+        setMass(Math.min(5, Math.max(0.5, message.value)));
+      }
+    };
+    window.chrome?.webview?.addEventListener("message", onMessage);
+  }, []);
   const formula = katex.renderToString("F = m \\cdot a", { throwOnError: false });
   useEffect(() => {
     const canvas = canvasRef.current;
