@@ -4,6 +4,7 @@
 //! or expose HWND values through shared contracts. Discovery is metadata-only;
 //! observation is restricted to target IDs returned by this adapter.
 
+use crate::windows_capture::{CaptureFrameCallback, WindowCaptureSession};
 use crate::{
     ExecutorError,
     perception::{PerceptionAdapter, TargetDiscoveryAdapter},
