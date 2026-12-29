@@ -62,11 +62,21 @@ impl PermissionPolicy {
             }
             ActionRisk::Reversible if !has_checkpoint => PermissionDecision::RequireCheckpoint,
             ActionRisk::Reversible => PermissionDecision::Allow,
+            ActionRisk::Destructive
+                if self.maximum_tier < AutonomyTier::ApprovalRequired =>
+            {
+                PermissionDecision::Deny
+            }
             ActionRisk::Destructive if approved => PermissionDecision::Allow,
             ActionRisk::Destructive => PermissionDecision::RequireApproval,
-            ActionRisk::External if !approved => PermissionDecision::RequireApproval,
             ActionRisk::External if !self.allow_external => PermissionDecision::Deny,
-            ActionRisk::External => PermissionDecision::Allow,
+            ActionRisk::External
+                if self.maximum_tier < AutonomyTier::ApprovalRequired =>
+            {
+                PermissionDecision::Deny
+            }
+            ActionRisk::External if approved => PermissionDecision::Allow,
+            ActionRisk::External => PermissionDecision::RequireApproval,
         }
     }
 }
@@ -78,7 +88,7 @@ mod tests {
     #[test]
     fn reversible_requires_checkpoint_and_sensitive_actions_require_approval() {
         let policy = PermissionPolicy {
-            maximum_tier: AutonomyTier::ReversibleWithCheckpoint,
+            maximum_tier: AutonomyTier::ApprovalRequired,
             allow_external: true,
         };
         assert_eq!(
@@ -111,7 +121,7 @@ mod tests {
         };
         assert_eq!(
             policy.decide(ActionRisk::External, true, false),
-            PermissionDecision::RequireApproval
+            PermissionDecision::Deny
         );
         assert_eq!(
             policy.decide(ActionRisk::External, true, true),
