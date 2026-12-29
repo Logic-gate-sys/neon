@@ -239,7 +239,6 @@ pub struct TaskVerificationSummary {
     pub checked_at_unix_ms: u64,
 }
 
-
 /// Physical-pixel geometry shared by platform adapters. Coordinates are never DPI-logical.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PhysicalRect {
@@ -260,7 +259,9 @@ pub enum CoordinateSpace {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ContextRef {
-    Window { target_id: String },
+    Window {
+        target_id: String,
+    },
     File {
         uri: String,
         page: Option<u32>,
@@ -404,13 +405,32 @@ pub struct SurfaceCommandEnvelope {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "payload", rename_all = "snake_case")]
 pub enum VoiceEvent {
-    VadStarted { session_id: Option<String> },
-    VadStopped { session_id: Option<String> },
-    Transcript { text: String, final_result: bool, locale: Option<String> },
-    SpokenIntent { intent_id: String, utterance: String, confidence: Option<f32> },
-    TtsStarted { session_id: Option<String>, audio_ref: Option<String> },
-    TtsStopped { session_id: Option<String> },
-    TtsInterrupted { session_id: Option<String> },
+    VadStarted {
+        session_id: Option<String>,
+    },
+    VadStopped {
+        session_id: Option<String>,
+    },
+    Transcript {
+        text: String,
+        final_result: bool,
+        locale: Option<String>,
+    },
+    SpokenIntent {
+        intent_id: String,
+        utterance: String,
+        confidence: Option<f32>,
+    },
+    TtsStarted {
+        session_id: Option<String>,
+        audio_ref: Option<String>,
+    },
+    TtsStopped {
+        session_id: Option<String>,
+    },
+    TtsInterrupted {
+        session_id: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
