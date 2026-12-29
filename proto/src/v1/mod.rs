@@ -239,6 +239,258 @@ pub struct TaskVerificationSummary {
     pub checked_at_unix_ms: u64,
 }
 
+
+/// Physical-pixel geometry shared by platform adapters. Coordinates are never DPI-logical.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhysicalRect {
+    pub coordinate_space: CoordinateSpace,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoordinateSpace {
+    PhysicalPixels,
+}
+
+/// Stable, platform-neutral reference to an open window, file, or UI region.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ContextRef {
+    Window { target_id: String },
+    File {
+        uri: String,
+        page: Option<u32>,
+        line_start: Option<u32>,
+        line_end: Option<u32>,
+    },
+    UiRegion {
+        target_id: String,
+        region_id: String,
+        bounds: PhysicalRect,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextRelation {
+    References,
+    DerivedFrom,
+    SynchronizedWith,
+    Explains,
+    MapsTo,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContextLink {
+    pub protocol_version: String,
+    pub link_id: String,
+    pub source: ContextRef,
+    pub destination: ContextRef,
+    pub relation: ContextRelation,
+    pub label: Option<String>,
+    pub created_at_unix_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DockMode {
+    Voice,
+    Interact,
+    Conversation,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DockState {
+    pub visible: bool,
+    pub collapsed: bool,
+    pub active_mode: Option<DockMode>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FocusEmphasis {
+    Subtle,
+    Active,
+    Uncertain,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FocusRing {
+    pub target_id: String,
+    pub bounds: PhysicalRect,
+    pub emphasis: FocusEmphasis,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GhostWipe {
+    pub target_id: String,
+    pub before_ref: String,
+    pub after_ref: String,
+    /// Divider position from 0.0 (before) to 1.0 (after).
+    pub position: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PillTone {
+    Neutral,
+    Info,
+    Success,
+    Warning,
+    Error,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SurfacePill {
+    pub text: String,
+    pub tone: PillTone,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CanvasElementKind {
+    Text,
+    Image,
+    Plot,
+    Diagram,
+    Slider,
+    Button,
+    Connector,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CanvasElement {
+    pub element_id: String,
+    pub kind: CanvasElementKind,
+    pub bounds: PhysicalRect,
+    pub label: Option<String>,
+    pub data_ref: Option<String>,
+    pub interactive: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CanvasSpec {
+    pub canvas_id: String,
+    pub bounds: PhysicalRect,
+    pub elements: Vec<CanvasElement>,
+}
+
+/// Declarative surface instruction; it contains no native window or OS handle.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "payload", rename_all = "snake_case")]
+pub enum SurfaceCommand {
+    DockState(DockState),
+    FocusRing(FocusRing),
+    GhostWipe(GhostWipe),
+    StatusPill(SurfacePill),
+    PlanPill(SurfacePill),
+    OutcomePill(SurfacePill),
+    Canvas(CanvasSpec),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SurfaceCommandEnvelope {
+    pub protocol_version: String,
+    pub command_id: String,
+    #[serde(flatten)]
+    pub command: SurfaceCommand,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "payload", rename_all = "snake_case")]
+pub enum VoiceEvent {
+    VadStarted { session_id: Option<String> },
+    VadStopped { session_id: Option<String> },
+    Transcript { text: String, final_result: bool, locale: Option<String> },
+    SpokenIntent { intent_id: String, utterance: String, confidence: Option<f32> },
+    TtsStarted { session_id: Option<String>, audio_ref: Option<String> },
+    TtsStopped { session_id: Option<String> },
+    TtsInterrupted { session_id: Option<String> },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VoiceEventEnvelope {
+    pub protocol_version: String,
+    pub event_id: String,
+    pub occurred_at_unix_ms: u64,
+    #[serde(flatten)]
+    pub event: VoiceEvent,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckpointScope {
+    Item,
+    Global,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckpointState {
+    Captured,
+    Revertible,
+    Reverting,
+    Reverted,
+    Expired,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CheckpointUndo {
+    pub protocol_version: String,
+    pub checkpoint_id: String,
+    pub task_id: Option<String>,
+    pub scope: CheckpointScope,
+    pub item_id: Option<String>,
+    pub state: CheckpointState,
+    pub parent_checkpoint_id: Option<String>,
+    pub revert_token: Option<String>,
+    pub created_at_unix_ms: u64,
+    pub expires_at_unix_ms: Option<u64>,
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkillProvenanceKind {
+    Documentation,
+    WatchedDemo,
+    UserFeedback,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkillProvenance {
+    pub kind: SkillProvenanceKind,
+    pub source_ref: String,
+    pub captured_at_unix_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LearnedSkillStep {
+    pub step_id: String,
+    pub instruction: String,
+    pub target_hint: Option<String>,
+    pub expected_outcome: Option<String>,
+    pub requires_confirmation: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LearnedSkill {
+    pub protocol_version: String,
+    pub skill_id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub revision: u32,
+    pub provenance: Vec<SkillProvenance>,
+    pub steps: Vec<LearnedSkillStep>,
+    pub feedback_summary: Option<String>,
+}
+
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum ContractError {
     #[error("task identifier cannot be empty")]
