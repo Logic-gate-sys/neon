@@ -569,14 +569,41 @@ class CapabilityRuntime:
             )
             return {"skill_id": skill.skill_id, "status": skill.status}
         if operation == "learning.skill.verify":
-            if self.skill_verifier is None:
-                raise LocalRuntimeError(
-                    "Workflow skill replay verification is not connected to the executor."
-                )
+            verifier = self.skill_verifier
+            evidence_id = None
+            if verifier is None:
+                evidence = payload.get("executor_verification")
+                if not isinstance(evidence, dict):
+                    raise LocalRuntimeError(
+                        "Workflow skill replay verification is not connected to the executor."
+                    )
+                evidence_id = evidence.get("evidence_id")
+                outcomes = evidence.get("outcomes")
+                if (
+                    not isinstance(evidence_id, str)
+                    or not evidence_id
+                    or len(evidence_id) > 128
+                    or not isinstance(outcomes, list)
+                    or not outcomes
+                    or len(outcomes) > 128
+                    or not all(
+                        isinstance(outcome, dict)
+                        and isinstance(outcome.get("verified"), bool)
+                        for outcome in outcomes
+                    )
+                ):
+                    raise ValueError("Executor verification evidence is invalid.")
+                passed = all(outcome["verified"] for outcome in outcomes)
+                verifier = lambda _skill: passed
             skill = self.learning.verify_skill(
-                str(payload.get("skill_id", "")), self.skill_verifier
+                str(payload.get("skill_id", "")), verifier
             )
-            return {"skill_id": skill.skill_id, "status": skill.status, "verified": skill.verified}
+            return {
+                "skill_id": skill.skill_id,
+                "status": skill.status,
+                "verified": skill.verified,
+                "evidence_id": evidence_id,
+            }
         if operation == "learning.skill.feedback":
             skill = self.learning.feedback(
                 str(payload.get("skill_id", "")),
