@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Command, Eye, MessageCircle, Mic2, MoreHorizontal, Play, Settings2, Sparkles, Undo2, WandSparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { emit } from "./bridge";
+import type { VisualSpec } from "./GenerationCanvas";
 
 type Mode = "voice" | "interact" | "conversation";
 const GenerationCanvas = lazy(() => import("./GenerationCanvas"));
@@ -11,15 +12,16 @@ function App() {
   const [dockOpen, setDockOpen] = useState(true);
   const [showPlan, setShowPlan] = useState(true);
   const [showCanvas, setShowCanvas] = useState(false);
+  const [generationSpec, setGenerationSpec] = useState<VisualSpec | undefined>();
   const [paused, setPaused] = useState(false);
   const [conversation, setConversation] = useState(false);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      const message = event.data as { type?: string; mode?: Mode };
+      const message = event.data as { type?: string; mode?: Mode; spec?: VisualSpec };
       if (message.type === "surface.mode" && message.mode) setMode(message.mode);
       if (message.type === "surface.plan") setShowPlan(true);
-      if (message.type === "surface.generation") setShowCanvas(true);
+      if (message.type === "surface.generation") { if (message.spec) setGenerationSpec(message.spec); setShowCanvas(true); }
     };
     window.chrome?.webview?.addEventListener("message", onMessage);
   }, []);
@@ -61,8 +63,13 @@ function App() {
 
     <AnimatePresence>
       {showCanvas && <motion.section className="generation-card acrylic" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
+<<<<<<< HEAD
         <div className="canvas-head"><div><span className="eyebrow">WORKSPACE</span><h2>Explore an idea</h2></div><button className="icon-button" onClick={() => setShowCanvas(false)}><X size={16} /></button></div>
         <Suspense fallback={<div className="canvas-loading">Preparing workspace…</div>}><GenerationCanvas /></Suspense>
+=======
+        <div className="canvas-head"><div><span className="eyebrow">WORKSPACE</span><h2>Explore an idea</h2></div><button className="icon-button" onClick={() => setShowCanvas(false)}><X size={16}/></button></div>
+        <Suspense fallback={<div className="canvas-loading">Preparing workspace…</div>}><GenerationCanvas initialSpec={generationSpec} /></Suspense>
+>>>>>>> f852776f3de8954432ef6ffda5e7454c2129815a
       </motion.section>}
     </AnimatePresence>
 

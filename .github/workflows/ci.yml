@@ -26,6 +26,8 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Run tests
         run: cargo test --workspace
+      - name: Check OS-agnostic harness and optional sqlite-vec
+        run: cargo check -p neon-harness --features "windows-desktop sqlite-vec" --bin neon
 
   ai:
     name: AI component

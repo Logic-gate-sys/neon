@@ -46,6 +46,30 @@ flowchart TB
 - **`ai/` — Intelligence, reasoning, voice, grounding, generation and learning.** Provides replaceable model-backed capabilities without owning task lifecycle or computer interaction. Internal capability contracts, model routing, provider adapters and runtime management remain model-agnostic.
 - **`proto/` — Shared communication contracts.** Defines versioned contracts used by the components to communicate.
 
+## Peer interaction modes
+
+The Layer Dock exposes three equal interaction modes: **Voice**, **Interact**
+and **Conversation**. They are modes over one active task and one shared live
+context, not separate assistants or separate application shells.
+
+- **Voice** uses local VAD, faster-whisper transcription and a local Kokoro or
+  Piper synthesizer. Its utterance and the assistant response enter the same
+  bounded context used by Interact and Conversation.
+- **Interact** combines structured accessibility observations with local
+  changed-region ONNX grounding for custom GPU canvases. The executor supplies
+  frame references and dirty rectangles; the AI process does not capture
+  windows or scan unchanged pixels.
+- **Conversation** is grounded contextual dialogue attached to the active
+  work. It can hand work to the other modes without becoming a chatbot-first
+  interface.
+
+The Python bridge keeps the existing planning request as its default operation
+and dispatches bounded capability operations to the AI capability runtime.
+The runtime owns a bounded in-memory live-context stream and adapters for
+grounding, speech, declarative generation and skill learning. Optional model
+libraries are loaded lazily; missing local dependencies produce explicit
+capability errors and never trigger an implicit hosted fallback.
+
 ## Control loop
 
 1. The executor perceives the relevant computer/application context.
@@ -72,6 +96,32 @@ The harness enforces the approval boundary: execution cannot begin from the appr
 ## Initial implementation strategy
 
 Build one narrow vertical slice before expanding implementation details. The first slice should demonstrate context capture from an explicitly selected target, a visible plan preview, a bounded user-approved action and result verification. The first OS adapter is an implementation choice, not an architectural dependency of the core.
+
+## AI capability boundaries
+
+The AI package keeps its existing model catalogue, hardware detection,
+downloader, model registry, routing, planner, local runtime and process metrics
+as independent modules. The added capabilities are focused adapters:
+
+- `grounding.py` accepts executor-provided frame references and changed
+  rectangles and runs a local ONNX detector through DirectML. Its model output
+  contract is normalized detections; it does not own capture or input.
+- `voice.py` composes Silero VAD, faster-whisper STT, a local Kokoro/Piper TTS
+  adapter and the shared context. Audio capture and playback remain surface or
+  platform-adapter responsibilities.
+- `generation.py` validates declarative surface specifications for tabs,
+  plots, SVG, LaTeX, sliders and bidirectional variable anchors. It rejects
+  native window-management fields and executable SVG content.
+- `learning.py` ingests caller-supplied local documentation, records consented
+  semantic demonstrations, and only marks a skill reusable after executor-
+  supplied replay verification. "Not right" feedback clears its verified
+  state pending correction.
+
+The bridge operations are versioned by their operation names and bounded JSON
+payloads. Large frame pixels are not serialized through JSON-lines; the host
+resolves an opaque frame reference to the executor-owned changed-region frame.
+Voice audio is passed as a bounded audio payload. The optional grounding and
+speech extras are not required to import, test or run the existing planner.
 
 ## Model and resource independence
 

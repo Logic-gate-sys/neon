@@ -12,10 +12,13 @@ import socket
 import subprocess
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from threading import RLock
+from typing import Any, ClassVar
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
@@ -310,3 +313,307 @@ def _stop_process(process: subprocess.Popen[bytes], timeout: float) -> None:
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait(timeout=timeout)
+
+
+# Capability services below are deliberately separate from LlamaCppRuntime:
+# speech/vision adapters are optional and never alter model catalogue/routing.
+class SharedLiveContext:
+    """Bounded in-memory context shared by Voice, Interact and Conversation."""
+
+    _SOURCES: ClassVar[frozenset[str]] = frozenset({"voice", "interact", "conversation", "assistant", "system"})
+
+    def __init__(self, *, max_events: int = 256) -> None:
+        if max_events < 1:
+            raise ValueError("max_events must be positive.")
+        self._events: deque[dict[str, object]] = deque(maxlen=max_events)
+        self._lock = RLock()
+
+    def append(
+        self, source: str, content: str, metadata: dict[str, object] | None = None
+    ) -> None:
+        if source not in self._SOURCES:
+            raise ValueError("Unknown live-context source.")
+        if not isinstance(content, str) or not content.strip() or len(content) > 16_000:
+            raise ValueError("Live-context content must be non-empty and bounded.")
+        safe_metadata = dict(metadata or {})
+        if len(safe_metadata) > 24:
+            raise ValueError("Live-context metadata is too large.")
+        with self._lock:
+            self._events.append({
+                "source": source,
+                "content": content,
+                "metadata": safe_metadata,
+                "timestamp_ms": int(time.time() * 1000),
+            })
+
+    def snapshot(self) -> list[dict[str, object]]:
+        with self._lock:
+            return [dict(event) for event in self._events]
+
+
+class CapabilityRuntime:
+    """Dispatches the four optional AI capabilities behind one bridge boundary.
+
+    Frame handles are resolved by the host-provided resolver. No screenshot
+    serialization or window-management API is introduced in this process.
+    """
+
+    def __init__(
+        self,
+        *,
+        grounding: Any | None = None,
+        frame_resolver: Callable[[str], Any] | None = None,
+        voice: Any | None = None,
+        generation: Any | None = None,
+        learning: Any | None = None,
+        context: SharedLiveContext | None = None,
+        skill_verifier: Callable[[Any], bool] | None = None,
+    ) -> None:
+        from .generation import VisualGenerationService
+        from .learning import SkillLearningService
+
+        self.context = context or SharedLiveContext()
+        self.grounding = grounding
+        self.frame_resolver = frame_resolver
+        self.voice = voice
+        self.generation = generation or VisualGenerationService()
+        self.learning = learning or SkillLearningService()
+        self.skill_verifier = skill_verifier
+
+
+    def configure_voice(self, provider: Any, *, kokoro_pipeline: Any | None = None) -> None:
+        """Configure local VAD/STT/TTS adapters around the selected reasoning provider."""
+        import os
+
+        from .voice import (
+            ContextualSpeechAssistant,
+            FasterWhisperSTT,
+            KokoroTTS,
+            PiperTTS,
+            SileroVad,
+            VoiceLoop,
+        )
+
+        whisper_path = os.environ.get("NEON_WHISPER_MODEL_PATH")
+        if not whisper_path:
+            raise LocalRuntimeError(
+                "Set NEON_WHISPER_MODEL_PATH to an installed local faster-whisper model."
+            )
+        stt = FasterWhisperSTT(
+            whisper_path,
+            device=os.environ.get("NEON_WHISPER_DEVICE", "auto"),
+            compute_type=os.environ.get("NEON_WHISPER_COMPUTE", "int8"),
+        )
+        piper_path = os.environ.get("NEON_PIPER_MODEL_PATH")
+        if piper_path:
+            tts = PiperTTS(piper_path, config_path=os.environ.get("NEON_PIPER_CONFIG_PATH"))
+        elif os.environ.get("NEON_VOICE_TTS", "piper").lower() == "kokoro":
+            if kokoro_pipeline is None:
+                raise LocalRuntimeError(
+                    "Kokoro mode requires an already-loaded local pipeline supplied by the host."
+                )
+            tts = KokoroTTS(
+                language_code=os.environ.get("NEON_KOKORO_LANGUAGE", "a"),
+                voice=os.environ.get("NEON_KOKORO_VOICE", "af_heart"),
+                pipeline=kokoro_pipeline,
+            )
+        else:
+            raise LocalRuntimeError(
+                "Configure NEON_PIPER_MODEL_PATH or select NEON_VOICE_TTS=kokoro."
+            )
+        self.voice = VoiceLoop(
+            SileroVad(), stt, tts, ContextualSpeechAssistant(provider), self.context
+        )
+
+    def dispatch(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Execute a bounded capability request; optional adapters are injected."""
+        if operation == "context.append":
+            self.context.append(
+                str(payload.get("source", "")),
+                str(payload.get("content", "")),
+                payload.get("metadata") if isinstance(payload.get("metadata"), dict) else None,
+            )
+            return {"accepted": True, "events": len(self.context.snapshot())}
+        if operation == "context.snapshot":
+            return {"events": self.context.snapshot()}
+        if operation == "grounding.detect":
+            from .grounding import (
+                ChangedRegion,
+                GroundingError,
+                OnnxUiElementDetector,
+                SharedMemoryFrameResolver,
+            )
+
+            if self.grounding is None:
+                try:
+                    self.grounding = OnnxUiElementDetector.from_env()
+                except GroundingError as exc:
+                    raise LocalRuntimeError(
+                        f"Local ONNX DirectML grounding is not configured: {exc}"
+                    ) from exc
+            if self.frame_resolver is None:
+                self.frame_resolver = SharedMemoryFrameResolver()
+
+            frame_id = payload.get("frame_id")
+            raw_regions = payload.get("changed_regions")
+            if not isinstance(frame_id, str) or not isinstance(raw_regions, list):
+                raise ValueError("Grounding requires a frame_id and changed_regions list.")
+            if len(raw_regions) > 256:
+                raise ValueError("Grounding changed-region count exceeds the limit.")
+            regions = tuple(
+                ChangedRegion(
+                    int(region["x"]), int(region["y"]),
+                    int(region["width"]), int(region["height"]),
+                )
+                for region in raw_regions
+                if isinstance(region, dict)
+            )
+            if len(regions) != len(raw_regions):
+                raise ValueError("Grounding contains an invalid changed region.")
+            if hasattr(self.frame_resolver, "resolve"):
+                frame = self.frame_resolver.resolve(
+                    frame_id,
+                    width=int(payload.get("width", 0)),
+                    height=int(payload.get("height", 0)),
+                    channels=int(payload.get("channels", 4)),
+                )
+            else:
+                frame = self.frame_resolver(frame_id)
+            try:
+                detections = self.grounding.detect_changed_regions(frame, regions)
+            finally:
+                close = getattr(frame, "close", None)
+                if callable(close):
+                    close()
+            return {"detections": [
+                {
+                    "label": item.label, "score": item.score,
+                    "bounds": {
+                        "x": item.bounds.x, "y": item.bounds.y,
+                        "width": item.bounds.width, "height": item.bounds.height,
+                    },
+                    "class_id": item.class_id,
+                }
+                for item in detections
+            ]}
+        if operation == "voice.turn":
+            if self.voice is None:
+                raise LocalRuntimeError("Local Voice adapters are not configured.")
+            import base64
+
+            encoded = payload.get("audio_base64")
+            if not isinstance(encoded, str) or len(encoded) > 900_000:
+                raise ValueError("Voice request requires bounded base64 audio.")
+            try:
+                audio = base64.b64decode(encoded, validate=True)
+            except ValueError as exc:
+                raise ValueError("Voice audio is not valid base64.") from exc
+            turn = self.voice.turn(
+                audio,
+                sample_rate_hz=int(payload.get("sample_rate_hz", 16000)),
+                media_type=str(payload.get("media_type", "audio/pcm;format=s16le")),
+                language_hint=payload.get("language_hint"),
+            )
+            if turn is None:
+                return {"status": "no_speech"}
+            return {
+                "status": "complete",
+                "transcript": turn.transcript,
+                "response": turn.response,
+                "speech_base64": base64.b64encode(turn.speech.audio).decode("ascii"),
+                "speech_media_type": turn.speech.media_type,
+                "sample_rate_hz": turn.speech.sample_rate_hz,
+            }
+        if operation == "generation.create":
+            return {"visual_spec": self.generation.create(payload.get("spec", {}))}
+        if operation == "learning.ingest":
+            count = self.learning.ingest_documentation(
+                str(payload.get("app_id", "")),
+                str(payload.get("source", "")),
+                str(payload.get("content", "")),
+            )
+            return {"chunks_ingested": count}
+        if operation == "learning.demo.start":
+            self.learning.recorder.start(
+                str(payload.get("app_id", "")),
+                user_authorized=payload.get("user_authorized") is True,
+            )
+            return {"recording": True}
+        if operation == "learning.demo.record":
+            from .learning import DemonstrationEvent
+
+            raw_event = payload.get("event")
+            if not isinstance(raw_event, dict):
+                raise ValueError("Demo recording requires an event object.")
+            event = DemonstrationEvent(
+                app_id=str(raw_event.get("app_id", "")),
+                action=str(raw_event.get("action", "")),
+                control_role=str(raw_event.get("control_role", "")),
+                target_label=raw_event.get("target_label"),
+                timestamp_ms=int(raw_event.get("timestamp_ms", 0)),
+            )
+            return {"recorded": self.learning.recorder.record(event)}
+        if operation == "learning.demo.stop":
+            events = self.learning.recorder.stop()
+            return {"events": [
+                {
+                    "app_id": event.app_id, "action": event.action,
+                    "control_role": event.control_role, "target_label": event.target_label,
+                    "timestamp_ms": event.timestamp_ms,
+                }
+                for event in events
+            ]}
+        if operation == "learning.skill.propose":
+            skill = self.learning.propose_recorded_skill(
+                str(payload.get("app_id", "")), str(payload.get("name", ""))
+            )
+            return {"skill_id": skill.skill_id, "status": skill.status}
+        if operation == "learning.skill.verify":
+            verifier = self.skill_verifier
+            evidence_id = None
+            if verifier is None:
+                evidence = payload.get("executor_verification")
+                if not isinstance(evidence, dict):
+                    raise LocalRuntimeError(
+                        "Workflow skill replay verification is not connected to the executor."
+                    )
+                evidence_id = evidence.get("evidence_id")
+                outcomes = evidence.get("outcomes")
+                if (
+                    not isinstance(evidence_id, str)
+                    or not evidence_id
+                    or len(evidence_id) > 128
+                    or not isinstance(outcomes, list)
+                    or not outcomes
+                    or len(outcomes) > 128
+                    or not all(
+                        isinstance(outcome, dict)
+                        and isinstance(outcome.get("verified"), bool)
+                        for outcome in outcomes
+                    )
+                ):
+                    raise ValueError("Executor verification evidence is invalid.")
+                passed = all(outcome["verified"] for outcome in outcomes)
+
+                def verifier(_skill: Any) -> bool:
+                    return passed
+            skill = self.learning.verify_skill(
+                str(payload.get("skill_id", "")), verifier
+            )
+            return {
+                "skill_id": skill.skill_id,
+                "status": skill.status,
+                "verified": skill.verified,
+                "evidence_id": evidence_id,
+            }
+        if operation == "learning.skill.feedback":
+            skill = self.learning.feedback(
+                str(payload.get("skill_id", "")),
+                str(payload.get("feedback", "")),
+                payload.get("correction"),
+            )
+            return {
+                "skill_id": skill.skill_id, "status": skill.status,
+                "verified": skill.verified, "correction": skill.correction,
+            }
+        raise ValueError(f"Unknown AI capability operation: {operation}")

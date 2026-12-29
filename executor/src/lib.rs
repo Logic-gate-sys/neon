@@ -3,9 +3,11 @@
 //! Platform-native APIs are isolated behind adapter implementations. The
 //! shared contracts expose no OS handles or platform-specific types.
 
+pub mod checkpoint;
 pub mod interaction;
 pub mod perception;
 pub mod verification;
+pub mod yield_guard;
 
 use thiserror::Error;
 
@@ -26,3 +28,9 @@ impl ExecutorError {
 
 #[cfg(target_os = "windows")]
 pub mod windows;
+
+#[cfg(target_os = "windows")]
+pub mod windows_ocr;
+
+#[cfg(target_os = "windows")]
+pub mod windows_capture;

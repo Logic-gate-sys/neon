@@ -116,13 +116,36 @@ def plan_from_payload(
                 shutdown()
 
 
-def main() -> int:
-    """Serve newline-delimited planning requests until the harness closes stdin.
+def dispatch_from_payload(
+    payload: dict[str, Any],
+    *,
+    provider: ModelProvider | None = None,
+    capabilities: Any | None = None,
+) -> dict[str, Any]:
+    """Route planner and capability requests through the persistent worker boundary."""
+    operation = payload.get("operation", "plan")
+    if operation == "plan":
+        return plan_from_payload(payload, provider)
+    if capabilities is None:
+        from .runtime import CapabilityRuntime
 
-    Keeping this worker alive also keeps its selected local inference runtime
-    alive between tasks. Closing stdin triggers orderly runtime shutdown.
-    """
+        capabilities = CapabilityRuntime()
+    if operation == "voice.turn" and getattr(capabilities, "voice", None) is None:
+        if provider is None:
+            raise RuntimeError("Voice mode requires the configured local reasoning provider.")
+        capabilities.configure_voice(provider)
+    capability_payload = payload.get("payload", {})
+    if not isinstance(capability_payload, dict):
+        raise TypeError("Capability payload must be an object.")
+    return capabilities.dispatch(str(operation), capability_payload)
+
+
+def main() -> int:
+    """Serve bounded JSON-lines requests while retaining providers and live context."""
+    from .runtime import CapabilityRuntime
+
     provider: ModelProvider | None = None
+    capabilities = CapabilityRuntime()
     while True:
         raw = sys.stdin.buffer.readline(_MAX_INPUT_BYTES + 1)
         if not raw:
@@ -130,7 +153,7 @@ def main() -> int:
         if len(raw.rstrip(b"\r\n")) > _MAX_INPUT_BYTES:
             while raw and not raw.endswith(b"\n"):
                 raw = sys.stdin.buffer.readline(_MAX_INPUT_BYTES + 1)
-            error = "Neon planning input exceeded the 1 MiB limit."
+            error = "Neon AI input exceeded the 1 MiB limit."
             print(error, file=sys.stderr)
             response = {"error": error}
         else:
@@ -138,14 +161,19 @@ def main() -> int:
                 payload = json.loads(raw)
                 if not isinstance(payload, dict):
                     raise TypeError("Input must be a JSON object.")
-                if provider is None:
+                operation = payload.get("operation", "plan")
+                if operation in {"plan", "voice.turn"} and provider is None:
                     provider = create_planning_provider_from_env()
-                response = plan_from_payload(payload, provider)
+                response = dispatch_from_payload(
+                    payload, provider=provider, capabilities=capabilities
+                )
             except (ValueError, TypeError, KeyError, IndexError, OSError, RuntimeError) as exc:
-                print(f"Neon AI planning failed: {exc}", file=sys.stderr)
+                print(f"Neon AI request failed: {exc}", file=sys.stderr)
                 response = {"error": str(exc)}
 
-        encoded = json.dumps(response, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        encoded = json.dumps(
+            response, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
         if len(encoded) + 1 > _MAX_INPUT_BYTES:
             encoded = json.dumps({
                 "error": "Neon AI worker response exceeded the 1 MiB limit."
@@ -162,7 +190,6 @@ def main() -> int:
                 print(f"Neon AI runtime shutdown failed: {exc}", file=sys.stderr)
                 return 1
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

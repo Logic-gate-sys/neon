@@ -41,6 +41,7 @@ class TranscriptionRequest:
     audio: bytes
     media_type: str
     language_hint: str | None = None
+    sample_rate_hz: int = 16000
 
 
 @dataclass(frozen=True, slots=True)

@@ -14,14 +14,14 @@ use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
     Graphics::Gdi::{
         BeginPaint, COLOR_WINDOW, CreateSolidBrush, DT_CENTER, DT_SINGLELINE, DT_VCENTER,
-        DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect,
-        SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
+        DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, InvalidateRect, PAINTSTRUCT,
+        RoundRect, SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
     },
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
-        GetWindowTextLengthW, GetWindowTextW, HMENU, InvalidateRect, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
+        GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
         LBS_HASSTRINGS, LBS_NOTIFY, LWA_ALPHA, MA_NOACTIVATE, RegisterClassW, SM_CXSCREEN,
         SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW, SetLayeredWindowAttributes,
         ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_MOUSEACTIVATE,
@@ -534,11 +534,14 @@ unsafe extern "system" fn window_proc(
             };
             if let Some(action) = action {
                 if let DockAction::Mode(mode) = action {
-                    ACTIVE_MODE.store(match mode {
-                        DockMode::Voice => MODE_VOICE,
-                        DockMode::Interact => MODE_INTERACT,
-                        DockMode::Conversation => MODE_CONVERSATION,
-                    }, Ordering::Relaxed);
+                    ACTIVE_MODE.store(
+                        match mode {
+                            DockMode::Voice => MODE_VOICE,
+                            DockMode::Interact => MODE_INTERACT,
+                            DockMode::Conversation => MODE_CONVERSATION,
+                        },
+                        Ordering::Relaxed,
+                    );
                 }
                 unsafe { InvalidateRect(window, std::ptr::null(), 1) };
                 if let Some(sender) = DOCK_ACTION_SENDER.get() {
@@ -588,18 +591,45 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
         let selected_mode = ACTIVE_MODE.load(Ordering::Relaxed);
         FillRect(
             dc,
-            &RECT { left: 78, top: 18, right: 205, bottom: 82 },
-            if selected_mode == MODE_VOICE { active } else { inactive },
+            &RECT {
+                left: 78,
+                top: 18,
+                right: 205,
+                bottom: 82,
+            },
+            if selected_mode == MODE_VOICE {
+                active
+            } else {
+                inactive
+            },
         );
         FillRect(
             dc,
-            &RECT { left: 210, top: 18, right: 335, bottom: 82 },
-            if selected_mode == MODE_INTERACT { active } else { inactive },
+            &RECT {
+                left: 210,
+                top: 18,
+                right: 335,
+                bottom: 82,
+            },
+            if selected_mode == MODE_INTERACT {
+                active
+            } else {
+                inactive
+            },
         );
         FillRect(
             dc,
-            &RECT { left: 340, top: 18, right: 478, bottom: 82 },
-            if selected_mode == MODE_CONVERSATION { active } else { inactive },
+            &RECT {
+                left: 340,
+                top: 18,
+                right: 478,
+                bottom: 82,
+            },
+            if selected_mode == MODE_CONVERSATION {
+                active
+            } else {
+                inactive
+            },
         );
         FillRect(
             dc,

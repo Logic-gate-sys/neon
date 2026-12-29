@@ -95,6 +95,28 @@ where
     C: PerceptionAdapter + InteractionAdapter + VerificationAdapter,
     S: ApprovalPresenter,
 {
+    run_workflow_with_yield_state(request, perception_policy, planner, computer, surface, None)
+}
+
+/// Runs a workflow with an optional user-input yield state.
+///
+/// Pair this with `YieldState::channel` and a platform
+/// `UserInputObserver`. The receiver is owned by the harness runtime; the
+/// atomic state is checked before and after each action so no subsequent
+/// autonomous action is scheduled after user input is observed.
+pub fn run_workflow_with_yield_state<P, C, S>(
+    request: &TaskRequest,
+    perception_policy: PerceptionPolicy,
+    planner: &mut P,
+    computer: &mut C,
+    surface: &mut S,
+    yield_state: Option<&neon_executor::yield_guard::YieldState>,
+) -> Result<WorkflowResult, WorkflowError>
+where
+    P: PlanningProvider,
+    C: PerceptionAdapter + InteractionAdapter + VerificationAdapter,
+    S: ApprovalPresenter,
+{
     validate_request(request)?;
 
     let mut lifecycle = TaskLifecycle::new(request.task_id.clone());
@@ -121,6 +143,10 @@ where
 
     let mut action_outcomes = Vec::with_capacity(plan.steps.len());
     for step in &plan.steps {
+        if yield_state.is_some_and(neon_executor::yield_guard::YieldState::is_paused) {
+            lifecycle.fail()?;
+            return Err(WorkflowError::YieldedToUser);
+        }
         let outcome = match computer.execute(&request.task_id, step) {
             Ok(outcome) => outcome,
             Err(error) => {
@@ -138,6 +164,10 @@ where
             return Err(WorkflowError::ActionFailed(step.step_id.clone()));
         }
         action_outcomes.push(outcome);
+        if yield_state.is_some_and(neon_executor::yield_guard::YieldState::is_paused) {
+            lifecycle.fail()?;
+            return Err(WorkflowError::YieldedToUser);
+        }
     }
 
     let verification = match computer.verify(&request.task_id, &plan, &action_outcomes) {
@@ -346,6 +376,8 @@ pub enum WorkflowError {
     InvalidActionOutcome,
     #[error("action step failed: {0}")]
     ActionFailed(String),
+    #[error("autonomous execution yielded to user input")]
+    YieldedToUser,
     #[error(transparent)]
     Planning(#[from] PlanningError),
     #[error(transparent)]

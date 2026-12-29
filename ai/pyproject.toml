@@ -11,6 +11,19 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+grounding = [
+    "numpy>=1.26",
+    "onnxruntime-directml>=1.18; platform_system == 'Windows'",
+]
+voice = [
+    "numpy>=1.26",
+    "torch>=2.2",
+    "silero-vad>=5.1",
+    "faster-whisper>=1.1",
+    "kokoro>=0.9",
+    "piper-tts>=1.2",
+    "soundfile>=0.12",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

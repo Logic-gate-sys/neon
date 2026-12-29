@@ -7,10 +7,15 @@ use neon_proto::v1::{
     ActionOutcome, ApprovalResponse, TaskPlan, TaskStatus, TaskVerificationSummary,
 };
 
+pub mod anchor;
 pub mod dock;
 pub mod models;
 pub mod result;
 pub mod review;
+pub use anchor::{
+    AnchorUpdate, AnchorUpdateSink, CoordinateAnchor, SurfaceAnchorUpdateReceiver,
+    SurfaceAnchorUpdateSender, anchor_update_channel,
+};
 pub use dock::{DockAction, DockMode, TargetSelection};
 pub use models::{
     ModelArtifactInfo, ModelArtifactSelection, ModelCatalogueEntry, ModelCatalogueSnapshot,

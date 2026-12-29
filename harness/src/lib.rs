@@ -4,8 +4,12 @@
 //! execution and user-facing surfaces through the shared protocol contracts.
 
 pub mod ai_bridge;
+pub mod context_graph;
 pub mod model_management;
+pub mod permissions;
+pub mod store;
 pub mod task;
+pub mod undo_manager;
 pub mod workflow;
 
 pub use ai_bridge::PythonPlanningProvider;
