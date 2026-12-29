@@ -13,21 +13,21 @@ use std::sync::{
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
     Graphics::Gdi::{
-        BeginPaint, COLOR_WINDOW, CreateSolidBrush, DT_CENTER, DT_SINGLELINE, DT_VCENTER, InvalidateRect,
-        DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect,
-        SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
+        BeginPaint, COLOR_WINDOW, CreateSolidBrush, DT_CENTER, DT_SINGLELINE, DT_VCENTER,
+        DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, InvalidateRect, PAINTSTRUCT,
+        RoundRect, SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
     },
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
-        GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL,
-        LB_SETCURSEL, LBS_HASSTRINGS, LBS_NOTIFY, LWA_ALPHA, MA_NOACTIVATE, RegisterClassW,
-        SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW,
-        SetLayeredWindowAttributes, ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY,
-        WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_PAINT, WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD,
-        WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_POPUP,
-        WS_SYSMENU, WS_VISIBLE, WS_VSCROLL,
+        GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
+        LBS_HASSTRINGS, LBS_NOTIFY, LWA_ALPHA, MA_NOACTIVATE, RegisterClassW, SM_CXSCREEN,
+        SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW, SetLayeredWindowAttributes,
+        ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_MOUSEACTIVATE,
+        WM_PAINT, WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+        WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_POPUP, WS_SYSMENU, WS_VISIBLE,
+        WS_VSCROLL,
     },
 };
 
