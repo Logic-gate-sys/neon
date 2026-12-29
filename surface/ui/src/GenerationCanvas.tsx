@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { Activity, ChevronDown, Play, SlidersHorizontal } from "lucide-react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
