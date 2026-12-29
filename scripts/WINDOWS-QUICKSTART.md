@@ -14,8 +14,9 @@ Neon does not install model weights, inference runtimes, or hosted services for 
 ## 2. Launch
 
 1. Extract Neon-windows-x86_64.zip to a normal folder.
-2. Open PowerShell in that folder.
-3. Run:
+2. Double-click **launch-neon.vbs**.
+
+This starts the native GUI executable without opening a terminal. The PowerShell launcher remains available for development and diagnostics:
 
 ~~~powershell
 .\launch-neon.ps1
