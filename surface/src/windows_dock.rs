@@ -11,18 +11,22 @@ use std::sync::{
 };
 use windows_sys::Win32::{
     Foundation::{GetLastError, HINSTANCE, HWND, LPARAM, RECT},
-    Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect, SelectObject, SetBkMode, SetTextColor, COLOR_WINDOW, TRANSPARENT, DT_CENTER, DT_SINGLELINE, DT_VCENTER},
+    Graphics::Gdi::{
+        BeginPaint, COLOR_WINDOW, CreateSolidBrush, DT_CENTER, DT_SINGLELINE, DT_VCENTER,
+        DeleteObject, DrawTextW, EndPaint, FillRect, GetSysColorBrush, PAINTSTRUCT, RoundRect,
+        SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
+    },
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DestroyWindow,
         DispatchMessageW, ES_AUTOHSCROLL, GetDlgItem, GetMessageW, GetSystemMetrics,
         GetWindowTextLengthW, GetWindowTextW, HMENU, LB_ADDSTRING, LB_GETCURSEL, LB_SETCURSEL,
-        LBS_HASSTRINGS, LBS_NOTIFY, RegisterClassW, SetLayeredWindowAttributes,
-        SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW, ShowWindow,
-        TranslateMessage, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_PAINT,
-        WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+        LBS_HASSTRINGS, LBS_NOTIFY, LWA_ALPHA, MA_NOACTIVATE, RegisterClassW, SM_CXSCREEN,
+        SM_CYSCREEN, SW_SHOW, SW_SHOWNOACTIVATE, SendMessageW, SetLayeredWindowAttributes,
+        ShowWindow, TranslateMessage, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_MOUSEACTIVATE,
+        WM_PAINT, WNDCLASSW, WS_BORDER, WS_CAPTION, WS_CHILD, WS_EX_LAYERED, WS_EX_NOACTIVATE,
         WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_OVERLAPPED, WS_POPUP, WS_SYSMENU, WS_VISIBLE,
-        WS_VSCROLL, LWA_ALPHA, MA_NOACTIVATE,
+        WS_VSCROLL,
     },
 };
 
@@ -49,13 +53,21 @@ impl WindowsLayerDock {
         SELECTED_MODE.store(0, Ordering::Relaxed);
         let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
         if instance.is_null() {
-            return Err(SurfaceError::new("Could not acquire the Windows application instance"));
+            return Err(SurfaceError::new(
+                "Could not acquire the Windows application instance",
+            ));
         }
         let class_name = to_wide("NeonLayerDockWindow");
         let window_class = WNDCLASSW {
-            style: 0, lpfnWndProc: Some(window_proc), cbClsExtra: 0, cbWndExtra: 0,
-            hInstance: instance, hIcon: std::ptr::null_mut(), hCursor: std::ptr::null_mut(),
-            hbrBackground: std::ptr::null_mut(), lpszMenuName: std::ptr::null(),
+            style: 0,
+            lpfnWndProc: Some(window_proc),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: instance,
+            hIcon: std::ptr::null_mut(),
+            hCursor: std::ptr::null_mut(),
+            hbrBackground: std::ptr::null_mut(),
+            lpszMenuName: std::ptr::null(),
             lpszClassName: class_name.as_ptr(),
         };
         if unsafe { RegisterClassW(&window_class) } == 0 && unsafe { GetLastError() } != 1410 {
@@ -72,9 +84,17 @@ impl WindowsLayerDock {
         let window = unsafe {
             CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE,
-                class_name.as_ptr(), to_wide("Neon Layer Dock").as_ptr(), WS_POPUP,
-                x, y, width, height, std::ptr::null_mut(), std::ptr::null_mut(),
-                instance, std::ptr::null(),
+                class_name.as_ptr(),
+                to_wide("Neon Layer Dock").as_ptr(),
+                WS_POPUP,
+                x,
+                y,
+                width,
+                height,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                instance,
+                std::ptr::null(),
             )
         };
         if window.is_null() {
@@ -91,8 +111,13 @@ impl WindowsLayerDock {
                 unsafe { DestroyWindow(window) };
                 return Err(SurfaceError::new("The Layer Dock message loop failed"));
             }
-            if status == 0 { break; }
-            unsafe { TranslateMessage(&message); DispatchMessageW(&message); }
+            if status == 0 {
+                break;
+            }
+            unsafe {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
         }
         Ok(match SELECTED_MODE.load(Ordering::Relaxed) {
             MODE_VOICE => Some(DockAction::Mode(DockMode::Voice)),
@@ -451,7 +476,10 @@ unsafe extern "system" fn target_picker_proc(
 }
 
 unsafe extern "system" fn window_proc(
-    window: HWND, message: u32, wparam: usize, lparam: isize,
+    window: HWND,
+    message: u32,
+    wparam: usize,
+    lparam: isize,
 ) -> isize {
     match message {
         WM_PAINT => {
@@ -475,7 +503,9 @@ unsafe extern "system" fn window_proc(
                 MODE_CONVERSATION
             } else if x >= 484 && x < 510 && y >= 18 && y < 82 {
                 MODE_MANAGE_MODELS
-            } else { 0 };
+            } else {
+                0
+            };
             if selected != 0 {
                 SELECTED_MODE.store(selected, Ordering::Relaxed);
                 unsafe { DestroyWindow(window) };
@@ -493,25 +523,111 @@ unsafe extern "system" fn window_proc(
 fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
     unsafe {
         let background = CreateSolidBrush(rgb(25, 28, 35));
-        let surface = RECT { left: 0, top: 0, right: 520, bottom: 96 };
+        let surface = RECT {
+            left: 0,
+            top: 0,
+            right: 520,
+            bottom: 96,
+        };
         FillRect(dc, &surface, background);
         let previous_brush = SelectObject(dc, background as _);
         RoundRect(dc, 0, 0, 520, 96, 28, 28);
         SelectObject(dc, previous_brush);
         SetBkMode(dc, TRANSPARENT as i32);
         SetTextColor(dc, rgb(145, 158, 177));
-        draw_text(dc, "NEON", RECT { left: 18, top: 10, right: 70, bottom: 32 });
+        draw_text(
+            dc,
+            "NEON",
+            RECT {
+                left: 18,
+                top: 10,
+                right: 70,
+                bottom: 32,
+            },
+        );
         let inactive = CreateSolidBrush(rgb(39, 44, 54));
-        FillRect(dc, &RECT { left: 78, top: 18, right: 205, bottom: 82 }, inactive);
-        FillRect(dc, &RECT { left: 210, top: 18, right: 335, bottom: 82 }, inactive);
-        FillRect(dc, &RECT { left: 340, top: 18, right: 478, bottom: 82 }, inactive);
-        FillRect(dc, &RECT { left: 484, top: 18, right: 510, bottom: 82 }, inactive);
+        FillRect(
+            dc,
+            &RECT {
+                left: 78,
+                top: 18,
+                right: 205,
+                bottom: 82,
+            },
+            inactive,
+        );
+        FillRect(
+            dc,
+            &RECT {
+                left: 210,
+                top: 18,
+                right: 335,
+                bottom: 82,
+            },
+            inactive,
+        );
+        FillRect(
+            dc,
+            &RECT {
+                left: 340,
+                top: 18,
+                right: 478,
+                bottom: 82,
+            },
+            inactive,
+        );
+        FillRect(
+            dc,
+            &RECT {
+                left: 484,
+                top: 18,
+                right: 510,
+                bottom: 82,
+            },
+            inactive,
+        );
         SetTextColor(dc, rgb(238, 242, 248));
-        draw_text(dc, "Voice", RECT { left: 78, top: 18, right: 205, bottom: 82 });
-        draw_text(dc, "Interact", RECT { left: 210, top: 18, right: 335, bottom: 82 });
-        draw_text(dc, "Conversation", RECT { left: 340, top: 18, right: 478, bottom: 82 });
+        draw_text(
+            dc,
+            "Voice",
+            RECT {
+                left: 78,
+                top: 18,
+                right: 205,
+                bottom: 82,
+            },
+        );
+        draw_text(
+            dc,
+            "Interact",
+            RECT {
+                left: 210,
+                top: 18,
+                right: 335,
+                bottom: 82,
+            },
+        );
+        draw_text(
+            dc,
+            "Conversation",
+            RECT {
+                left: 340,
+                top: 18,
+                right: 478,
+                bottom: 82,
+            },
+        );
         SetTextColor(dc, rgb(160, 178, 201));
-        draw_text(dc, "···", RECT { left: 484, top: 18, right: 510, bottom: 82 });
+        draw_text(
+            dc,
+            "···",
+            RECT {
+                left: 484,
+                top: 18,
+                right: 510,
+                bottom: 82,
+            },
+        );
         DeleteObject(background as _);
         DeleteObject(inactive as _);
     }
@@ -519,7 +635,15 @@ fn paint_dock(dc: windows_sys::Win32::Graphics::Gdi::HDC) {
 
 fn draw_text(dc: windows_sys::Win32::Graphics::Gdi::HDC, value: &str, mut rect: RECT) {
     let wide = to_wide(value);
-    unsafe { DrawTextW(dc, wide.as_ptr(), wide.len() as i32 - 1, &mut rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE); }
+    unsafe {
+        DrawTextW(
+            dc,
+            wide.as_ptr(),
+            wide.len() as i32 - 1,
+            &mut rect,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+    }
 }
 
 fn rgb(red: u8, green: u8, blue: u8) -> u32 {
