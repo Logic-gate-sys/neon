@@ -1,5 +1,5 @@
 //! Local, OS-neutral persistence for session context, checkpoints, preferences and skills.
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
@@ -127,15 +127,19 @@ impl HarnessStore {
         self.connection()?.execute(
             "INSERT OR REPLACE INTO undo_checkpoints
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, task, item, kind, serde_json::to_string(metadata)?, now_ms],
+            params![
+                id,
+                task,
+                item,
+                kind,
+                serde_json::to_string(metadata)?,
+                now_ms
+            ],
         )?;
         Ok(())
     }
 
-    pub fn checkpoints_for_task(
-        &self,
-        task: &str,
-    ) -> Result<Vec<StoredCheckpoint>, StoreError> {
+    pub fn checkpoints_for_task(&self, task: &str) -> Result<Vec<StoredCheckpoint>, StoreError> {
         let connection = self.connection()?;
         let mut statement = connection.prepare(
             "SELECT checkpoint_id, task_id, item_id, kind, metadata_json, created_at_ms
@@ -152,7 +156,8 @@ impl HarnessStore {
                 created_at_ms: row.get(5)?,
             })
         })?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
     }
 
     pub fn remove_checkpoint(&self, id: &str) -> Result<(), StoreError> {
