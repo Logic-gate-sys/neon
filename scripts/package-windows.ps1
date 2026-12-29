@@ -18,10 +18,16 @@ try {
 
     Push-Location $repoRoot
     try {
-        npm --prefix (Join-Path $repoRoot "surface\ui") install
-        if ($LASTEXITCODE -ne 0) { throw "Could not install the Neon surface UI dependencies." }
-        npm --prefix (Join-Path $repoRoot "surface\ui") run build
-        if ($LASTEXITCODE -ne 0) { throw "The Neon React surface UI failed to build." }
+        Push-Location (Join-Path $repoRoot "surface\ui")
+        try {
+            npm install
+            if ($LASTEXITCODE -ne 0) { throw "Could not install the Neon surface UI dependencies." }
+            npm run build
+            if ($LASTEXITCODE -ne 0) { throw "The Neon React surface UI failed to build." }
+        }
+        finally {
+            Pop-Location
+        }
 
         cargo build --release -p neon-harness --features windows-desktop --bin neon
         if ($LASTEXITCODE -ne 0) { throw "The Neon Windows executable failed to build." }
