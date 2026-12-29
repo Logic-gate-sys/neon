@@ -86,7 +86,7 @@ impl FileCheckpointStore {
     /// shadow is consumed only after the replacement succeeds.
     pub fn restore(&self, checkpoint: FileCheckpoint) -> Result<(), ExecutorError> {
         if !checkpoint.shadow_path.starts_with(&self.root) {
-            return Err(ExecutorError::new(\n                "checkpoint is outside the configured store",\n            ));
+            return Err(ExecutorError::new("checkpoint is outside the configured store"));
         }
         let current = fs::symlink_metadata(&checkpoint.original_path).map_err(|error| {
             ExecutorError::new(format!("could not inspect restore target: {error}"))
@@ -102,7 +102,7 @@ impl FileCheckpointStore {
             ExecutorError::new(format!("could not restore file checkpoint: {error}"))
         })?;
         fs::remove_file(&checkpoint.shadow_path).map_err(|error| {
-            ExecutorError::new(format!(\n                "restored file, but could not consume snapshot: {error}"\n            ))
+            ExecutorError::new(format!("restored file, but could not consume snapshot: {error}"))
         })?;
         Ok(())
     }
