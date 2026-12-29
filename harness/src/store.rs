@@ -144,7 +144,7 @@ impl HarnessStore {
         let mut statement = connection.prepare(
             "SELECT checkpoint_id, task_id, item_id, kind, metadata_json, created_at_ms
              FROM undo_checkpoints WHERE task_id=?1
-             ORDER BY created_at_ms DESC, checkpoint_id DESC",
+             ORDER BY rowid DESC",
         )?;
         let rows = statement.query_map([task], |row| {
             Ok(StoredCheckpoint {
