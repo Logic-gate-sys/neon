@@ -54,6 +54,6 @@ def test_generation_rejects_unsupported_executable_component_fields_and_latex():
         validate_visual_spec(payload)
 
     payload = valid_spec()
-    payload["components"][2]["expression"] = r"\\write18{curl example.invalid}"
+    payload["components"][2]["expression"] = r"\write18{curl example.invalid}"
     with pytest.raises(VisualSpecError, match="unsupported commands"):
         validate_visual_spec(payload)
