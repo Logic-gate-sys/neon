@@ -63,13 +63,8 @@ function App() {
 
     <AnimatePresence>
       {showCanvas && <motion.section className="generation-card acrylic" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
-<<<<<<< HEAD
         <div className="canvas-head"><div><span className="eyebrow">WORKSPACE</span><h2>Explore an idea</h2></div><button className="icon-button" onClick={() => setShowCanvas(false)}><X size={16} /></button></div>
-        <Suspense fallback={<div className="canvas-loading">Preparing workspace…</div>}><GenerationCanvas /></Suspense>
-=======
-        <div className="canvas-head"><div><span className="eyebrow">WORKSPACE</span><h2>Explore an idea</h2></div><button className="icon-button" onClick={() => setShowCanvas(false)}><X size={16}/></button></div>
         <Suspense fallback={<div className="canvas-loading">Preparing workspace…</div>}><GenerationCanvas initialSpec={generationSpec} /></Suspense>
->>>>>>> f852776f3de8954432ef6ffda5e7454c2129815a
       </motion.section>}
     </AnimatePresence>
 
