@@ -1,98 +1,110 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronUp, Command, Eye, MessageCircle, Mic2, MoreHorizontal, Play, Settings2, Sparkles, Undo2, WandSparkles, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Command, Eye, GraduationCap, Layers3, MessageCircle, Mic2, Settings2, Sparkles, WandSparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { emit } from "./bridge";
 import type { VisualSpec } from "./GenerationCanvas";
 
 type Mode = "voice" | "interact" | "conversation";
+type Capability = "context" | "planning" | "execution" | "generation" | "learning";
 const GenerationCanvas = lazy(() => import("./GenerationCanvas"));
+
+const capabilities: { id: Capability; label: string; detail: string }[] = [
+  { id: "context", label: "Perception & context", detail: "Understand the apps, documents and regions relevant to your current task." },
+  { id: "planning", label: "Reasoning & planning", detail: "Turn your intent into a clear, reviewable sequence of actions." },
+  { id: "execution", label: "Execution & verification", detail: "Carry out approved steps, verify outcomes and keep undo available." },
+  { id: "generation", label: "Interactive generation", detail: "Create visual, mathematical and interactive workspaces beside your content." },
+  { id: "learning", label: "Learning & onboarding", detail: "Learn unfamiliar workflows from documentation, observation and your feedback." },
+];
 
 function App() {
   const [mode, setMode] = useState<Mode>("interact");
   const [dockOpen, setDockOpen] = useState(true);
-  const [showPlan, setShowPlan] = useState(true);
+  const [capability, setCapability] = useState<Capability>("context");
+  const [panelOpen, setPanelOpen] = useState(false);
   const [showCanvas, setShowCanvas] = useState(false);
   const [generationSpec, setGenerationSpec] = useState<VisualSpec | undefined>();
-  const [paused, setPaused] = useState(false);
-  const [conversation, setConversation] = useState(false);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const message = event.data as { type?: string; mode?: Mode; spec?: VisualSpec };
       if (message.type === "surface.mode" && message.mode) setMode(message.mode);
-      if (message.type === "surface.plan") setShowPlan(true);
-      if (message.type === "surface.generation") { if (message.spec) setGenerationSpec(message.spec); setShowCanvas(true); }
+      if (message.type === "surface.plan") { setCapability("planning"); setPanelOpen(true); }
+      if (message.type === "surface.generation") {
+        if (message.spec) setGenerationSpec(message.spec);
+        setShowCanvas(true);
+      }
+      if (message.type === "surface.context") { setCapability("context"); setPanelOpen(true); }
+      if (message.type === "surface.learning") { setCapability("learning"); setPanelOpen(true); }
     };
     window.chrome?.webview?.addEventListener("message", onMessage);
+    return () => window.chrome?.webview?.removeEventListener("message", onMessage);
   }, []);
 
   const selectMode = (next: Mode) => {
     setMode(next);
     emit({ type: "dock.mode", mode: next });
-    if (next === "conversation") setConversation(true);
+    if (next === "conversation") { setCapability("context"); setPanelOpen(true); }
   };
+
+  const selectCapability = (next: Capability) => {
+    setCapability(next);
+    setPanelOpen(true);
+    if (next === "generation") setShowCanvas(true);
+    emit({ type: "surface.capability", capability: next });
+  };
+
+  const activeCapability = capabilities.find(item => item.id === capability)!;
 
   return <main className="surface-root">
     <AnimatePresence>
-      {showPlan && <motion.section className="plan-card acrylic" initial={{ opacity: 0, y: 10, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .16, ease: "easeOut" }}>
-        <header className="card-header">
-          <div className="status-dot" />
-          <span className="eyebrow">READY TO APPLY</span>
-          <button className="icon-button quiet" aria-label="More options"><MoreHorizontal size={17} /></button>
-          <button className="icon-button quiet" aria-label="Dismiss plan" onClick={() => setShowPlan(false)}><X size={15} /></button>
+      {panelOpen && <motion.aside className="context-panel acrylic" initial={{ opacity: 0, y: 12, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .99 }} transition={{ duration: .18 }}>
+        <header className="panel-topline">
+          <div className="live-state"><i /> NEON LAYER</div>
+          <button className="icon-button" aria-label="Close panel" onClick={() => setPanelOpen(false)}><X size={16}/></button>
         </header>
-        <h2>Prepare the social launch cut</h2>
-        <p className="muted">A short sequence of edits across your open project.</p>
-        <div className="plan-steps">
-          {[["Trim silent pauses", "Resolve · Timeline"], ["Match cuts to the music beat", "Resolve · Audio track"], ["Add clean captions", "Resolve · Captions"]].map(([label, context], index) =>
-            <div className="plan-step" key={label}>
-              <span className="step-index">{String(index + 1).padStart(2, "0")}</span>
-              <div className="step-copy"><strong>{label}</strong><span>{context}</span></div>
-              <button className="text-button" onClick={() => emit({ type: "task.tweak", stepId: String(index + 1) })}>Tweak</button>
-              <button className="icon-button quiet" aria-label="Undo item" onClick={() => emit({ type: "task.undo", checkpointId: "step-" + (index + 1) })}><Undo2 size={15} /></button>
-            </div>
-          )}
+        <div className="panel-heading">
+          <span className="eyebrow">CAPABILITY / {String(capabilities.findIndex(item => item.id === capability) + 1).padStart(2, "0")}</span>
+          <h1>{activeCapability.label}</h1>
+          <p>{activeCapability.detail}</p>
         </div>
-        <div className="thread-link"><span /><span className="thread-label">Linked to selected timeline region</span></div>
-        <footer className="card-footer">
-          <span className="muted small">You stay in control</span>
-          <div className="footer-actions"><button className="secondary-button" onClick={() => setShowPlan(false)}>Not now</button><button className="primary-button" onClick={() => emit({ type: "task.approve", taskId: "demo-task", revision: 1 })}><Play size={14} fill="currentColor" /> Start plan</button></div>
-        </footer>
-      </motion.section>}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {showCanvas && <motion.section className="generation-card acrylic" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
-        <div className="canvas-head"><div><span className="eyebrow">WORKSPACE</span><h2>Explore an idea</h2></div><button className="icon-button" onClick={() => setShowCanvas(false)}><X size={16} /></button></div>
-        <Suspense fallback={<div className="canvas-loading">Preparing workspace…</div>}><GenerationCanvas initialSpec={generationSpec} /></Suspense>
-      </motion.section>}
-    </AnimatePresence>
-
-    <AnimatePresence>
-      {conversation && <motion.aside className="conversation-popover acrylic" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}>
-        <Sparkles size={15} /><span>Here’s how these two sections connect.</span><button className="icon-button quiet" onClick={() => setConversation(false)}><X size={14} /></button>
+        <div className="capability-list">
+          {capabilities.map((item, index) => <button key={item.id} className={item.id === capability ? "capability-row selected" : "capability-row"} onClick={() => selectCapability(item.id)}>
+            <span className="capability-number">{String(index + 1).padStart(2, "0")}</span>
+            <span>{item.label}</span>
+            <span className="capability-arrow">↗</span>
+          </button>)}
+        </div>
+        <footer className="panel-foot"><span>Grounded in your current desktop context</span><span className="privacy-mark"><Layers3 size={13}/> Local context</span></footer>
       </motion.aside>}
     </AnimatePresence>
 
-    {paused && <motion.div className="yield-cue" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>Move mouse to pause</motion.div>}
+    <AnimatePresence>
+      {showCanvas && <motion.section className="generation-card acrylic" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
+        <div className="canvas-head"><div><span className="eyebrow">INTERACTIVE WORKSPACE</span><h2>{generationSpec?.title ?? "Explore an idea"}</h2></div><button className="icon-button" aria-label="Close workspace" onClick={() => setShowCanvas(false)}><X size={16}/></button></div>
+        <Suspense fallback={<div className="canvas-loading">Preparing workspace…</div>}><GenerationCanvas initialSpec={generationSpec}/></Suspense>
+      </motion.section>}
+    </AnimatePresence>
 
-    <motion.nav className="dock-wrap" aria-label="Neon controls" initial={false} animate={{ y: dockOpen ? 0 : 52 }} transition={{ duration: .16, ease: "easeOut" }}>
-      <button className="collapse-handle" aria-label={dockOpen ? "Collapse dock" : "Expand dock"} aria-expanded={dockOpen} onClick={() => { setDockOpen(!dockOpen); emit({ type: "dock.visibility", visible: !dockOpen }); }}>
-        {dockOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+    <motion.nav className="dock-wrap" aria-label="Neon Layer Dock" initial={false} animate={{ height: dockOpen ? 86 : 18 }} transition={{ duration: .2, ease: "easeOut" }}>
+      <button className="collapse-handle" aria-label={dockOpen ? "Collapse dock" : "Expand dock"} aria-expanded={dockOpen} onClick={() => setDockOpen(value => { emit({ type: "dock.visibility", visible: !value }); return !value; }}>
+        {dockOpen ? <ChevronDown size={13}/> : <ChevronUp size={13}/>}
       </button>
-      <div className="dock acrylic" data-mode={mode}>
-        <div className="brand-mark"><span className="brand-glyph">n</span></div>
-        <div className="dock-divider" />
-        <button className={mode === "voice" ? "mode-button active" : "mode-button"} aria-pressed={mode === "voice"} onClick={() => selectMode("voice")}><Mic2 size={17} /><span>Voice</span></button>
-        <button className={mode === "interact" ? "mode-button active" : "mode-button"} aria-pressed={mode === "interact"} onClick={() => selectMode("interact")}><Command size={17} /><span>Interact</span></button>
-        <button className={mode === "conversation" ? "mode-button active" : "mode-button"} aria-pressed={mode === "conversation"} onClick={() => selectMode("conversation")}><MessageCircle size={17} /><span>Conversation</span></button>
-        <div className="dock-spacer" />
-        <button className="utility-button" aria-label="Open generation workspace" onClick={() => setShowCanvas(!showCanvas)}><WandSparkles size={16} /></button>
-        <button className="utility-button" aria-label="Perception context" onClick={() => setPaused(!paused)}><Eye size={16} /></button>
-        <button className="utility-button" aria-label="Settings"><Settings2 size={16} /></button>
-      </div>
+      <AnimatePresence initial={false}>
+        {dockOpen && <motion.div className="dock acrylic" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .16 }}>
+          <button className="brand-mark" aria-label="Open Neon capabilities" onClick={() => setPanelOpen(value => !value)}><span className="brand-glyph">n</span><span className="brand-status"/></button>
+          <span className="dock-divider"/>
+          <button className={mode === "voice" ? "mode-button active" : "mode-button"} aria-pressed={mode === "voice"} onClick={() => selectMode("voice")}><Mic2 size={17}/><span>Voice</span></button>
+          <button className={mode === "interact" ? "mode-button active" : "mode-button"} aria-pressed={mode === "interact"} onClick={() => selectMode("interact")}><Command size={17}/><span>Interact</span></button>
+          <button className={mode === "conversation" ? "mode-button active" : "mode-button"} aria-pressed={mode === "conversation"} onClick={() => selectMode("conversation")}><MessageCircle size={17}/><span>Conversation</span></button>
+          <span className="dock-divider utility-divider"/>
+          <button className="utility-button" aria-label="Perception and context" onClick={() => selectCapability("context")}><Eye size={16}/></button>
+          <button className="utility-button" aria-label="Interactive generation" onClick={() => selectCapability("generation")}><WandSparkles size={16}/></button>
+          <button className="utility-button" aria-label="Learning and onboarding" onClick={() => selectCapability("learning")}><GraduationCap size={16}/></button>
+          <button className="utility-button" aria-label="Settings" onClick={() => emit({ type: "surface.settings" })}><Settings2 size={16}/></button>
+        </motion.div>}
+      </AnimatePresence>
     </motion.nav>
-    <div className="demo-controls"><button onClick={() => setShowPlan(!showPlan)}>Plan</button><button onClick={() => setShowCanvas(!showCanvas)}>Canvas</button><button onClick={() => setConversation(!conversation)}>Conversation</button></div>
   </main>;
 }
+
 export default App;
