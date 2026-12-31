@@ -138,6 +138,7 @@ export default function GenerationCanvas({ initialSpec }: { initialSpec?: Visual
       }
     };
     window.chrome?.webview?.addEventListener("message", onMessage);
+    return () => window.chrome?.webview?.removeEventListener?.("message", onMessage);
   }, []);
 
   const onVariable = (name: string, value: number) => {
