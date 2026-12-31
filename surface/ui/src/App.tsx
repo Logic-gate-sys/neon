@@ -86,7 +86,7 @@ function App() {
     </AnimatePresence>
 
     <motion.nav className="dock-wrap" aria-label="Neon Layer Dock" initial={false} animate={{ height: dockOpen ? 86 : 18 }} transition={{ duration: .2, ease: "easeOut" }}>
-      <button className="collapse-handle" aria-label={dockOpen ? "Collapse dock" : "Expand dock"} aria-expanded={dockOpen} onClick={() => setDockOpen(value => { emit({ type: "dock.visibility", visible: !value }); return !value; }}>
+      <button className="collapse-handle" aria-label={dockOpen ? "Collapse dock" : "Expand dock"} aria-expanded={dockOpen} onClick={() => setDockOpen(value => { emit({ type: "dock.visibility", visible: !value }); return !value; })}>
         {dockOpen ? <ChevronDown size={13}/> : <ChevronUp size={13}/>}
       </button>
       <AnimatePresence initial={false}>
