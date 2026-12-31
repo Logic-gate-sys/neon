@@ -6,7 +6,6 @@
 //! Capture is always window-scoped and refuses Neon's own overlay HWND.
 
 use std::{ffi::c_void, sync::Arc, time::Duration};
-use windows_core::Interface;
 use windows_capture::{
     capture::{CaptureControl, Context, GraphicsCaptureApiHandler},
     frame::Frame,
@@ -17,6 +16,7 @@ use windows_capture::{
     },
     window::Window,
 };
+use windows_core::Interface;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChangedRect {
