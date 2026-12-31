@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronUp, Command, Eye, GraduationCap, Layers3, MessageCircle, Mic2, Settings2, Sparkles, WandSparkles, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Command, Eye, GraduationCap, Layers3, MessageCircle, Mic2, Settings2, WandSparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { emit } from "./bridge";
 import type { VisualSpec } from "./GenerationCanvas";
@@ -37,7 +37,7 @@ function App() {
       if (message.type === "surface.learning") { setCapability("learning"); setPanelOpen(true); }
     };
     window.chrome?.webview?.addEventListener("message", onMessage);
-    return () => window.chrome?.webview?.removeEventListener("message", onMessage);
+    return () => window.chrome?.webview?.removeEventListener?.("message", onMessage);
   }, []);
 
   const selectMode = (next: Mode) => {
